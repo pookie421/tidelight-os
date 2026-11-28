@@ -1,0 +1,25 @@
+name: Feature proposal
+description: Propose a desktop, installer, or project improvement.
+body:
+  - type: markdown
+    attributes:
+      value: Review the [roadmap](https://github.com/pookie421/tidelight-os/blob/main/docs/roadmap/README.md) for related work.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What task should become easier?
+      description: Describe who is affected, what they are trying to do, and where the current workflow gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good outcome look like?
+      description: Give an example of the expected behavior or a short way to test it.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Approach or related work
+      description: Add ideas, early sketches, related issues, or effects on accessibility, offline use, and Ubuntu or Xfce integration when relevant.

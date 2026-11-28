@@ -1,0 +1,20 @@
+name: Help question
+description: Ask how to use Tidelight if GitHub Discussions is unavailable.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with the [user guide](https://github.com/pookie421/tidelight-os/blob/main/docs/user/README.md).
+        Use [Discussions](https://github.com/pookie421/tidelight-os/discussions) for questions when available.
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: Include what you tried and the point where you need help.
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Tidelight version and setup
+      placeholder: Tidelight OS 1.1, VM, installed Minimal

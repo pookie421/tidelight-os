@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Trash
+Comment=Open the Trash
+Icon=user-trash
+Exec=thunar trash:///
+Terminal=false

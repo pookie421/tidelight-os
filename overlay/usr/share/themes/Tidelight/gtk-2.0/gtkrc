@@ -1,0 +1,24 @@
+# Keep the native GTK 2 widget engine for legacy applications.
+style "tidelight-default" {
+  fg[NORMAL] = "#193443"
+  fg[PRELIGHT] = "#193443"
+  fg[ACTIVE] = "#0b5d74"
+  fg[SELECTED] = "#ffffff"
+  fg[INSENSITIVE] = "#5b6d76"
+  bg[NORMAL] = "#e8f2f7"
+  bg[PRELIGHT] = "#d7ebf2"
+  bg[ACTIVE] = "#c6e3ed"
+  bg[SELECTED] = "#11728b"
+  bg[INSENSITIVE] = "#edf3f5"
+  text[NORMAL] = "#193443"
+  text[ACTIVE] = "#0b5d74"
+  text[SELECTED] = "#ffffff"
+  text[INSENSITIVE] = "#5b6d76"
+  base[NORMAL] = "#ffffff"
+  base[ACTIVE] = "#d7ebf2"
+  base[SELECTED] = "#11728b"
+  base[INSENSITIVE] = "#edf3f5"
+  GtkWidget::link-color = "#0b5d74"
+}
+
+class "GtkWidget" style "tidelight-default"

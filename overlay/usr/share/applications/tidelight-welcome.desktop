@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Tidelight
+Comment=Open everyday tools, accessibility settings, and keyboard shortcuts
+Keywords=Help;Getting Started;Shortcuts;Accessibility;Updates;
+Exec=/usr/local/bin/tidelight-welcome
+Icon=tidelight-os
+Terminal=false
+Categories=GTK;System;
+StartupNotify=true

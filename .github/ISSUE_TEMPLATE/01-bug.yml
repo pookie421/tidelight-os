@@ -1,0 +1,35 @@
+name: Bug report
+description: Report unexpected behavior in a Tidelight app, setting, or workflow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search [existing issues](https://github.com/pookie421/tidelight-os/issues) first.
+        Follow the [security policy](https://github.com/pookie421/tidelight-os/security/policy)
+        for suspected vulnerabilities.
+  - type: input
+    id: version
+    attributes:
+      label: Tidelight version or commit
+      placeholder: Tidelight OS 1.1
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: What did you do?
+      description: Start with the screen or app you opened and list the steps you followed.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened?
+      description: Include what you expected to happen and how often you see the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Setup and evidence
+      description: If relevant, share the PC model or VM app, boot mode, install profile, and a short error or screenshot. Remove personal information before sharing.

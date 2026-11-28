@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tidelight Wallpaper
+Comment=Set the default desktop background for each display
+Exec=/usr/lib/tidelight/seed-wallpaper
+OnlyShowIn=XFCE;
+Terminal=false

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask in Discussions
+    url: https://github.com/pookie421/tidelight-os/discussions
+    about: Ask how to use Tidelight or share an idea for early feedback.
+  - name: Report a security vulnerability
+    url: https://github.com/pookie421/tidelight-os/security/policy
+    about: Follow the security policy for private reporting.

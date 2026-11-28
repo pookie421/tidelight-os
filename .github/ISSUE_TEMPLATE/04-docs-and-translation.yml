@@ -1,0 +1,22 @@
+name: Documentation or translation
+description: Suggest a clearer guide, missing example, or wording or translation fix.
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page, screen, or file
+      description: Link to the page or name the app, visible text, or file.
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What could be clearer?
+      description: Describe the error, missing step, or wording that confused you. Add the language and region for translation feedback.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested change
+      description: Share corrected wording, an example, or a screenshot when helpful. Remove personal information before attaching images.

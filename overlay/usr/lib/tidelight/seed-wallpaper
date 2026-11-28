@@ -1,0 +1,33 @@
+#!/bin/sh
+
+wallpaper=/usr/share/backgrounds/tidelight/tidelight.jpg
+channel=xfce4-desktop
+
+[ -r "$wallpaper" ] && [ -n "${DISPLAY:-}" ] || exit 0
+[ "${XDG_SESSION_TYPE:-x11}" = x11 ] || exit 0
+
+case "${DISPLAY##*:}" in
+    *.*) screen=${DISPLAY##*.} ;;
+    *) screen=0 ;;
+esac
+case "$screen" in
+    ''|*[!0-9]*) exit 0 ;;
+esac
+
+# Xfdesktop 4.20 uses XRandR monitor atoms as its per-display keys.
+monitors=$(LC_ALL=C xrandr --listactivemonitors 2>/dev/null |
+    awk '$1 ~ /^[0-9]+:$/ { sub(/^[+*]+/, "", $2); print $2 }')
+[ -n "$monitors" ] || exit 0
+
+printf '%s\n' "$monitors" |
+while IFS= read -r connector; do
+    case "$connector" in
+        ''|*[!A-Za-z0-9_-]*) continue ;;
+    esac
+    path="/backdrop/screen$screen/monitor$connector/workspace0"
+
+    # An existing path belongs to the user. Other monitors can be seeded later.
+    if ! xfconf-query -c "$channel" -p "$path/last-image" >/dev/null 2>&1; then
+        xfconf-query -c "$channel" -p "$path/last-image" -n -t string -s "$wallpaper"
+    fi
+done

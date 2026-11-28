@@ -1,0 +1,41 @@
+name: Compatibility report
+description: Share what works or fails on a PC, accessory, or virtual machine.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Both working and failing setups are helpful. See the
+        [test guide](https://github.com/pookie421/tidelight-os/blob/main/docs/testing/README.md)
+        for suggested checks.
+  - type: input
+    id: version
+    attributes:
+      label: Tidelight version or commit
+      description: Add the source of the ISO and its checksum if you have them.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Hardware or virtual machine
+      description: List the PC or accessory model, or VM app and architecture. Add BIOS or UEFI and Desktop or Minimal when relevant.
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Environment tested
+      multiple: true
+      options:
+        - Live desktop
+        - Installer
+        - Installed Desktop
+        - Installed Minimal
+        - Other or unsure
+  - type: textarea
+    id: results
+    attributes:
+      label: Checks and results
+      description: List what passed, failed, or you could not test. Mention any workaround and remove personal information from attachments.
+    validations:
+      required: true

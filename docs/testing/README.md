@@ -1,0 +1,29 @@
+# Test Tidelight
+
+A single result helps if it says which image and setup you used, what you
+tried, and what you saw. You can test from the live desktop with no install
+or contribute an accessibility, localization, or hardware result.
+
+## Pick a test
+
+| Time and equipment | Where to start |
+| --- | --- |
+| A few minutes and a terminal | [Verify the image checksum](../user/try-and-install.md#check-the-image) and report a mismatch if you find one. |
+| Around 15 minutes and a VM | [Boot the live desktop and try the everyday smoke checks](test-matrix.md#live-desktop-and-everyday-controls). Boot may take longer under emulation. |
+| A keyboard or an assistive technology setup | [Check keyboard navigation, text, and focus](test-matrix.md#accessibility-and-display). Include the steps that caused any obstacle. |
+| A disposable VM disk | [Install a profile and check first sign-in](test-matrix.md#install-and-first-sign-in). A Desktop install is an open test item. |
+| An Intel or AMD PC and spare USB drive | [Try the live USB and check specific devices](test-matrix.md#physical-hardware). |
+| A change to the builder or overlay | [Check the build and boot paths](test-matrix.md#image-and-boot). |
+
+Use a new disposable disk for a VM install. A clean VM snapshot can help you
+repeat a test. Before recording an installed-system result, detach the ISO
+and boot from the target disk.
+
+## Share what happened
+
+Use the [compatibility or bug report template](report-template.md). Record
+successful checks too, especially for a machine or setup that someone else
+could reproduce. One report per distinct problem lets reviewers reproduce and
+track each fix. Use the test ID in a report if you followed the matrix.
+
+[User guides](../user/README.md) · [Project README](../../README.md)

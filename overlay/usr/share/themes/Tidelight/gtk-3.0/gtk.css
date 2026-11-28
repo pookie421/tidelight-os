@@ -1,0 +1,296 @@
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk.css");
+
+@define-color tide_ink #193443;
+@define-color tide_muted #536674;
+@define-color tide_blue #11728b;
+@define-color tide_deep #0b5d74;
+@define-color tide_line #b9cdd7;
+@define-color tide_pale #e9f5f9;
+@define-color tide_panel #e8f2f7;
+@define-color tide_disabled #5b6d76;
+@define-color theme_selected_bg_color @tide_blue;
+@define-color theme_selected_fg_color #ffffff;
+@define-color accent_color @tide_blue;
+
+/* Window chrome and navigation surfaces */
+headerbar, .titlebar:not(headerbar) {
+  background-color: #ebf5f9;
+  background-image: linear-gradient(to bottom, #fcfeff, #edf7fa 51%, #dcedf4);
+  border-color: #9db8c6;
+  color: @tide_ink;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.75);
+}
+
+headerbar:backdrop, .titlebar:not(headerbar):backdrop {
+  background-color: #edf1f3;
+  background-image: linear-gradient(to bottom, #f7f9fa, #f1f4f6 51%, #e7edf0);
+  border-color: #b4c1c8;
+  color: @tide_muted;
+}
+
+headerbar .title {
+  font-weight: 700;
+}
+
+toolbar, menubar {
+  background-color: #f2f8fb;
+  background-image: linear-gradient(to bottom, #f7fbfd, #eaf3f7);
+  color: @tide_ink;
+  border-color: @tide_line;
+}
+
+stackswitcher, notebook > header {
+  background-color: #eaf3f7;
+  border-color: @tide_line;
+}
+
+notebook > header > tabs > tab:checked {
+  color: @tide_deep;
+}
+
+placessidebar viewport, placessidebar list,
+window.thunar .sidebar treeview.view {
+  background-color: @tide_pale;
+}
+
+placessidebar row.sidebar-row:hover {
+  background-color: #d7ebf2;
+}
+
+placessidebar row.sidebar-row:selected,
+placessidebar row.sidebar-row:selected:hover,
+window.thunar .sidebar treeview.view:selected {
+  background-color: @tide_blue;
+  color: #ffffff;
+}
+
+/* Glazed controls, focus and selection */
+button:not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action):not(:disabled) {
+  background-color: #edf6fa;
+  background-image: linear-gradient(to bottom, #ffffff, #eaf4f8);
+  border-color: @tide_line;
+  color: @tide_ink;
+  text-shadow: none;
+}
+
+button:not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action):not(:disabled):hover {
+  background-image: linear-gradient(to bottom, #ffffff, #dcf0f7);
+  border-color: #93b7c7;
+}
+
+button:not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action):not(:disabled):active,
+button:not(.flat):not(.titlebutton):not(.suggested-action):not(.destructive-action):not(:disabled):checked {
+  background-image: linear-gradient(to bottom, #c6e3ed, #ddf0f6);
+  border-color: #82aebf;
+  box-shadow: inset 0 1px 2px rgba(10, 67, 93, 0.16);
+}
+
+button.suggested-action:not(:disabled) {
+  background-color: @tide_blue;
+  background-image: linear-gradient(to bottom, #187d97, #0b6079);
+  border-color: @tide_deep;
+  color: #ffffff;
+  text-shadow: none;
+}
+
+button.suggested-action:not(:disabled):hover {
+  background-image: linear-gradient(to bottom, #217f9c, #0d6882);
+}
+
+button.suggested-action:not(:disabled):active,
+button.suggested-action:not(:disabled):checked {
+  background-image: linear-gradient(to bottom, #094f65, #0b627a);
+  box-shadow: inset 0 1px 2px rgba(3, 37, 49, 0.32);
+}
+
+button:not(.flat):not(.titlebutton):disabled {
+  background-color: #edf3f5;
+  background-image: none;
+  border-color: #d3dfe4;
+  box-shadow: none;
+  color: @tide_disabled;
+  text-shadow: none;
+}
+
+entry:not(.error):not(.warning):not(:disabled) {
+  border-color: @tide_line;
+  caret-color: @tide_deep;
+}
+
+entry:not(.error):not(.warning):not(:disabled):focus, spinbutton:focus {
+  border-color: @tide_blue;
+  box-shadow: 0 0 0 1px @tide_blue;
+}
+
+button:focus:not(:disabled), notebook tab:focus, scale:focus {
+  outline: 2px solid @tide_blue;
+  outline-offset: -3px;
+  -gtk-outline-radius: 4px;
+}
+
+button.suggested-action:focus:not(:disabled),
+button.destructive-action:focus:not(:disabled) {
+  outline-color: #ffffff;
+}
+
+switch:checked, check:checked, radio:checked,
+scale highlight, progressbar progress {
+  background-color: @tide_blue;
+  background-image: none;
+  border-color: @tide_deep;
+}
+
+textview text selection, entry selection, label selection,
+treeview.view:selected, iconview:selected, .view:selected,
+list > row:selected, menu > menuitem:hover {
+  background-color: @tide_blue;
+  color: #ffffff;
+}
+
+menu > menuitem:hover arrow, treeview.view:selected:focus {
+  color: #ffffff;
+}
+
+scrollbar slider {
+  background-color: #879fac;
+}
+
+scrollbar slider:hover {
+  background-color: #557f92;
+}
+
+scrollbar slider:active {
+  background-color: @tide_blue;
+}
+
+/* Echo the window manager controls in client-side titlebars. */
+headerbar button.titlebutton:not(:disabled) {
+  background-color: #e4f1f6;
+  background-image: linear-gradient(to bottom, #ffffff, #dfeff4);
+  border: 1px solid #a8c3ce;
+  border-radius: 8px;
+  color: #244e60;
+  box-shadow: inset 0 1px #ffffff;
+  text-shadow: none;
+}
+
+headerbar button.titlebutton.maximize:not(:disabled) {
+  background-image: linear-gradient(to bottom, #f6fcff, #d9eef8);
+  border-color: #9fbed1;
+  color: #285b70;
+}
+
+headerbar button.titlebutton.close:not(:disabled) {
+  background-image: linear-gradient(to bottom, #fff7f3, #f3e5df);
+  border-color: #d3b4a7;
+  color: #7b463b;
+}
+
+headerbar:backdrop button.titlebutton:not(:disabled) {
+  background-image: linear-gradient(to bottom, #f8fafb, #e9eef0);
+  border-color: #c6d0d5;
+  color: #60717a;
+}
+
+headerbar button.titlebutton:not(:disabled):hover {
+  background-image: linear-gradient(to bottom, #ebfbff, #b8e3ed);
+  border-color: #71afbe;
+  color: #174c61;
+}
+
+headerbar button.titlebutton.maximize:not(:disabled):hover {
+  background-image: linear-gradient(to bottom, #eff9ff, #a9d7ed);
+  border-color: #70aac6;
+  color: #16465d;
+}
+
+headerbar button.titlebutton.close:not(:disabled):hover {
+  background-image: linear-gradient(to bottom, #ffece5, #f5beae);
+  border-color: #c7806d;
+  color: #722f24;
+}
+
+headerbar button.titlebutton:not(:disabled):active {
+  box-shadow: inset 0 1px 3px rgba(20, 64, 89, 0.30);
+}
+
+/* Xfce gives external plugins their own window on both X11 and Wayland. */
+.xfce4-panel.panel-1.background,
+#XfcePanelWindowWrapper.xfce4-panel {
+  background-color: @tide_panel;
+  background-image: none;
+  color: #163446;
+  text-shadow: none;
+}
+
+.xfce4-panel.panel-1.background {
+  box-shadow: inset 0 1px #faffff, inset 0 -1px #a9c2cf;
+}
+
+.xfce4-panel.panel-1.background button,
+#XfcePanelWindowWrapper.xfce4-panel button {
+  background-color: transparent;
+  background-image: none;
+  border-radius: 7px;
+  border-color: transparent;
+  box-shadow: none;
+  color: #163446;
+  text-shadow: none;
+}
+
+.xfce4-panel.panel-1.background button:hover:not(:disabled),
+#XfcePanelWindowWrapper.xfce4-panel button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 20px rgba(65, 134, 155, 0.16);
+}
+
+.xfce4-panel.panel-1.background button:checked,
+.xfce4-panel.panel-1.background button:active,
+#XfcePanelWindowWrapper.xfce4-panel button:checked,
+#XfcePanelWindowWrapper.xfce4-panel button:active {
+  box-shadow: inset 0 0 0 20px rgba(24, 111, 140, 0.23);
+}
+
+.xfce4-panel.panel-1.background button:disabled,
+#XfcePanelWindowWrapper.xfce4-panel button:disabled {
+  color: @tide_disabled;
+}
+
+.xfce4-panel.panel-1.background #clock-button label {
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+
+.xfce4-panel.panel-2.background {
+  background-color: #d0e9f1;
+  background-image: linear-gradient(to bottom, #f8feff, #d8edf3 54%, #a9d1de);
+  border-radius: 19px;
+  padding: 3px 8px;
+  margin-bottom: 6px;
+  color: #163446;
+  box-shadow: inset 0 1px 0 1px rgba(255, 255, 255, 0.80), inset 0 -1px 0 rgba(61, 114, 133, 0.46);
+}
+
+.xfce4-panel.panel-2.background button {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+  border-radius: 12px;
+  box-shadow: none;
+  margin: 3px 1px;
+  -gtk-icon-shadow: 0 2px 3px rgba(12, 47, 63, 0.22);
+}
+
+.xfce4-panel.panel-2.background button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 30px rgba(255, 255, 255, 0.58);
+}
+
+.xfce4-panel.panel-2.background button:active,
+.xfce4-panel.panel-2.background button:checked {
+  box-shadow: inset 0 0 0 30px rgba(57, 129, 151, 0.22);
+}
+
+.xfce4-panel.panel-2-hidden.background {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}

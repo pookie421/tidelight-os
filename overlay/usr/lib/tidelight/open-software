@@ -1,0 +1,16 @@
+#!/bin/sh
+
+if [ -x /snap/bin/snap-store ]; then
+    /snap/bin/snap-store && exit 0
+fi
+
+if command -v synaptic-pkexec >/dev/null 2>&1; then
+    exec synaptic-pkexec
+fi
+
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send --app-name=Software --icon=system-software-install \
+        'Software is unavailable' 'App Center or Synaptic is needed to manage applications.'
+fi
+printf '%s\n' 'Software is unavailable. App Center or Synaptic is needed to manage applications.' >&2
+exit 1

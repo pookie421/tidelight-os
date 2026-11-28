@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Software
+Comment=Find and install applications
+Icon=system-software-install
+Exec=/usr/lib/tidelight/open-software
+Terminal=false

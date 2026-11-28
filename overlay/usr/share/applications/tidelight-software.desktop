@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Software
+Comment=Find and install applications
+Exec=/usr/lib/tidelight/open-software
+TryExec=/usr/lib/tidelight/open-software
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+Keywords=apps;install;packages;store;

@@ -1,0 +1,27 @@
+name: Accessibility report
+description: Report a barrier in the desktop, installer, or documentation.
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Where is the barrier?
+      description: Give the screen, app, or guide, with the Tidelight version if known.
+    validations:
+      required: true
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What task did the barrier affect?
+      description: Share the steps you tried, what happened, and what would have helped you complete the task.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Settings or assistive tools
+      description: If useful, share font size, display scale, theme, input method, or assistive tool. Keep medical and other private details out of the report.
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Workaround or suggestion
+      description: Add a workaround or suggested fix if you have one.

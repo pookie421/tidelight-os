@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome
+Comment=Get started with Tidelight OS
+Icon=tidelight-os
+Exec=/usr/local/bin/tidelight-welcome
+Terminal=false

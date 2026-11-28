@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.log
+*.iso
+*.iso.sha256
+*.qcow2
+.tidelight.*/
+/dist/
+/tidelight-desktop.png

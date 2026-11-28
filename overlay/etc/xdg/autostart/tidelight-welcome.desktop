@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Tidelight
+Exec=/usr/local/bin/tidelight-welcome --first-run
+TryExec=/usr/local/bin/tidelight-welcome
+OnlyShowIn=XFCE;
+Terminal=false

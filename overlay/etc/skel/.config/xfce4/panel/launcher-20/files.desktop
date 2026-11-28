@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=Open your home folder
+Icon=system-file-manager
+Exec=exo-open --launch FileManager
+Terminal=false

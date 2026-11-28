@@ -1,0 +1,82 @@
+#!/usr/bin/python3
+import os
+import subprocess
+import sys
+
+from gi.repository import Gio, GLib
+
+
+SOFTWARE = "/usr/lib/tidelight/open-software"
+XFCE_BROWSER = "xfce4-web-browser.desktop"
+
+
+def launch(app, uris):
+    return app.launch_uris(uris, None) if uris else app.launch([], None)
+
+
+def offer_software(title, detail):
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gtk
+
+    initialized, _ = Gtk.init_check([])
+    if not initialized:
+        print(f"{title}. {detail}", file=sys.stderr)
+        return 1
+
+    dialog = Gtk.MessageDialog(
+        modal=True,
+        message_type=Gtk.MessageType.INFO,
+        buttons=Gtk.ButtonsType.CLOSE,
+        text=title,
+    )
+    dialog.set_title("Web Browser")
+    dialog.set_icon_name("web-browser")
+    dialog.set_position(Gtk.WindowPosition.CENTER)
+    dialog.format_secondary_text(detail)
+    dialog.add_button("_Open Software", Gtk.ResponseType.ACCEPT)
+    response = dialog.run()
+    dialog.destroy()
+    if response == Gtk.ResponseType.ACCEPT:
+        os.execv(SOFTWARE, [SOFTWARE])
+    return 0
+
+
+def main(uris):
+    preferred = Gio.AppInfo.get_default_for_uri_scheme("https")
+    try:
+        if preferred and preferred.get_id() != XFCE_BROWSER:
+            if launch(preferred, uris):
+                return 0
+
+        # Xfce can also have a custom browser command with no MIME registration.
+        query = subprocess.run(
+            ["xfce4-mime-helper", "--query", "WebBrowser"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if query.returncode == 0:
+            os.execvp("exo-open", ["exo-open", "--launch", "WebBrowser", *uris])
+
+        for app in Gio.AppInfo.get_recommended_for_type("x-scheme-handler/https"):
+            if app.get_id() != XFCE_BROWSER and app.should_show():
+                if launch(app, uris):
+                    return 0
+    except (OSError, GLib.Error) as error:
+        print(f"Web Browser: {error}", file=sys.stderr)
+        return offer_software(
+            "The browser could not open",
+            "Check your default browser in Settings, or open Software to install one.",
+        )
+
+    return offer_software(
+        "Install a web browser",
+        "Open Software and search for Firefox or another browser.",
+    )
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

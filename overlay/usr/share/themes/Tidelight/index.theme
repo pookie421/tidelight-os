@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Tidelight
+Comment=Opal window chrome and tide-blue accents
+Type=X-GNOME-Metatheme
+
+[X-GNOME-Metatheme]
+GtkTheme=Tidelight

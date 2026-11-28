@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-keyboard-shortcuts" version="1.0">
+  <property name="commands" type="empty">
+    <property name="default" type="empty">
+      <property name="&lt;Super&gt;i" type="string" value="xfce4-settings-manager"/>
+      <property name="&lt;Super&gt;w" type="string" value="/usr/lib/tidelight/open-browser"/>
+      <property name="XF86WWW" type="string" value="/usr/lib/tidelight/open-browser"/>
+      <property name="XF86HomePage" type="string" value="/usr/lib/tidelight/open-browser"/>
+    </property>
+  </property>
+</channel>
