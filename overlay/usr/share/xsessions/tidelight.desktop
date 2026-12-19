@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tidelight
+Comment=Sign in to the Tidelight OS desktop
+Exec=/usr/bin/tidelight-session
+TryExec=/usr/bin/tidelight-session
+DesktopNames=XFCE;Tidelight;

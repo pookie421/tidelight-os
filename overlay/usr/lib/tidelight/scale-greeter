@@ -1,0 +1,11 @@
+#!/bin/sh
+# LightDM starts the greeter before the desktop has any XSettings.
+# Keep environment overrides local to the greeter and always start it.
+if [ -z "${GDK_SCALE:-}" ] && "${0%/*}/use-hidpi"; then
+    export GDK_SCALE=2 XCURSOR_SIZE=48
+fi
+# Retain the distribution's per-greeter D-Bus session and cleanup.
+if [ -x /usr/lib/lightdm/lightdm-greeter-session ]; then
+    exec /usr/lib/lightdm/lightdm-greeter-session "$@"
+fi
+exec "$@"

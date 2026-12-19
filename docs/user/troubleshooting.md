@@ -14,17 +14,18 @@ easier to identify what helped.
 3. On a PC, use the one-time boot menu to select the USB drive. Recreate
    the USB with an image writer or try a different drive or port if the
    firmware never lists it. Save the firmware message in your report if the
-   machine rejects the image. Secure Boot combinations still need testing.
+   machine rejects the image. The image uses unsigned boot media. If Secure
+   Boot is enabled, try a VM with it turned off.
 
 ## The screen goes black or unreadable after the boot menu
 
-1. Restart and select **Tidelight OS (safe graphics)**. It starts with basic
+1. Restart and select **Try or install Tidelight OS 2.6 Beta 2 (safe graphics)**. It starts with basic
    display settings and prints startup messages while booting.
-2. Wait for the media check and desktop startup. An emulated PC on Apple
+2. Wait for the live desktop to start. An emulated PC on Apple
    Silicon can take longer. If the display stays black, note how long you
    waited and the last text it displayed, if any.
-3. If safe graphics reaches the desktop, use **Welcome → Shortcuts & Help →
-   Display** to find available resolutions. Tell us which mode booted, the
+3. If safe graphics reaches the desktop, open **Displays** via **Tidelight Hub → Preferences**
+   to find available resolutions. Tell us which mode booted, the
    monitor and graphics model, and whether you changed the resolution.
 
 ## The installer cannot find my disk
@@ -37,9 +38,9 @@ unbootable, so plan recovery before changing it. Stop at the storage screen
 if you are unsure which disk the installer will modify.
 
 If the installer reports a failure, note the step, error, and whether the
-network was connected. With the live desktop still running, installer logs
-may be available under `/var/log/installer/`. Review any files for private
-information before sharing them.
+network was connected. Check the [developer debugging guide](../development/debugging.md)
+for installer diagnostics. Review any files for private information before
+sharing them.
 
 ## The machine returns to the installer after a successful install
 
@@ -54,34 +55,31 @@ the firmware lists before attempting another install.
 
 If the installed boot menu offers **Advanced options**, try a previous
 kernel or a recovery entry. If you need to recover personal files, boot
-the verified ISO and select **Try Xubuntu**. Before copying to an external
+the verified ISO and open the live desktop. Before copying to an external
 drive, identify the installed volume by label and size. Encrypted drives
 require their unlock credentials. If the disk is failing or you are unsure
 which volume is yours, pause recovery until you have help identifying it.
 
-## A shortcut, dock icon, or Welcome action does not work
+## A shortcut, taskbar control, or Hub action does not work
 
-- Open the same app from the Tidelight menu. If the menu works but the
-  shortcut does not, check **Settings → Keyboard → Application Shortcuts**
-  and whether your host captured the key. Use **Ctrl+Esc** if the VM does
-  not receive **Super**.
-- Move the pointer to the bottom edge to reveal the dock. If the dock is
-  missing after sign-in, note which display is set as primary and whether
-  the top bar still shows. Check **Settings → Panel** before resetting any
-  settings. A fresh disposable VM is handy for comparing default behavior.
-- If Welcome closed on first run, reopen **Welcome to Tidelight** from the
-  menu. Enable **Show at sign-in** to open it automatically on later sign-ins.
-- On Minimal, a prompt to install a browser is expected before you've
-  installed one. Choose **Open Software**, then authenticate if asked.
-  If Software opens without package results, make sure you have network
-  access and reload the package lists.
+- Open the same app from **Applications**. If a shortcut fails, check
+  **Keyboard → Application Shortcuts** and whether your host captured the
+  key. Use **Ctrl+Esc** if the VM does not receive **Super+Space**.
+- If the taskbar is missing after sign-in, note which screen is set as
+  primary. Press **Super+I** and try **Reduce transparency**. If the bar
+  is still missing, sign out and back in. The **Panel** app configures
+  the separate tray on the right edge.
+- If Tidelight Hub closed on first run, reopen it from the launcher and use
+  **Show Tidelight Hub at sign-in** to open it on later sign-ins.
+- If Web offers to install a browser, choose **Open Software**. If Software
+  cannot find packages, check your connection and refresh its package data.
 
 ## Wi-Fi, audio, or input is missing
 
-Try each device in the live desktop. Use the top panel's network menu for
-Wi-Fi and **Welcome → Shortcuts & Help → Sound** to select the output or
-input. For a VM, check that the host gave it a network or audio device. On a
-PC, include the affected device model and whether it works in another OS or
+Try each device in the live desktop. Use the taskbar's network menu for
+Wi-Fi and open **Sound** from **Applications** to choose an output or input.
+For a VM, check that the host provided a network or audio device. On a PC,
+include the affected device model and whether it works in another OS or
 another live Linux image. A wired Ethernet link is useful for getting online
 when Wi-Fi is unavailable.
 
@@ -91,6 +89,7 @@ If you can open Terminal in the affected session, these commands are optional.
 Copy the relevant lines into your report instead of attaching the full output.
 
 ```sh
+cat /etc/os-release
 uname -r
 printf 'Session type: %s\n' "$XDG_SESSION_TYPE"
 test -d /sys/firmware/efi && echo 'Boot mode: UEFI' || echo 'Boot mode: legacy BIOS'

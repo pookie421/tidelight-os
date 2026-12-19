@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Applications
+Comment=Find and launch applications
+Icon=tidelight-applications
+Exec=/usr/bin/tidelight-launcher
+TryExec=/usr/bin/tidelight-launcher
+Terminal=false
+NoDisplay=true
+Categories=Utility;

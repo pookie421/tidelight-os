@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+case "$1" in
+    remove|abort-install|disappear)
+        for path in /usr/lib/os-release /etc/lsb-release /etc/issue /etc/issue.net \
+            /etc/update-motd.d/10-help-text /etc/update-motd.d/50-motd-news; do
+            if [ "$(dpkg-divert --listpackage "$path")" = tidelight-desktop ]; then
+                dpkg-divert --package tidelight-desktop --remove --rename "$path"
+            fi
+        done
+        ;;
+esac

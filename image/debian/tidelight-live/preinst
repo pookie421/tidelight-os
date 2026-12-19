@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+
+case "$1" in
+    install|upgrade)
+        # The live session exposes Tidelight's installer entry.
+        dpkg-divert --package tidelight-live --add --rename /usr/share/applications/calamares.desktop
+        ;;
+esac

@@ -1,25 +1,20 @@
 # Tidelight roadmap
 
-Tidelight aims to be a Linux desktop people can use for everyday work, with original artwork, a consistent interface, and clear ways to get help. Linux 7.x is the current image baseline. The project plans to keep Ubuntu compatibility while taking responsibility for its desktop, installer experience, and Tidelight component updates.
+Start with the [daily use plan](daily-use.md) for Beta 2 priorities and acceptance tests.
 
-## Where the project stands
+Update 2.5 established an archive-built x86-64 image, a named Tidelight
+session, a dedicated launcher and taskbar layout, first-party Hub and
+Software apps, and a Tidelight installer powered by Calamares. It uses
+Ubuntu repositories for inherited packages and security updates.
 
-| Area | Available in 1.1 | Planned project-owned work |
+| Area | Update 2.5 source | Planned work |
 | --- | --- | --- |
-| Desktop | Xfce 4.20/X11 with a themed panel, dock, search menu, wallpaper, and window controls | Panel, dock, app search, and quick settings that share interaction and accessibility rules |
-| Settings and onboarding | Tidelight Welcome and direct links to Xfce or existing system tools | A Control Center for common settings and a shared first-run and help experience |
-| Identity and installer | Tidelight boot entries and install profile names on a Xubuntu base, with upstream branding in the installer | Tidelight system identity and a cohesive installer from boot to first login |
-| Updates | Ubuntu supplies base packages and kernel updates. The image overlay adds the Tidelight files. | Versioned Tidelight desktop packages, authenticated updates, and a tested recovery path |
-| Quality | BIOS and UEFI boot menus, live desktop, and an offline Minimal install tested in QEMU | Published test results for both install profiles, common PC hardware, accessibility, and updates |
+| Desktop | Tidelight taskbar, launcher, shortcuts, theme, and artwork on Xfce | Improve keyboard access, multi-monitor behavior, and app discovery. |
+| Preferences and help | Tidelight Hub with first-run setup, settings links, and offline help | Bring more everyday settings and status feedback into Hub. |
+| Installer | Tidelight live media and fresh installation | Expand installation and hardware evidence and define a supported upgrade path. |
+| Updates | Configured package archives and Tidelight Software | Package project-owned components and test authenticated Tidelight updates and recovery. |
+| Compatibility | x86-64 ISO and an interactive test matrix | Publish reproducible results across more GPUs, displays, Wi-Fi devices, and accessibility setups. |
 
-## Milestones
-
-- **1.2 stabilization** covers repeatable builds and VM checks, both installer profiles, desktop launchers, keyboard navigation, and better bug reporting.
-- **1.3 platform preview** introduces package ownership, migration tests, a project identity prototype, and an authenticated testing repository.
-- **2.0 desktop preview** brings together the Tidelight shell, Control Center, installer experience, and release process on an Ubuntu-compatible base. The published test evidence determines whether the milestone is ready to move beyond a preview.
-
-These milestones express order and scope. The versions are planning names. Smaller prototypes can start in parallel and should have a clear path to integration and testing.
-
-## Join the work
-
-Start with a [starter task](starter-tasks.md) or give feedback on the [design and compatibility plan](design-and-compatibility.md). The [milestone checklist](milestones.md) shows the expected evidence for each larger change. The [development guide](../development/README.md) maps those plans back to the current source.
+See the [2.6 Beta 2 notes](../releases/2.6-beta2.md) for verification status. The
+[milestone checklist](milestones.md) sets acceptance criteria for future
+changes. [Starter tasks](starter-tasks.md) · [Design and compatibility](design-and-compatibility.md)

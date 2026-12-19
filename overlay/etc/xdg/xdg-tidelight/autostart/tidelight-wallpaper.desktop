@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Tidelight Wallpaper
+Comment=Set the Tidelight backdrop on newly configured displays
+Exec=/usr/lib/tidelight/seed-wallpaper
+TryExec=/usr/lib/tidelight/seed-wallpaper
+OnlyShowIn=XFCE;
+Terminal=false

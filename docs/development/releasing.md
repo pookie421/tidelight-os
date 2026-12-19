@@ -1,35 +1,48 @@
 # Release operations
 
-Use this checklist to turn a source revision into an image candidate and to decide which support claims go in its release notes. The 1.1 build produces an ISO and an unsigned SHA-256 sidecar. The ISO hash checks download integrity against a trusted copy of the sidecar. Project-managed package updates and signing are planned in the [roadmap](../roadmap/README.md).
+Use this checklist to qualify an image and decide which support claims go
+in its notes. A SHA-256 sidecar verifies the image against the recorded
+digest. Keep a trusted copy of the sidecar alongside the candidate.
 
 ## Build and record a candidate
 
-1. Use a clean source checkout. Record the commit, build host OS and architecture, and versions of Bash, Python, xorriso, and SquashFS tools.
-2. Confirm that the base filename, byte count, and digest in [the builder](../../scripts/build-iso.sh) identify the intended Xubuntu release. Record the base pin and the expected kernel.
-3. Run the [source checks](build.md#check-a-source-change), build to a new output path, and verify its sidecar. Keep the build log together with the final filename, byte count, and digest.
-4. Boot the exact image you plan to distribute. Record the VM and firmware, and include the ISO digest in each test report. Repeat manual checks after changing the source or base image.
+1. Use a clean source checkout. Record the commit, build host, build-tool
+   versions, archive release, and resulting package manifest.
+2. Run the [source checks](build.md#check-a-source-change), build to a new
+   output path, and verify the sidecar. Keep the build log, byte count, and
+   digest with the candidate.
+3. Boot the same ISO you plan to distribute. Record the VM, firmware, and
+   digest in each test result. Repeat the relevant checks when the source
+   or build inputs change.
 
 ## Qualify the image
 
 | Area | Evidence to collect |
 | --- | --- |
-| Boot | BIOS and UEFI VM runs, working GRUB entries, and a live desktop. Run safe graphics on a separate boot. Claim Secure Boot only for a dedicated test with it enabled. |
-| Live usability | App search, dock launchers, Welcome, display settings, shutdown, and any changed action. |
-| Installation | Fresh virtual disks for the Minimal and Desktop profiles. Complete each install, eject the ISO, reboot from disk, and confirm the installed desktop. Exercise the offline path. |
-| Installed usability | First login, Windows key or Super behavior, keyboard-only navigation, browser and software paths for each profile, and saved preferences after relogin. |
-| Updates | Confirm that package sources can refresh. Apply updates on a disposable install when release notes claim an installed update path. |
-| Physical hardware | Record each PC and device tested, including GPU, display, Wi-Fi, audio, and suspend. A successful VM boot is VM evidence. |
+| Boot | BIOS and UEFI VM runs, the default and safe graphics entries, and a usable live desktop. The 2.6 Beta 2 image uses unsigned boot media. |
+| Live usability | Application search, pinned apps, Hub, Software, display settings, network controls, and shutdown. |
+| Installation | Complete a fresh install on a blank virtual disk, detach the ISO, and start from the installed disk. Test the install with networking disabled. Confirm the installer only alters the selected disk. |
+| Installed usability | Sign in, open the named Tidelight session and apps, navigate with the keyboard, and verify that settings persist across sign-ins. |
+| Updates | Refresh package sources. If updates are available, apply them on a disposable install, record the outcome and reboot, and confirm sign-in still works. |
+| Release identity | Review the boot menu, live desktop, installer, login screen, About page, and installed OS metadata. Preserve upstream package copyright notices. |
+| Physical hardware | Record the tested PC and individual devices, including GPU, display, Wi-Fi, audio, and suspend. |
 
-For 1.1, the recorded QEMU baseline covers both BIOS and UEFI boot menus, a live desktop, and an offline UEFI Minimal install with successful first login and a Synaptic fallback. Desktop profile installation, Secure Boot, and physical PC compatibility require separate evidence.
-
-Use the [test matrix](../testing/test-matrix.md) for individual cases and the [report template](../testing/report-template.md) to record results.
+Use the [test matrix](../testing/test-matrix.md) and [report template](../testing/report-template.md).
+Record blocked checks as blocked. Boot, installation, first sign-in, and
+update failures affect stable release readiness.
 
 ## Prepare release notes and downloads
 
-Record the version, source commit, upstream base, kernel, supported architecture, install choices, and known issues. Include a table of tested environments, fixes people can see, verification instructions, and any update or upgrade guidance actually exercised. Call a build a preview while essential tests are pending.
+Record the version, source commit, archive base, kernel, supported
+architecture, fresh installation procedure, verified environments, and
+known issues. When distributing a binary image, include the applicable
+licenses, corresponding sources, and notices and review upstream trademark
+terms. [Upstream notices](../../THIRD_PARTY.md)
 
-Before offering an ISO for public download, review the included component licenses, corresponding source and notice requirements, and upstream trademark terms. The 1.1 installer still displays Xubuntu branding. Record how those terms are addressed alongside the release materials. [Canonical intellectual property policy](https://canonical.com/legal/intellectual-property-policy)
+Keep generated images outside ordinary Git history. If an ISO exceeds the
+release host's asset limit, use a release page with a link to an approved
+external host and the matching checksum.
+[GitHub release limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
 
-Keep generated images outside ordinary Git history. The 1.1 ISO is about 5.19 GB, above the under-2-GiB GitHub Releases limit for a single asset. A release page can link to an approved external host for the whole ISO and publish its checksum. If a future release uses split assets, verify that the published assembly instructions produce the original ISO and checksum before sharing them. [GitHub repository limits](https://docs.github.com/en/repositories/creating-and-managing-repositories/repository-limits) · [GitHub release limits](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
-
-After publication, download the image from the public URL and verify it against the announced digest. Treat a corrected image as a new candidate with its own versioned filename, digest, and notes so people can identify exactly which image they tested.
+After publication, download the published candidate and verify its digest.
+Use a fresh filename, digest, and notes for a replacement image.

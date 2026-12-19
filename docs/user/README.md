@@ -1,7 +1,7 @@
 # Using Tidelight
 
-Tidelight 1.1 is an x86-64 desktop image built on Xubuntu 26.04.1 LTS. It
-uses Xfce 4.20 in an X11 session and ships Linux `7.0.0-30-generic`.
+2.6 Beta 2 is an x86-64 desktop image. It uses Xfce in an X11 session, with Tidelight Hub for preferences
+and help and Tidelight Software for apps and updates.
 
 | I want to… | Start here |
 | --- | --- |

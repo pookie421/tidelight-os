@@ -11,7 +11,7 @@ try its actual display, Wi-Fi, sound, and input devices.
 
 ## Get the image
 
-Use `tidelight-os-amd64.iso` and its matching `tidelight-os-amd64.iso.sha256`.
+The default source build uses `tidelight-os-2.6-beta2-amd64.iso` and its matching `tidelight-os-2.6-beta2-amd64.iso.sha256`.
 The source build writes both files into `dist/` by default. If you downloaded
 a packaged image, follow the download's instructions to obtain the complete
 ISO, then keep its checksum file alongside it. [Build from source](../../README.md#build-from-source)
@@ -24,20 +24,20 @@ provided with your build. The check takes a while for a multi-gigabyte image.
 On Linux, run the following command.
 
 ```sh
-sha256sum -c tidelight-os-amd64.iso.sha256
+sha256sum -c tidelight-os-2.6-beta2-amd64.iso.sha256
 ```
 
 On macOS, run the following command.
 
 ```sh
-shasum -a 256 -c tidelight-os-amd64.iso.sha256
+shasum -a 256 -c tidelight-os-2.6-beta2-amd64.iso.sha256
 ```
 
 On Windows, run these commands in PowerShell.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\tidelight-os-amd64.iso | Format-List
-Get-Content .\tidelight-os-amd64.iso.sha256
+Get-FileHash -Algorithm SHA256 .\tidelight-os-2.6-beta2-amd64.iso | Format-List
+Get-Content .\tidelight-os-2.6-beta2-amd64.iso.sha256
 ```
 
 Linux and macOS print `OK` when the checksum matches. In PowerShell, compare
@@ -53,14 +53,13 @@ Use an image and checksum from a source you trust.
 ### In a virtual machine
 
 1. Create a 64-bit Linux VM in your virtual machine app. If it asks for a
-   distribution, the Ubuntu 64-bit preset is a useful starting point.
+   distribution, select a generic 64-bit Linux preset.
 2. Give the VM 4 GB of memory and two virtual CPUs. If you plan to install,
    create a blank virtual disk of at least 25 GB. Use UEFI if your app gives
-   you the choice.
+   you the choice. Set Secure Boot to off for the unsigned image.
 3. Attach the verified ISO as a virtual optical drive and start the VM.
-4. Choose **Try or Install Tidelight OS**. If the installer shows a choice,
-   select **Try Xubuntu** to reach the desktop. To install later, follow the
-   [installation steps](#install-tidelight).
+4. Choose **Try or install Tidelight OS 2.6 Beta 2** to reach the live desktop. To
+   install later, follow the [installation steps](#install-tidelight).
 
 ### From a USB drive
 
@@ -72,13 +71,11 @@ Use an image and checksum from a source you trust.
 3. Restart the PC with the USB connected. Use the computer's one-time boot
    menu to choose the USB. The key varies by manufacturer, so check your
    computer's startup screen or manual.
-4. Choose **Try or Install Tidelight OS**, then **Try Xubuntu** if prompted.
-   The installer still uses Xubuntu wording on its welcome and launch screens.
+4. Turn off Secure Boot for the unsigned image if the firmware requires it.
+   Choose **Try or install Tidelight OS 2.6 Beta 2** to open the live desktop.
 
 The live session keeps its ordinary settings and home folder changes only
 until you shut it down. Save files separately if you need them after reboot.
-See the [Xubuntu installation guide](https://docs.xubuntu.org/user/C/installation.html)
-for more about preparing a bootable drive.
 
 ## Try it on Apple Silicon
 
@@ -99,7 +96,7 @@ It opens the desktop in a macOS window and creates a VM without a hard disk.
 ```sh
 qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 4096 -smp 2 \
   -display cocoa -nic user -boot order=d \
-  -cdrom tidelight-os-amd64.iso
+  -cdrom tidelight-os-2.6-beta2-amd64.iso
 ```
 
 To install using Terminal, use a blank disk file and a fresh copy of the UEFI
@@ -117,13 +114,12 @@ mkdir tidelight-vm && (
     -drive "if=pflash,format=raw,readonly=on,file=$qemu_firmware/edk2-x86_64-code.fd" \
     -drive if=pflash,format=raw,file=tidelight-vm/uefi-vars.fd \
     -drive if=virtio,format=qcow2,file=tidelight-vm/disk.qcow2 \
-    -cdrom tidelight-os-amd64.iso
+    -cdrom tidelight-os-2.6-beta2-amd64.iso
 )
 ```
 
-After completing the [installation steps](#install-tidelight), wait for the
-guest to ask for the installation medium to be removed, then close the VM
-window. Run this command from the same folder to boot the installed disk
+After completing the [installation steps](#install-tidelight), shut down
+the guest. Run this command from the same folder to boot the installed disk
 with the same UEFI settings. For a test with no network, change `-nic user`
 to `-nic none` during installation and subsequent boots.
 
@@ -140,30 +136,23 @@ qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 4096 -smp 2 \
 
 ## Install Tidelight
 
-1. Open **Install Xubuntu** from the live desktop. Follow the language and
-   keyboard prompts. For an offline test, skip network setup and downloads
-   during installation if you are offered them.
-2. Choose a profile.
+2.6 Beta 2 uses a fresh installation. Back up files and settings before
+replacing an earlier Tidelight version or another operating system. In a
+VM, use a new virtual disk for the installation.
 
-   | Profile | What you get |
-   | --- | --- |
-   | **Tidelight OS Desktop** | The desktop, Firefox, LibreOffice, file manager, and media tools. |
-   | **Tidelight OS Minimal** | The desktop and everyday system tools. Use **Software** to add a browser or other apps. |
+1. Open **Install Tidelight OS** from the live desktop or application
+   launcher. Follow the language and keyboard prompts.
+2. Review the storage choice and the installation summary. **Erase disk**
+   deletes the contents of the selected disk. In a VM, use a blank virtual
+   disk. On a PC, confirm the target by its model and size before continuing.
+3. Create a user and finish setup. Shut down or restart when the installer
+   finishes, detach the ISO or remove the USB, and start from the installed
+   disk.
+4. Sign in and open **Tidelight Hub** for settings and help. Open
+   **Tidelight Software → Updates** when you are ready to check for updates. [Desktop guide](desktop-guide.md)
 
-3. Read the storage summary before confirming. **Erase disk** deletes the
-   contents of the selected disk. In a VM, select the blank virtual disk. On
-   a PC, make an external backup first and confirm the target disk by model
-   and size. If you need to preserve an existing OS, try the live session
-   while you plan the partitioning and backup.
-4. Create your user and finish the install. Detach the ISO in your VM or
-   remove the USB when prompted, and boot from the installed disk.
-5. Sign in and use **Welcome to Tidelight** to find your settings and updates.
-   [Desktop guide](desktop-guide.md)
-
-The project has verified an offline Minimal installation with UEFI in QEMU,
-including booting the installed disk and using the first sign-in tools.
-The full Desktop installation path and physical hardware are open test items.
-[Test matrix](../testing/test-matrix.md)
+Check the release notes and test matrix for evidence on a particular
+configuration. [2.6 Beta 2 verification](../testing/prism.md) · [Test matrix](../testing/test-matrix.md)
 
 See [troubleshooting](troubleshooting.md) if the screen stays black, the
 installer cannot see the target disk, or the VM returns to the live desktop.

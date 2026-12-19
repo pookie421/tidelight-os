@@ -1,0 +1,279 @@
+#!/usr/bin/python3
+from pathlib import Path
+import platform
+import shutil
+import sys
+
+import gi
+
+gi.require_version("GioUnix", "2.0")
+
+sys.path.insert(0, "/usr/lib/tidelight")
+from glass_settings import appearance_controls
+from desktop_ui import DesktopApplication, action_grid, in_live_session, label, scrollable
+from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk
+
+
+CONFIG = Path(GLib.get_user_config_dir()) / "tidelight"
+SEEN = CONFIG / "welcome-seen"
+SHOW_AT_LOGIN = CONFIG / "welcome-at-login"
+SOFTWARE = "/usr/bin/tidelight-software"
+PROJECT = "https://github.com/pookie421/tidelight-os"
+
+
+def release_name():
+    try:
+        release = platform.freedesktop_os_release()
+    except OSError:
+        release = {}
+    version = release.get("VERSION") if release.get("ID") == "tidelight" else None
+    return f"Tidelight OS {version or '2.6 Beta 2'}"
+
+
+HOME_ACTIONS = (
+    ("Files", "Browse your home folder", "tidelight-files",
+     ("exo-open", "--launch", "FileManager")),
+    ("Web", "Browse the web", "tidelight-web",
+     ("/usr/lib/tidelight/open-browser",)),
+    ("Software", "Find and install apps", "tidelight-software", (SOFTWARE,)),
+    ("System Updates", "Review available updates", "tidelight-updates",
+     (SOFTWARE, "--updates")),
+    ("Preferences", "Customize your desktop", "tidelight-settings", None),
+    ("Terminal", "Run a command", "tidelight-terminal", ("exo-open", "--launch", "TerminalEmulator")),
+)
+
+SETTINGS_GROUPS = (
+    ("Display and appearance", (
+        ("Background", "Choose a wallpaper and desktop icons", "preferences-desktop-wallpaper-symbolic",
+         ("xfdesktop-settings",)),
+        ("Appearance", "Choose a theme, icons, and fonts", "preferences-desktop-appearance-symbolic",
+         ("xfce4-appearance-settings",)),
+        ("Displays", "Arrange screens and adjust resolution or scale", "video-display-symbolic",
+         ("xfce4-display-settings",)),
+        ("Workspaces", "Change the number and names of workspaces", "preferences-desktop-multitasking-symbolic",
+         ("xfwm4-workspace-settings",)),
+    )),
+    ("Devices and connections", (
+        ("Network", "Edit saved wired and wireless connections", "network-wireless-symbolic",
+         ("nm-connection-editor",)),
+        ("Sound", "Choose speakers and a microphone", "audio-volume-high-symbolic", ("pavucontrol",)),
+        ("Keyboard", "Adjust typing, layouts, and shortcuts", "input-keyboard-symbolic",
+         ("xfce4-keyboard-settings",)),
+        ("Accessibility", "Configure keyboard and pointer aids", "preferences-desktop-accessibility-symbolic",
+         ("xfce4-accessibility-settings",)),
+    )),
+)
+
+SHORTCUTS = (
+    ("Super + Space", "Search apps and desktop actions"),
+    ("Super + H", "Open Tidelight Hub"),
+    ("Super + I", "Open Preferences"),
+    ("Super + E", "Open Files"),
+    ("Super + W", "Open the web browser"),
+    ("Ctrl + Alt + T", "Open a terminal"),
+    ("Super + L", "Lock the screen"),
+)
+
+
+def save_marker(path, enabled=True):
+    if enabled:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch(exist_ok=True)
+    else:
+        path.unlink(missing_ok=True)
+
+
+def page():
+    return Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_end=4)
+
+
+class Hub(DesktopApplication):
+    def __init__(self):
+        super().__init__("org.tidelight.Welcome")
+        self.add_switch("first-run", "Open at sign-in if enabled")
+        self.add_switch("settings", "Open Preferences")
+        self.add_switch("help-page", "Open Help")
+        self.add_switch("about", "Open About")
+        self.stack = None
+
+    def do_command_line(self, command_line):
+        options = command_line.get_options_dict()
+        if options.contains("first-run") and SEEN.is_file() and not SHOW_AT_LOGIN.is_file():
+            return 0
+        self.activate()
+        for option, name in (("settings", "settings"), ("help-page", "help"), ("about", "about")):
+            if options.contains(option):
+                self.stack.set_visible_child_name(name)
+                break
+        return 0
+
+    def do_activate(self):
+        window = self.get_active_window()
+        if window:
+            window.present()
+            return
+
+        window = self.create_window("Tidelight Hub", "tidelight-os")
+        self.live = in_live_session()
+        self.create_pages(window)
+        self.stack.add_titled(scrollable(self.home_page()), "home", "Home")
+        self.stack.add_titled(scrollable(self.settings_page()), "settings", "Preferences")
+        self.stack.add_titled(scrollable(self.help_page()), "help", "Help")
+        self.stack.add_titled(scrollable(self.about_page()), "about", "About")
+        window.show_all()
+        window.present()
+
+        try:
+            save_marker(SEEN)
+        except OSError as error:
+            print(f"Could not save Hub sign-in state: {error}", file=sys.stderr)
+
+    def home_page(self):
+        result = page()
+        banner = Gtk.Box(spacing=16)
+        logo = Gtk.Image.new_from_icon_name("tidelight-os", Gtk.IconSize.DIALOG)
+        logo.set_pixel_size(62)
+        banner.pack_start(logo, False, False, 0)
+        banner.get_style_context().add_class("app-banner")
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER)
+        text.pack_start(label(release_name(), "app-title", wrap=True), False, False, 0)
+        if self.live:
+            text.pack_start(label("Live session · Save files elsewhere to keep them.", "muted",
+                                  wrap=True), False, False, 0)
+        else:
+            text.pack_start(label("Signed in as " + GLib.get_user_name(), "muted", wrap=True), False, False, 0)
+        banner.pack_start(text, True, True, 0)
+        if self.live and GioUnix.DesktopAppInfo.new("tidelight-install.desktop"):
+            install = Gtk.Button(label="Install Tidelight OS…", valign=Gtk.Align.CENTER)
+            install.get_style_context().add_class("suggested-action")
+            install.connect("clicked", self.launch, "Install Tidelight OS", ("gtk-launch", "tidelight-install"))
+            banner.pack_end(install, False, False, 0)
+        result.pack_start(banner, False, False, 0)
+        result.pack_start(label("Quick access", "section-title"), False, False, 0)
+        result.pack_start(action_grid(HOME_ACTIONS, self.launch), False, False, 0)
+        status = Gtk.Box(spacing=10, margin_top=3)
+        details = label("", "muted", wrap=True)
+        status.pack_start(details, True, True, 0)
+        shortcuts = Gtk.Button(label="Keyboard shortcuts", relief=Gtk.ReliefStyle.NONE)
+        shortcuts.get_style_context().add_class("session-action")
+        shortcuts.connect("clicked",lambda _:self.stack.set_visible_child_name("help"))
+        status.add(shortcuts)
+        monitor = Gio.NetworkMonitor.get_default()
+        def refresh(*_):
+            link = "Network available" if monitor.get_network_available() else "Offline"
+            if self.live:
+                detail = "Temporary session"
+            else:
+                try:
+                    free = shutil.disk_usage(Path.home()).free
+                    detail = GLib.format_size(free) + " free in Home"
+                except OSError:
+                    detail = "Home unavailable"
+            details.set_text(f"{link}   ·   {detail}")
+        handler = monitor.connect("network-changed",refresh)
+        status.connect("map",refresh)
+        status.connect("destroy",lambda *_:monitor.disconnect(handler))
+        result.pack_start(status,False,False,0)
+        return result
+
+    def settings_page(self):
+        result = page()
+        result.pack_start(appearance_controls(), False, False, 0)
+        result.pack_start(label("Sign-in", "section-title"), False, False, 0)
+        at_login = Gtk.CheckButton.new_with_mnemonic("Show Tidelight Hub at _sign-in")
+        at_login.set_active(SHOW_AT_LOGIN.is_file())
+        at_login.connect("toggled", self.change_startup)
+        result.pack_start(at_login, False, False, 0)
+
+        for title, actions in SETTINGS_GROUPS:
+            result.pack_start(label(title, "section-title"), False, False, 0)
+            result.pack_start(action_grid(actions, self.launch), False, False, 0)
+        more = Gtk.Button(label="All System Settings", halign=Gtk.Align.START)
+        more.connect("clicked", self.launch, "System Settings", ("xfce4-settings-manager",))
+        result.pack_start(more, False, False, 0)
+        return result
+
+    def help_page(self):
+        result = page()
+        result.pack_start(label("Keyboard shortcuts", "section-title"), False, False, 0)
+        shortcuts = Gtk.Grid(row_spacing=6, column_spacing=14)
+        for row, (key, explanation) in enumerate(SHORTCUTS):
+            shortcuts.attach(label(key, "shortcut-key"), 0, row, 1, 1)
+            shortcuts.attach(label(explanation, wrap=True), 1, row, 1, 1)
+        result.pack_start(shortcuts, False, False, 0)
+
+        result.pack_start(label("Connect to Wi-Fi", "section-title"), False, False, 0)
+        result.pack_start(
+            label("Move to the middle of the right edge to show the tray. Select the network "
+                  "icon there to join Wi-Fi. The top bar opens saved connections.", "muted", wrap=True),
+            False, False, 0,
+        )
+        result.pack_start(label("Help online", "section-title"), False, False, 0)
+        result.pack_start(
+            Gtk.LinkButton.new_with_label(f"{PROJECT}/blob/main/docs/user/desktop-guide.md", "Desktop guide"),
+            False, False, 0,
+        )
+        result.pack_start(Gtk.LinkButton.new_with_label(f"{PROJECT}/issues", "Report an issue"), False, False, 0)
+        return result
+
+    def about_page(self):
+        result = page()
+        result.pack_start(label("System information", "section-title"), False, False, 0)
+        details = (
+            ("Release", release_name()),
+            ("Kernel", f"Linux {platform.release()}"),
+            ("Architecture", platform.machine()),
+            ("Session", "Live media" if self.live else "Installed system"),
+        )
+        grid = Gtk.Grid(row_spacing=10, column_spacing=18)
+        for row, (title, detail) in enumerate(details):
+            grid.attach(label(title, "section-title"), 0, row, 1, 1)
+            value = label(detail, wrap=True)
+            value.set_selectable(True)
+            grid.attach(value, 1, row, 1, 1)
+        result.pack_start(grid, False, False, 0)
+
+        copy = Gtk.Button(label="Copy System Information", halign=Gtk.Align.START)
+        copy.connect("clicked", self.copy_details, details)
+        result.pack_start(copy, False, False, 0)
+        result.pack_start(Gtk.LinkButton.new_with_label(PROJECT, "Tidelight OS project"), False, False, 0)
+        return result
+
+    def copy_details(self, button, details):
+        report = "\n".join(f"{title}: {detail}" for title, detail in details)
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clipboard.set_text(report, -1)
+        clipboard.store()
+        button.set_label("System Information Copied")
+
+    def change_startup(self, button):
+        try:
+            save_marker(SHOW_AT_LOGIN, button.get_active())
+        except OSError as error:
+            print(f"Could not change Hub sign-in preference: {error}", file=sys.stderr)
+            button.set_sensitive(False)
+            self.show_message("Could not save the sign-in setting", "Check whether your home folder is writable.")
+
+    def launch(self, _button, title, command):
+        if command is None:
+            self.stack.set_visible_child_name("settings")
+            return
+        try:
+            process = Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE)
+            process.wait_check_async(None, self.launch_finished, title)
+        except GLib.Error as error:
+            self.launch_error(title, error)
+
+    def launch_finished(self, process, result, title):
+        try:
+            process.wait_check_finish(result)
+        except GLib.Error as error:
+            self.launch_error(title, error)
+
+    def launch_error(self, title, error):
+        print(f"Could not open {title}: {error}", file=sys.stderr)
+        self.show_message(f"Could not open {title}", "You can also look for this tool in the app launcher.")
+
+
+if __name__ == "__main__":
+    sys.exit(Hub().run(sys.argv))

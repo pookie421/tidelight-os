@@ -1,0 +1,200 @@
+#!/usr/bin/python3
+"""Search and open installed desktop applications."""
+
+import sys
+import unicodedata
+
+import gi
+
+sys.path.insert(0, "/usr/lib/tidelight")
+from desktop_ui import fit_window
+from glass_settings import watch_appearance
+
+gi.require_version("GioUnix", "2.0")
+from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk, Pango
+
+
+FAVORITES = (
+    "tidelight-welcome.desktop",
+    "tidelight-files.desktop",
+    "tidelight-web.desktop",
+    "tidelight-software.desktop",
+    "tidelight-install.desktop",
+)
+
+
+def search_text(value):
+    characters = unicodedata.normalize("NFKD", value.casefold())
+    return "".join(char for char in characters if not unicodedata.combining(char))
+
+
+class Application:
+    def __init__(self, info):
+        self.info = info
+        self.name = info.get_display_name()
+        self.description = info.get_description() or ""
+        self.name_key = search_text(self.name)
+        keywords = (info.get_keywords() or []) if isinstance(info, GioUnix.DesktopAppInfo) else []
+        self.search_key = search_text(" ".join([self.name, self.description, *keywords]))
+        self.favorite = info.get_id() in FAVORITES
+
+
+def search_applications(applications, query):
+    words = search_text(query).split()
+    matches = [app for app in applications if all(word in app.search_key for word in words)]
+    if words:
+        return sorted(matches, key=lambda app: (
+            not app.name_key.startswith(" ".join(words)),
+            not all(word in app.name_key for word in words),
+            app.name_key,
+        ))
+    return sorted(matches, key=lambda app: (
+        FAVORITES.index(app.info.get_id()) if app.favorite else len(FAVORITES),
+        app.name_key,
+    ))
+
+
+class LauncherWindow(Gtk.ApplicationWindow):
+    def __init__(self, application):
+        super().__init__(application=application, title="Applications")
+        fit_window(self, 600, 490)
+        watch_appearance(self)
+        self.set_icon_name("tidelight-applications")
+        self.get_style_context().add_class("tidelight-launcher")
+        self.connect("key-press-event", self.close_on_escape)
+
+        header = Gtk.HeaderBar(title="Applications", show_close_button=True)
+        self.set_titlebar(header)
+
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
+        self.add(body)
+        self.search = Gtk.SearchEntry(placeholder_text="Search applications")
+        self.search.get_accessible().set_name("Search applications")
+        self.search.connect("changed", self.update_results)
+        self.search.connect("activate", self.launch_selected)
+        self.search.connect("key-press-event", self.move_selection)
+        self.search.set_hexpand(True)
+        self.search.set_width_chars(22)
+        header.set_custom_title(self.search)
+
+        self.results = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+        self.results.get_accessible().set_name("Applications matching your search")
+        self.results.connect("row-activated", self.launch)
+        empty = Gtk.Label(label="No applications found. Try another name.", margin=20, wrap=True)
+        empty.show()
+        self.results.set_placeholder(empty)
+        scroller = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        scroller.add(self.results)
+        self.scroll = scroller.get_vadjustment()
+        body.pack_start(scroller, True, True, 0)
+
+        self.ranks = {}
+        self.results.set_filter_func(lambda row: row in self.ranks)
+        self.results.set_sort_func(lambda a, b: self.ranks.get(a, -1) - self.ranks.get(b, -1))
+        monitor = Gio.AppInfoMonitor.get()
+        app_change_id = monitor.connect("changed", self.load_applications)
+        self.connect("destroy", lambda _window: monitor.disconnect(app_change_id))
+        self.load_applications()
+        self.show_all()
+        self.search.grab_focus()
+
+    def load_applications(self, _monitor=None):
+        for row in self.results.get_children():
+            self.results.remove(row)
+        self.catalog = {}
+        for info in Gio.AppInfo.get_all():
+            if not info.should_show():
+                continue
+            application = Application(info)
+            row = Gtk.ListBoxRow()
+            row.application = application
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12, margin=8)
+            row.add(box)
+            icon = application.info.get_icon() or Gio.ThemedIcon.new("application-x-executable")
+            image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.DND)
+            box.pack_start(image, False, False, 0)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
+            box.pack_start(labels, True, True, 0)
+            name = Gtk.Label(label=application.name, xalign=0, ellipsize=Pango.EllipsizeMode.END)
+            name.get_style_context().add_class("launcher-app-name")
+            labels.pack_start(name, False, False, 0)
+            if application.description:
+                detail = Gtk.Label(label=" ".join(application.description.split()), xalign=0,
+                                   ellipsize=Pango.EllipsizeMode.END)
+                detail.get_style_context().add_class("dim-label")
+                labels.pack_start(detail, False, False, 0)
+            accessible = row.get_accessible()
+            accessible.set_name(application.name)
+            accessible.set_description(application.description)
+            self.results.add(row)
+            row.show_all()
+            self.catalog[application] = row
+        self.update_results()
+
+    def update_results(self, _entry=None):
+        # Build the icon and accessibility tree only when installed apps change.
+        matches = search_applications(self.catalog, self.search.get_text())
+        self.rows = [self.catalog[app] for app in matches]
+        self.ranks = {row: index for index, row in enumerate(self.rows)}
+        self.results.unselect_all()
+        self.results.invalidate_sort()
+        self.results.invalidate_filter()
+        self.scroll.set_value(0)
+        if self.rows:
+            self.results.select_row(self.rows[0])
+
+    def move_selection(self, _entry, event):
+        if event.keyval not in (Gdk.KEY_Up, Gdk.KEY_Down) or not self.rows:
+            return False
+        selected = self.results.get_selected_row()
+        step = 1 if event.keyval == Gdk.KEY_Down else -1
+        index = self.ranks[selected] + step if selected is not None else 0
+        row = self.rows[max(0, min(index, len(self.rows) - 1))]
+        self.results.select_row(row)
+        bounds = row.get_allocation()
+        self.scroll.clamp_page(bounds.y, bounds.y + bounds.height)
+        return True
+
+    def launch_selected(self, _entry):
+        selected = self.results.get_selected_row()
+        if selected is not None:
+            self.launch(self.results, selected)
+
+    def launch(self, _results, row):
+        context = self.get_display().get_app_launch_context()
+        context.set_timestamp(Gtk.get_current_event_time())
+        try:
+            if row.application.info.launch([], context):
+                self.close()
+                return
+        except GLib.Error as error:
+            detail = error.message
+        else:
+            detail = "The application did not start."
+        dialog = Gtk.MessageDialog(
+            transient_for=self, modal=True, message_type=Gtk.MessageType.ERROR,
+            buttons=Gtk.ButtonsType.CLOSE, text=f"Could not open {row.application.name}",
+            secondary_text=detail,
+        )
+        dialog.run()
+        dialog.destroy()
+
+    def close_on_escape(self, _window, event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.close()
+            return True
+        return False
+
+
+class Launcher(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id="org.tidelight.Launcher")
+
+    def do_activate(self):
+        window = self.get_active_window() or LauncherWindow(self)
+        window.present()
+        window.search.grab_focus()
+
+
+if __name__ == "__main__":
+    sys.exit(Launcher().run(sys.argv))

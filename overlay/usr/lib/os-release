@@ -1,0 +1,12 @@
+NAME="Tidelight OS"
+PRETTY_NAME="Tidelight OS 2.6 Beta 2"
+ID=tidelight
+ID_LIKE=debian
+VERSION="2.6 Beta 2"
+VERSION_ID="2.6"
+BUILD_ID="beta2"
+VERSION_CODENAME=resolute
+HOME_URL="https://github.com/pookie421/tidelight-os"
+SUPPORT_URL="https://github.com/pookie421/tidelight-os/discussions"
+BUG_REPORT_URL="https://github.com/pookie421/tidelight-os/issues"
+LOGO=tidelight-os

@@ -8,10 +8,10 @@ exists, comment with what you plan to check or change.
 | --- | --- | --- |
 | Walk through the first-run instructions | [User guide](../user/README.md) | A corrected step or screenshot with the Tidelight version and mode |
 | Add an explanation of an unfamiliar button | [Documentation guide](documentation.md) | The exact button label and the step where readers need it |
-| Try Welcome with the keyboard | [Accessibility guide](accessibility.md) | The keys used, focus order, and first control you could not reach |
-| Review a tooltip or action label | [Welcome source](../../overlay/usr/local/bin/tidelight-welcome) | The current text, why it is unclear, and suggested wording |
-| Test opening the browser or software installer in Minimal | [Desktop helpers](../../overlay/usr/lib/tidelight) | The installation profile and what opened from each entry point |
-| Check the panel and dock at a small display size | [Design guide](design.md) | The resolution, scale, screenshot, and any clipped control |
+| Try Hub with the keyboard | [Accessibility guide](accessibility.md) | The keys used, focus order, and first control you could not reach |
+| Review a tooltip or action label | [Hub source](../../overlay/usr/bin/tidelight-welcome) | The current text, why it is unclear, and suggested wording |
+| Test opening Web and Software | [Desktop helpers](../../overlay/usr/lib/tidelight) | The session type and what opened from each entry point |
+| Check the taskbar at a small display size | [Design guide](design.md) | The resolution, scale, screenshot, and any clipped control |
 | Boot the live image in a virtual machine | [Testing guide](testing.md) | The VM app, architecture, boot mode, and result |
 | Check a desktop string in another language | [Translation guide](translation.md) | Language, current wording, and a short explanation of the problem |
 

@@ -1,60 +1,61 @@
 # Debug an image or desktop change
 
-Start with the failed stage and collect the smallest evidence that identifies it. For guest-side commands, use a Tidelight VM and retain a snapshot if you might change its settings.
+Start with the failing stage. Use a disposable Tidelight VM for boot,
+installer, and desktop debugging.
 
 ## Image build and boot
 
 | Symptom | What to check |
 | --- | --- |
-| `Required build tool is missing` | Check that the reported executable is on your PATH. Homebrew's `squashfs` and Debian's `squashfs-tools` both provide `mksquashfs` and `unsquashfs`. |
-| The base ISO fails verification | Compare its exact filename, size, and SHA-256 with the [pinned build values](../../scripts/build-iso.sh). A different Xubuntu point release will fail the check. |
-| Output ISO or checksum already exists | Choose a new path with `--output`. Keep the failed command and output name in the report. |
-| The upstream layout is unexpected | Extract the relevant file using xorriso and compare it with the expectations in [prepare.py](../../image/prepare.py). The installer relies on the layer names and inherited source IDs. |
-| The screen goes blank after GRUB | Try the **Tidelight OS (safe graphics)** boot entry. Record the VM display adapter or physical GPU, boot mode, and last message from safe graphics. |
-| Boot stalls only with USB media | Check the downloaded ISO's SHA-256 and verify the image was written as a disk image. Record the image writer and firmware mode. |
+| The builder rejects its host | Use an amd64 Ubuntu 26.04 guest or host with root access and install the [build tools](build.md#install-build-tools). |
+| Archive bootstrap or a package install fails | Check the first failing package or download and confirm that the build host can reach the archive. Keep the failing command output. |
+| Output ISO or checksum already exists | Choose a new path with `--output` and retain both the old ISO and its sidecar. |
+| The display goes blank after GRUB | Select **Try or install Tidelight OS 2.6 Beta 2 (safe graphics)**. Record the display adapter, firmware mode, and last visible message. |
+| Boot fails only with USB media | Verify the ISO checksum and confirm that your writer copied it as a disk image. Record the writer, firmware mode, and Secure Boot setting. |
 
-Use these commands from the repository to inspect a completed image:
+Inspect a completed image without mounting it.
 
 ```sh
-xorriso -indev dist/tidelight-os-amd64.iso \
+xorriso -indev dist/tidelight-os-2.6-beta2-amd64.iso \
   -report_el_torito plain -report_system_area plain
-python3 image/prepare.py verify-disk-geometry dist/tidelight-os-amd64.iso
-python3 image/prepare.py upstream-files
 ```
 
-The GRUB entries should include the regular and safe graphics boot paths. To inspect the installer catalog without mounting the image, extract it to a new temporary directory:
+In the live session, run `lsblk` to see disks before starting an installation.
+Record the exact Calamares stage and message on failure. Check the current
+boot journal and any log provided by the installer. Use a second virtual
+disk with expendable data when verifying the installer leaves unselected
+disks intact.
+
+## Session, apps, and settings
+
+Run these commands in the affected VM or desktop session.
 
 ```sh
-tidelight_inspect=$(mktemp -d)
-xorriso -indev dist/tidelight-os-amd64.iso -osirrox on \
-  -extract /casper/install-sources.yaml "$tidelight_inspect/install-sources.yaml"
-cat "$tidelight_inspect/install-sources.yaml"
-```
-
-For a desktop file that appears only in the live session, inspect the chosen install profile and the matching Tidelight SquashFS. Compare [the three layer names](architecture.md#how-files-reach-the-desktop). On the installed system, check whether the file is under `/etc/skel` or a global directory. An account created before the change keeps its existing configuration.
-
-## First login, launchers, and preferences
-
-```sh
+cat /etc/os-release
 uname -r
 printf '%s\n' "$XDG_CURRENT_DESKTOP" "$XDG_SESSION_TYPE"
-command -v tidelight-welcome update-manager synaptic-pkexec
 xfconf-query -c xfce4-panel -l
 xfconf-query -c xsettings -p /Net/ThemeName
 xrandr --listactivemonitors
 ```
 
-Run these commands from a terminal inside the graphical guest. Start Welcome manually with `tidelight-welcome`. To reproduce first-login behavior, create a fresh test user, or sign in to a fresh VM installation. `tidelight-welcome --first-run` obeys the configuration markers, so it can exit immediately for a user who has already seen Welcome.
-
-For a browser problem, run `xdg-mime query default x-scheme-handler/https` and then invoke `/usr/lib/tidelight/open-browser` from a graphical terminal. For a Software launcher problem, try `/usr/lib/tidelight/open-software` and note which app opens or which error appears. Include whether you used the live desktop, Minimal, or Desktop option.
-
-For a wallpaper problem, compare `xfconf-query -c xfce4-desktop -lv` with the output of `xrandr --listactivemonitors`. Record whether the issue affects a new monitor or a saved wallpaper. The helper seeds paths only for X11 and leaves a configured `last-image` in place.
+- Use a fresh user to test the Hub's first-run launch and Tidelight
+  session defaults. Launch it again from **Applications** to test later use.
+- For a browser problem, run `xdg-mime query default x-scheme-handler/https`
+  and invoke `/usr/lib/tidelight/open-browser` from a graphical terminal.
+- For a Software problem, reproduce it with the relevant network state
+  and note whether package search, authorization, or the transaction
+  failed. Inspect the PackageKit service log with
+  `journalctl -b -u packagekit` when journal access is available.
+- For a wallpaper problem, compare `xfconf-query -c xfce4-desktop -lv`
+  and `xrandr --listactivemonitors`. Record whether the failure involves a
+  newly attached monitor or an existing background.
 
 ## Include a useful failure report
 
-- The exact ISO SHA-256 or source commit, the environment, and whether the issue is reproducible.
-- The path through the live desktop or installer and the steps from a fresh test user if relevant.
-- What you expected, what appeared, and any focused log excerpt or screenshot.
-- Firmware mode and display adapter for boot issues. Include the install profile and whether the guest was offline for installer issues.
-
-If journal access is available, `journalctl -b -p warning` shows warnings from the current boot. For installation failures, inspect `/var/log/installer/` when the installer has written logs there. Review any output before sharing it and remove account names, hostnames, network names, and credentials.
+Write down the ISO digest or commit, whether you booted live or from the
+installed disk, your firmware and display setup, and the smallest exact steps
+to repeat the problem. Include a screenshot or a focused excerpt from
+`journalctl -b -p warning --no-pager` when it helps. Remove account names,
+hostnames, network names, and credentials before posting.
+[Report template](../testing/report-template.md)

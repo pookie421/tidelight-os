@@ -14,8 +14,8 @@ reader needs to accomplish. [Documentation index](../README.md)
 ## Review a user guide
 
 1. Start from the same desktop or installer screen as the reader.
-2. Follow the steps as written. Record the Tidelight version, whether it was
-   live or installed, and the install profile when relevant.
+2. Follow the steps as written. Record the Tidelight version and whether
+   you used the live desktop or an installed system.
 3. Use the exact name shown on the screen. Explain unfamiliar keys or terms
    the first time the guide uses them.
 4. Put a confirmation after a step that is easy to get wrong. Explain the

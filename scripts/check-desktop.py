@@ -1,0 +1,123 @@
+"""Run from a Tidelight graphical session to exercise the installed GTK apps."""
+
+from pathlib import Path
+import runpy
+import sys
+from types import SimpleNamespace
+import unittest
+
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+
+software = runpy.run_path("/usr/bin/tidelight-software", run_name="software")
+
+
+class DesktopTests(unittest.TestCase):
+    def test_stylesheets(self):
+        for name in ("themes/Tidelight/gtk-3.0/gtk.css", "themes/Tidelight-Light/gtk-3.0/gtk.css", "tidelight/desktop-apps.css", "tidelight/shell.css"):
+            with self.subTest(name=name):
+                css = Gtk.CssProvider()
+                problems = []
+                css.connect("parsing-error", lambda _css, _section, error: problems.append(str(error)))
+                css.load_from_path(str(Path("/usr/share") / name))
+                self.assertEqual(problems, [])
+
+    def test_launcher_filter_and_keyboard(self):
+        launcher = runpy.run_path("/usr/bin/tidelight-launcher", run_name="launcher")
+        window = launcher["LauncherWindow"](None)
+        self.addCleanup(window.destroy)
+        rows = list(window.rows)
+        self.assertGreater(len(rows), 1)
+        window.search.set_text("fílÈs")
+        self.assertEqual(window.rows[0].application.info.get_id(), "tidelight-files.desktop")
+        self.assertIs(window.results.get_selected_row(), window.rows[0])
+        self.assertIn(window.rows[0], rows)
+        window.search.set_text("no-app-with-this-tidelight-id")
+        self.assertIsNone(window.results.get_selected_row())
+        self.assertFalse(any(row.get_child_visible() for row in rows))
+        window.search.set_text("")
+        self.assertEqual(window.rows, rows)
+        for key, index in ((Gdk.KEY_Up, 0), (Gdk.KEY_Down, 1), (Gdk.KEY_Up, 0)):
+            self.assertTrue(window.move_selection(None, SimpleNamespace(keyval=key)))
+            self.assertIs(window.results.get_selected_row(), rows[index])
+        window.load_applications()
+        self.assertEqual(len(window.results.get_children()), len(rows))
+
+    def test_pinned_navigation(self):
+        app = software["Software"]()
+        window = Gtk.Window(title="Software")
+        self.addCleanup(window.destroy)
+        app.create_pages(window)
+        app.stack.add_titled(Gtk.Label(label="Browse"), "browse", "Browse")
+        app.stack.add_titled(Gtk.Label(label="Updates"), "updates", "Updates")
+        window.show_all()
+        self.assertEqual(window.get_title(), "Software")
+        self.assertTrue(app.switcher.is_ancestor(window.get_titlebar()))
+        app.stack.set_visible_child_name("updates")
+        self.assertEqual(app.stack.get_visible_child_name(), "updates")
+
+    def test_action_icons(self):
+        hub = runpy.run_path("/usr/bin/tidelight-welcome", run_name="hub")
+        theme = Gtk.IconTheme.get_default()
+        actions = list(hub["HOME_ACTIONS"])
+        for _group, items in hub["SETTINGS_GROUPS"]:
+            actions.extend(items)
+        for title, _, icon, _ in actions:
+            self.assertTrue(theme.has_icon(icon), f"{title} requires {icon}")
+
+    def test_packagekit_catalog(self):
+        # Exercise both async callbacks without opening a registered app or
+        # refreshing the network catalog. GI routes callback errors to excepthook.
+        app = software["Software"]()
+        app.packages = software["Pk"].Client.new()
+        window = Gtk.Window()
+        self.addCleanup(window.destroy)
+        app.create_pages(window)
+        app.stack.add_named(app.browse_page(), "browse")
+        app.activity = Gtk.Label()
+        app.progress = Gtk.ProgressBar()
+        window.show_all()
+        errors = []
+        self.addCleanup(setattr, sys, "excepthook", sys.excepthook)
+        sys.excepthook = lambda _kind, error, _traceback: errors.append(str(error))
+        app.show_message = lambda title, detail: errors.append(f"{title} {detail}")
+        app.search_entry.set_text("xfwm4")
+        app.search_entry.emit("activate")
+        deadline = GLib.get_monotonic_time() + 60 * 1_000_000
+        loop = GLib.MainLoop()
+
+        def check_done():
+            if app.busy and GLib.get_monotonic_time() < deadline:
+                return True
+            loop.quit()
+            return False
+
+        GLib.timeout_add(100, check_done)
+        loop.run()
+        self.assertFalse(app.busy, "PackageKit search timed out")
+        self.assertEqual(errors, [])
+        self.assertTrue(app.browse_list.get_children(), app.browse_status.get_text())
+
+    def test_software_search_reset(self):
+        for title, _, icon, _ in software["EXAMPLES"]:
+            self.assertTrue(Gtk.IconTheme.get_default().has_icon(icon), f"{title} requires {icon}")
+        app = software["Software"]()
+        page = app.browse_page()
+        self.addCleanup(page.destroy)
+        page.show_all()
+        self.assertEqual(app.browse_content.get_visible_child_name(), "examples")
+        app.browse_content.set_visible_child_name("results")
+        package = software["Package"]("test", "Test", "1", "amd64", "Demo", None)
+        app.add_package_row(app.browse_list, package, can_install=True)
+        self.assertTrue(app.browse_list.get_visible())
+        app.search_entry.set_text("another query")
+        self.assertFalse(app.browse_list.get_children())
+        self.assertEqual(app.browse_content.get_visible_child_name(), "examples")
+
+
+if __name__ == "__main__":
+    unittest.main()

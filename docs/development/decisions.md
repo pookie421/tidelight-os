@@ -1,39 +1,106 @@
 # Technical decisions
 
-These records explain the choices present in Tidelight OS 1.1. Changes to those choices can start with an issue and a small test case.
+These records describe the choices behind 2.6 Beta 2. For a new decision,
+record the affected components, tradeoffs, and supporting evidence.
 
-## 001. Pin a known base image
+## 001. Assemble an archive-based image
 
-**Status** Implemented in 1.1
+The builder creates an amd64 Linux system from Ubuntu 26.04 LTS packages
+with debootstrap, then adds Tidelight session, application, art, and
+installer files from this repository. This lets Tidelight own the package
+selection and desktop defaults while keeping an established package and
+security update path. The build needs an x86-64 Linux environment with
+root access and access to the package archive. Archive revisions and
+build tools can change the output between builds.
+[Build instructions](build.md) · [Architecture](architecture.md)
 
-The builder pins an exact Xubuntu Desktop ISO by filename, byte count, and SHA-256. It checks the x86 kernel header and the package manifests for Linux 7.x. This gives contributors a shared input and an early failure when an upstream file changes. Updating the pin deliberately adds review work because GRUB, Casper, and the installer can change between point releases. Tool versions and timestamps also affect build outputs, so shared inputs alone do not establish bit-for-bit reproduction.
+## 002. Use established desktop and installer services
 
-See [build-iso.sh](../../scripts/build-iso.sh) and [build instructions](build.md).
+Tidelight runs its desktop session on Xfce and supplies the everyday
+launcher, preferences and help, package interface, system identity, and
+artwork. Calamares performs installation. GTK, LightDM, the X11 session,
+and desktop configuration files give contributors existing interfaces to
+work with. Test project defaults with a fresh account and check that
+ordinary changes to user preferences persist across sign-ins.
+[Source map](architecture.md#where-to-make-a-change)
 
-## 002. Layer the desktop files on each profile
+## 003. Keep authorization with the system services
 
-**Status** Implemented in 1.1
+Tidelight Software sends user-initiated package requests through PackageKit.
+The configured archives and the system's package authorization apply to
+those requests. A future Tidelight archive would also need a signed
+publication and recovery path.
+[Roadmap](../roadmap/README.md)
 
-The project puts the overlay on the live, Minimal, and Desktop filesystems. This keeps existing upstream packages, their sources, and the installer source IDs available. It also adds the same desktop files to all three paths with a small extension to the media. In this version, those files are deployed directly and lack package ownership for subsequent desktop updates. The [roadmap](../roadmap/README.md) proposes packaging the project-owned components.
+## 004. Qualify the live image and installed system separately
 
-See [prepare.py](../../image/prepare.py) and [the layer map](architecture.md#how-files-reach-the-desktop).
+Starting the session from the ISO and installing to disk exercise separate
+paths. The release process records the specific ISO, the live boot, the
+target disk boot after detaching the ISO, and the first sign-in. 2.6 Beta 2
+uses a fresh installation path.
+[Release checks](releasing.md) · [Test matrix](../testing/test-matrix.md)
 
-## 003. Preserve the hybrid boot image layout
+## 005. Prioritize interactive work
 
-**Status** Implemented in 1.1
+The desktop profile keeps Ubuntu's updated linux-generic kernel. Normal live
+and installed boots request [full kernel preemption](https://docs.kernel.org/next/scheduler/sched-preemption.html).
+This aims to reduce delays when a desktop task wakes up during kernel work.
+It can cost throughput in CPU-bound workloads. Safe graphics and recovery
+omit the request. An explicit preemption choice in the installed GRUB
+configuration takes precedence.
 
-The builder replays the upstream xorriso boot layout, preserves the filesystem UUID used by embedded GRUB logic, and checks the output GPT against the physical image length. That carries forward the BIOS and UEFI entries and matters when the ISO is written to a USB drive as a raw disk image. Boot metadata is one kind of evidence. Firmware and USB compatibility still need a live test.
+- The [user slice](../../overlay/usr/lib/systemd/system/user.slice.d/40-tidelight.conf)
+  has CPU and I/O weights of 150. These are relative shares under contention.
+  I/O weighting depends on device and scheduler support.
+  [systemd resource controls](https://www.freedesktop.org/software/systemd/man/latest/systemd.resource-control.html)
+- [Compressed swap](../../overlay/usr/lib/systemd/zram-generator.conf.d/40-tidelight.conf)
+  uses LZ4 with a logical capacity of half of RAM up to 4 GiB and priority
+  100. It uses CPU cycles and RAM as pages are stored. The installer's swap
+  choice still controls disk space. [zram generator](https://github.com/systemd/zram-generator)
+- [Writeback thresholds](../../overlay/usr/lib/sysctl.d/40-tidelight.conf)
+  start background flushing at 5% of available memory and involve writers
+  at 12%. Earlier flushing can reduce large write bursts and increase
+  sustained I/O. [Linux VM controls](https://docs.kernel.org/admin-guide/sysctl/vm.html)
 
-See [build-iso.sh](../../scripts/build-iso.sh) and [the boot checks](debugging.md#image-build-and-boot).
+Inspect a normal boot with these commands.
 
-## 004. Start from Xfce and seed defaults at account creation
+```sh
+cat /proc/cmdline
+sudo cat /sys/kernel/debug/sched/preempt
+zramctl
+swapon --show
+sysctl vm.dirty_background_ratio vm.dirty_ratio
+systemctl show user.slice -p CPUWeight -p IOWeight
+```
 
-**Status** Implemented in 1.1
+To compare with upstream settings on an installed test system, remove
+`preempt=full` from the GRUB entry for one boot. To disable any other
+default, mask its vendor file with a same-named symlink to `/dev/null`
+under the matching directory in `/etc` and reboot. Remove the symlink to
+restore the default. Compare application launch time, frame stalls and
+background throughput on the same device, under both idle and loaded
+conditions. VM functionality checks alone cannot establish a speedup.
 
-Xfce and its default X11 session supply the desktop, window management, and session plumbing. The Tidelight theme and panel layout live in portable source files, with initial user settings placed under `/etc/skel`. This keeps the first version small and leaves existing account settings in those homes. A future update needs to preserve user preference when it changes project-owned settings.
+## 006. Limit live glass to the shell
 
-See [desktop paths](architecture.md#where-to-make-a-change) and [planned compatibility tests](../roadmap/design-and-compatibility.md).
+The shell samples the primary monitor behind its menu, status controls,
+switcher and Dock. Xfwm continues to manage and composite windows. The
+panel stores cropped tiles in memory. It uses XDamage notifications to
+refresh them on window repaints, and rebuilds the stack when windows move
+or change state. A cached wallpaper supplies uncovered areas.
 
-## Record a new decision
+A small luminance sample selects black or white ink independently for
+each top group. Two switching thresholds keep the ink steady as edges
+pass underneath. Reduce transparency and high contrast remove the live
+material. Apps retain opaque reading surfaces. This choice also means
+other desktop overlays and window types beyond normal, dialog and utility
+windows may be missing from the sampled image.
 
-Use a short title, date, status, the choice you made, and the tradeoffs it creates. Name the parts of the system it affects and link the issue, prototype, or test evidence. For a larger change, explain the alternatives considered and what would justify revisiting the decision.
+## 007. Keep pairing reversible
+
+Pairing saves the two window objects, their frame geometry and their
+maximization state in the shell. The layout uses the primary screen's
+scale, reserves space for the bar and Dock, and compensates for GTK
+client shadows. Restoring ignores closed windows. No process, URL, file
+name or terminal command is saved to disk. A future saved workspace
+feature needs its own explicit save, preview and delete controls.

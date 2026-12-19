@@ -1,0 +1,2 @@
+# Keep the desktop gallery limited to the paired Tidelight wallpapers.
+path-exclude=/usr/share/backgrounds/xfce/xfce-*

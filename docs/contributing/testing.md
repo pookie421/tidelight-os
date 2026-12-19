@@ -9,10 +9,10 @@ down what needs attention. Start with one check from the test guide.
 
 | What you can test | A good first check |
 | --- | --- |
-| A virtual machine | Boot to the desktop, open Welcome, and report the firmware mode and display setup |
+| A virtual machine | Boot to the desktop, open Hub, and report the firmware mode and display setup |
 | A compatible PC with a spare USB drive | Boot into the live desktop, then test display, audio, Wi-Fi, and input |
-| A VM with an empty virtual disk | Test one installer profile and check the first login |
-| An installed Minimal system | Open the browser fallback, Software, and Updates from the menu |
+| A VM with an empty virtual disk | Complete a fresh install and check first sign-in |
+| An installed system | Open Web and try package search and updates in Software |
 | A regression on your normal setup | Repeat the action on a known-working version when practical and compare |
 
 Use a VM with an empty disk to test installations. To check PC hardware
@@ -24,7 +24,7 @@ installation target. [User guide](../user/README.md)
 
 - Identify the Tidelight version, source of the ISO, and SHA-256 if available.
 - Include the PC model or VM app and architecture. List BIOS or UEFI, live or
-  installed, Desktop or Minimal, and online or offline when they affect the test.
+  installed, and online or offline when they affect the test.
 - Name each workflow you checked and what happened. Include both passing and
   failing checks when they help.
 - Share short, relevant excerpts of errors or a screenshot. Review those

@@ -1,0 +1,9 @@
+<schemalist>
+  <schema id="org.tidelight.glass" path="/org/tidelight/glass/">
+    <key name="tint" type="i"><range min="0" max="100"/><default>28</default></key>
+    <key name="opaque" type="b"><default>false</default></key>
+    <key name="contrast" type="b"><default>false</default></key>
+    <key name="dim" type="b"><default>false</default></key>
+    <key name="still" type="b"><default>false</default></key>
+  </schema>
+</schemalist>

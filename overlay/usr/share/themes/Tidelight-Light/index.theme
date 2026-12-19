@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Tidelight Light
+Comment=Light surfaces, luminous blue controls and a translucent dock
+Type=X-GNOME-Metatheme
+
+[X-GNOME-Metatheme]
+GtkTheme=Tidelight-Light
+IconTheme=Tidelight
+CursorTheme=DMZ-White

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Tidelight OS
+Comment=Install Tidelight OS from this live session
+Exec=/usr/lib/tidelight/start-installer
+TryExec=/usr/lib/tidelight/start-installer
+Icon=tidelight-os
+Terminal=false
+Categories=System;
+Keywords=Setup;Disk;Installation;

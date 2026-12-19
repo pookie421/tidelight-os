@@ -1,0 +1,21 @@
+#!/bin/sh
+# Keep Tidelight's defaults below personal configuration and above vendor defaults.
+defaults=/etc/xdg/xdg-tidelight
+case ":${XDG_CONFIG_DIRS:-}:" in
+    *":$defaults:"*) ;;
+    *) XDG_CONFIG_DIRS=$defaults:${XDG_CONFIG_DIRS:-/etc/xdg} ;;
+esac
+export XDG_CONFIG_DIRS
+export XDG_CURRENT_DESKTOP=XFCE:Tidelight
+export XDG_MENU_PREFIX=xfce-
+export XFCE_PANEL_MIGRATE_DEFAULT=1
+
+# Seed the display before xfdesktop requests its first frame. Propagate the
+# session defaults before xfconf-query can activate xfconfd over D-Bus.
+# The autostart entry covers displays that become available later in login.
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] &&
+    dbus-update-activation-environment --systemd XDG_CONFIG_DIRS; then
+    /usr/lib/tidelight/seed-display
+    /usr/lib/tidelight/seed-wallpaper
+fi
+exec startxfce4 "$@"

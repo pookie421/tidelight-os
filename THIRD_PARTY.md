@@ -1,27 +1,28 @@
 # Upstream components and artwork
 
-The [MIT license](LICENSE) applies to the original Tidelight code, documentation,
-and artwork in this repository.
+The [MIT license](LICENSE) applies to the original Tidelight code,
+documentation, and artwork in this repository.
 
-Tidelight OS 1.1 is an independent derivative of Xubuntu 26.04.1 LTS. The
-builder downloads or accepts the official Xubuntu image, verifies its pinned
-SHA-256, and uses it as the source of the Linux kernel, Ubuntu packages,
-Xfce, GTK, and the installer. Each upstream component is governed by its own
-license. Package copyright notices are available under
-`/usr/share/doc/<package>/copyright` in the live or installed system. Use the
-Ubuntu archive for sources and package metadata.
+2.6 Beta 2 is composed from the Ubuntu 26.04 LTS package archive. The image
+includes Linux, GNU and Debian-derived system tools, Xfce, GTK, LightDM,
+Calamares, and PackageKit. Each upstream component retains its own license.
+Package copyright notices are available in the live or installed system at
+`/usr/share/doc/<package>/copyright`. Use the Ubuntu archive's source
+package metadata to find the corresponding sources for the packages
+included in an image.
 
-[Xubuntu image and checksums](https://cdimage.ubuntu.com/xubuntu/releases/26.04/release/)
-· [Ubuntu source packages](https://launchpad.net/ubuntu)
-· [Xfce source projects](https://gitlab.xfce.org/xfce)
-· [GTK source](https://gitlab.gnome.org/GNOME/gtk)
+[Ubuntu source packages](https://launchpad.net/ubuntu) · [Xfce source projects](https://gitlab.xfce.org/xfce) · [GTK source](https://gitlab.gnome.org/GNOME/gtk) · [Calamares source](https://github.com/calamares/calamares) · [PackageKit source](https://github.com/PackageKit/PackageKit)
 
-A locally built image retains Xubuntu installer branding. Before publishing
-a modified binary image, a release owner needs to check the applicable
-component licenses, source and notice requirements, and trademark permissions.
-Ubuntu and Xubuntu are Canonical trademarks.
-
+Ubuntu is a Canonical trademark. Review the applicable license, source,
+notice, and trademark terms when distributing a modified binary image.
 [Canonical intellectual property policy](https://canonical.com/legal/intellectual-property-policy)
 
-The original Tidelight icon, theme, window decorations, and wallpaper are
-described in the [artwork notes](docs/media/README.md).
+For the project's earlier image and base provenance, see the notices at the
+original source revision. [1.1 upstream notices](https://github.com/pookie421/tidelight-os/blob/3d3d4bfed0f35d24f4199ad6b46ae2535fab7770/THIRD_PARTY.md)
+
+The [artwork notes](docs/media/README.md) record the sources for Tidelight's
+icons, theme, window decorations, and wallpaper.
+
+The two Prism JPEG wallpapers were supplied for this build. Their inclusion
+does not assign a separate reuse license to the images. Confirm permission
+before redistributing the artwork independently.

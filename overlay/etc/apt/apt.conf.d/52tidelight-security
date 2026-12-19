@@ -1,0 +1,6 @@
+// Keep automatic security updates on the signed base archive even when the
+// locally visible distribution identity is Tidelight.
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Ubuntu,archive=resolute";
+    "origin=Ubuntu,archive=resolute-security";
+};

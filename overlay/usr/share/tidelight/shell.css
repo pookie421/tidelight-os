@@ -1,0 +1,106 @@
+window.tide-shell, window.tide-shell decoration {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.tide-shell .plate {
+  margin: 4px;
+  border-radius: 999px;
+  background: #182238;
+  box-shadow: inset 0 1px rgba(227,245,255,.07);
+}
+.tide-shell.dock .plate { border-radius: 30px; }
+.tide-shell.tide-contrast .plate { background: #05070c; box-shadow: inset 0 0 0 1px white; }
+.command-row { margin: 8px 12px; }
+.dock-row { margin: 12px; }
+.command-row separator, .dock-row separator {
+  background: rgba(223,239,255,.32);
+  margin: 0 5px;
+  min-width: 1px;
+}
+.dock-row separator { min-height: 40px; margin: 0 7px; }
+.command-row button, .dock-row button {
+  padding: 0 8px;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 16px;
+  box-shadow: none;
+  background: transparent;
+  color: #f5f7fc;
+  text-shadow: 0 1px 1px rgba(1,10,28,.46);
+  font: 500 10.5pt "Noto Sans";
+  transition: background-color 140ms ease-out;
+}
+.command-row button.front, .command-row button.time { font-weight: 700; font-feature-settings: "tnum"; }
+.command-row button.brand { padding: 0 5px 0 7px; }
+.command-row image, .command-row button, .command-row button label { color: white; }
+.light-plate .command-row image, .light-plate .command-row button, .light-plate .command-row button label { color: black; text-shadow: none; }
+.light-plate .command-row separator { background: rgba(0,0,0,.26); }
+.command-row button:hover, .dock-row button:hover { background-color: rgba(227,242,255,.145); }
+.command-row button:active, .dock-row button:active { background-color: #415473; }
+.dock-row button {
+  padding: 0;
+  border-radius: 22px;
+  -gtk-icon-shadow: 0 3px 2px rgba(0,7,20,.42);
+}
+.dock-row button image { margin: 2px 0 6px; transition: margin 150ms ease-out; }
+.dock-row button:hover image { margin: 0 0 8px; }
+.dock-row button.running {
+  background-image: linear-gradient(#f4faff,#f4faff);
+  background-position: center bottom;
+  background-size: 4px 3px;
+  background-repeat: no-repeat;
+}
+.dock-row button.current {
+  background-image: linear-gradient(#c8f6ff, #8ce2ff);
+  background-size: 13px 3px;
+  background-position: center bottom;
+}
+.tide-still .dock-row button:hover image { margin: 2px 0 6px; }
+.tide-shell.tide-dim image, .tide-shell.tide-dim button { -gtk-icon-shadow: none; text-shadow: none; }
+.command-row button.task { padding: 0 7px; }
+.command-row button.task.selected { background-color: #405474; }
+.light-plate .command-row button:hover { background-color: rgba(255,255,255,.36); }
+.light-plate .command-row button:active, .light-plate .command-row button.task.selected {
+  background-color: rgba(255,255,255,.68);
+}
+menu.system-menu {
+  background: #1a2231;
+  border: 1px solid #475773;
+  border-radius: 14px;
+  padding: 5px;
+}
+menu.system-menu menuitem { padding: 7px 13px; border-radius: 9px; }
+menu.system-menu menuitem:hover { background: #185fb4; color: white; }
+menu.system-menu separator { margin: 4px 9px; background: #384355; }
+window.drawer { background: transparent; }
+.drawer-body {
+  background: #18202f;
+  border-radius: 24px;
+  border: 1px solid #546681;
+  color: #f5f7fc;
+  padding: 15px;
+}
+.drawer-body .heading { font-weight: bold; font-size: 13pt; margin: 0 4px 3px; }
+.drawer-body button.tool {
+  background: #293345;
+  border-radius: 8px;
+  padding: 11px;
+  font-weight: 600;
+  box-shadow: none;
+  border: none;
+  color: white;
+}
+.drawer-body button.tool:hover { background: #395579; }
+.drawer-body button.tool image { color: #98daff; }
+.drawer-body calendar { padding: 5px; color: white; background-color: #18202f; }
+.drawer-body calendar:selected { background-color: #135eba; }
+
+window.day .drawer-body { background: #f0f5fc; border-color: #cfdeee; color: #12213a; }
+window.day .drawer-body button.tool { color: #12213a; background: white; }
+window.day .drawer-body button.tool:hover { background: #d5e6fc; }
+window.day .drawer-body button.tool image { color: #155da1; }
+window.day .drawer-body calendar { color: #12213a; background: white; }
+window.day .drawer-body calendar:selected { color: white; background: #185fb4; }
