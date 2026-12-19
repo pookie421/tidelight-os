@@ -1,6 +1,11 @@
 #!/bin/sh
 
-wallpaper=/usr/share/backgrounds/tidelight/tidelight.jpg
+dark=/usr/share/backgrounds/tidelight/prism.jpg
+light=/usr/share/backgrounds/tidelight/prism-light.jpg
+wallpaper=$dark
+if [ "$(xfconf-query -c xsettings -p /Net/ThemeName 2>/dev/null)" = Tidelight-Light ]; then
+    wallpaper=$light
+fi
 channel=xfce4-desktop
 
 [ -r "$wallpaper" ] && [ -n "${DISPLAY:-}" ] || exit 0
@@ -26,8 +31,11 @@ while IFS= read -r connector; do
     esac
     path="/backdrop/screen$screen/monitor$connector/workspace0"
 
-    # An existing path belongs to the user. Other monitors can be seeded later.
-    if ! xfconf-query -c "$channel" -p "$path/last-image" >/dev/null 2>&1; then
+    if ! current=$(xfconf-query -c "$channel" -p "$path/last-image" 2>/dev/null); then
         xfconf-query -c "$channel" -p "$path/last-image" -n -t string -s "$wallpaper"
+    elif [ "$current" != "$wallpaper" ]; then
+        case "$current" in
+            "$dark"|"$light") xfconf-query -c "$channel" -p "$path/last-image" -s "$wallpaper" ;;
+        esac
     fi
 done

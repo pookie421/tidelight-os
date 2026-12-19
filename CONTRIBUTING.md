@@ -30,7 +30,7 @@ reviewing an interface, or changing code. A small contribution is welcome.
    ```sh
    git clone YOUR_FORK_URL
    cd tidelight-os
-   git switch -c fix/welcome-keyboard-focus
+   git switch -c fix/hub-keyboard-focus
    ```
 
    Replace `YOUR_FORK_URL` with the copied URL and use the directory Git
@@ -51,7 +51,7 @@ before your change is ready.
 
 - Connect the change to one user problem or development need.
 - Include steps to check the result. A screenshot helps with visual changes.
-- State which Tidelight version, install profile, and environment you tested
+- State which Tidelight version, session type, and environment you tested
   when they affect the result. Mention any relevant checks still pending.
 - Include the source and license or permission for artwork and other imported
   material. Keep required copyright and attribution notices with that material.

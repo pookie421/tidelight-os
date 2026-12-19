@@ -1,0 +1,40 @@
+Window.SetBackgroundTopColor(0.047, 0.071, 0.114);
+Window.SetBackgroundBottomColor(0.012, 0.019, 0.036);
+
+logo = Image("mark.png");
+size = 84;
+if (Window.GetWidth() >= 3000) size = 152;
+badge = Sprite(logo.Scale(size, size));
+badge.SetX((Window.GetWidth() - size) / 2);
+badge.SetY(Window.GetHeight() * 0.46 - size);
+title = Sprite(Image.Text("Tidelight OS", 1, 1, 1, "Sans Bold 16"));
+title.SetX((Window.GetWidth() - title.GetImage().GetWidth()) / 2);
+title.SetY(Window.GetHeight() * 0.46 + 16);
+
+status = Sprite();
+status.SetY(Window.GetHeight() * 0.46 + 60);
+
+fun show_status(text) {
+    image = Image.Text(text, 0.8, 0.94, 1);
+    status.SetImage(image);
+    status.SetX((Window.GetWidth() - image.GetWidth()) / 2);
+}
+
+fun display_password(prompt, bullets) {
+    text = "";
+    for (i = 0; i < bullets; i++) text = text + "*";
+    show_status(prompt + "  " + text);
+}
+
+fun display_question(prompt, entry) {
+    show_status(prompt + "  " + entry);
+}
+
+fun display_normal() {
+    show_status(" ");
+}
+
+Plymouth.SetDisplayPasswordFunction(display_password);
+Plymouth.SetDisplayQuestionFunction(display_question);
+Plymouth.SetDisplayNormalFunction(display_normal);
+Plymouth.SetMessageFunction(show_status);

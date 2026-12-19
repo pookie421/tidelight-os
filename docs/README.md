@@ -8,7 +8,9 @@
 | Contribute code, writing, design, accessibility feedback, testing, or translation | [Contributor guides](contributing/README.md) |
 | Run or report a desktop or installer test | [Testing guide](testing/README.md) |
 | Understand the ISO, overlay, and desktop | [Developer guide](development/README.md) · [Architecture](development/architecture.md) |
-| See what will make Tidelight a distinct distro | [Roadmap](roadmap/README.md) |
-| Check what shipped in 1.1 | [1.1 release notes](releases/1.1.md) |
+| Follow planned desktop, installer, and package updates | [Roadmap](roadmap/README.md) |
+| Try 2.6 Beta 2 | [Release notes](releases/2.6-beta2.md) · [Daily use plan](roadmap/daily-use.md) |
+| Check what's in Update 2.5 and which tests ran | [Update 2.5 notes](releases/2.5.md) |
+| Look up the previous source preview | [1.1 release notes](releases/1.1.md) |
 | Learn how the desktop artwork is made | [Artwork notes](media/README.md) |
 | Report a security issue privately | [Security policy](../SECURITY.md) |

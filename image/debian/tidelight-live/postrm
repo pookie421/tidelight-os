@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+case "$1" in
+    remove|abort-install|disappear)
+        path=/usr/share/applications/calamares.desktop
+        if [ "$(dpkg-divert --listpackage "$path")" = tidelight-live ]; then
+            dpkg-divert --package tidelight-live --remove --rename "$path"
+        fi
+        ;;
+esac

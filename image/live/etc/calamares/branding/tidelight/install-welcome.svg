@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="416" height="150" viewBox="370 0 430 108" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sea">
+      <stop stop-color="#13294b"/><stop offset=".58" stop-color="#112349"/><stop offset="1" stop-color="#203473"/>
+    </linearGradient>
+    <linearGradient id="crest" x1=".2" y1="1" x2=".85" y2="0">
+      <stop stop-color="#3944b8"/><stop offset=".55" stop-color="#199bef"/><stop offset="1" stop-color="#67ffe5"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="108" fill="url(#sea)"/>
+  <path d="M310 130C475 108 462 2 574 6S690 128 849 6V140Z" fill="#21439a"/>
+  <path d="M374 121C531 114 515 21 642 27S754 86 841 -4V130Z" fill="url(#crest)"/>
+  <path d="M363 136C581 120 586 -11 707 24S784 59 858 16V126Z" fill="#132e6d"/>
+  <path d="M438 124C589 102 625 -1 723 33S796 33 832 -9" fill="none" stroke="url(#crest)" stroke-width="5"/>
+  <path d="M486 23Q488 33 498 35Q488 37 486 47Q484 37 474 35Q484 33 486 23Z" fill="#d4fffe"/>
+</svg>

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Web Browser
+Comment=Open your preferred web browser
+Icon=tidelight-web
+Exec=/usr/lib/tidelight/open-browser %u
+TryExec=/usr/lib/tidelight/open-browser
+Terminal=false
+Categories=Network;WebBrowser;
+Keywords=internet;web;browser;

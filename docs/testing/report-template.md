@@ -3,7 +3,7 @@
 Search the repository's existing issues for the same symptom. If you find a
 matching issue, add your hardware and test result there. For a new issue,
 use the closest issue template or paste the relevant block below. Give the
-issue a specific title such as `UEFI Minimal boots but the dock is missing`.
+issue a specific title such as `UEFI install boots but the taskbar is missing`.
 
 Include only details needed to reproduce the result. Remove passwords,
 network names and credentials, hostnames, personal file paths, and serial
@@ -17,7 +17,7 @@ including the clock panel and notifications.
 
 - Tidelight version or source commit:
 - ISO SHA-256 and checksum result:
-- Session (live, installed Minimal, installed Desktop):
+- Session (live or installed):
 - Linux version (`uname -r` if available):
 - Physical computer or VM (model or host OS, app and version):
 - CPU or guest architecture, RAM, GPU or virtual display:
@@ -60,7 +60,7 @@ Include the exact error text if available.
 ## Setup
 
 - Tidelight version or source commit, ISO SHA-256, Linux version if available:
-- Live, installed Minimal, or installed Desktop:
+- Live or installed:
 - PC model or VM app and version, host OS, CPU architecture, memory and GPU:
 - BIOS or UEFI, boot medium, Secure Boot status if known:
 - Relevant display scale, input language, assistive technology, or devices:

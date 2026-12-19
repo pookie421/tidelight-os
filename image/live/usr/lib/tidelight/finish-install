@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+if [ / -ef /proc/1/root ] || [ ! -f /usr/lib/os-release ] ||
+    ! grep -qx 'ID=tidelight' /usr/lib/os-release; then
+    printf '%s\n' 'The installed system must be a separate Tidelight root.' >&2
+    exit 1
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+# Drop the installer and live boot stack before Calamares rebuilds the
+# installed initramfs. Keep the independent desktop and boot dependencies.
+exec apt-get --no-download -y purge tidelight-live calamares calamares-data casper

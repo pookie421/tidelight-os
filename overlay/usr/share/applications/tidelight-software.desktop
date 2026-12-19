@@ -1,10 +1,16 @@
 [Desktop Entry]
 Type=Application
-Name=Software
-Comment=Find and install applications
-Exec=/usr/lib/tidelight/open-software
-TryExec=/usr/lib/tidelight/open-software
-Icon=system-software-install
+Name=Tidelight Software
+Comment=Find repository apps and review system updates
+Exec=/usr/bin/tidelight-software
+TryExec=/usr/bin/tidelight-software
+Icon=tidelight-software
 Terminal=false
-Categories=System;PackageManager;
-Keywords=apps;install;packages;store;
+Categories=GTK;System;PackageManager;
+Keywords=apps;install;packages;store;updates;
+StartupNotify=true
+Actions=Updates;
+
+[Desktop Action Updates]
+Name=System Updates
+Exec=/usr/bin/tidelight-software --updates

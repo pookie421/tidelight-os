@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tidelight Settings
+Comment=Open desktop and system settings from Tidelight Hub
+Icon=tidelight-settings
+Exec=/usr/bin/tidelight-welcome --settings
+TryExec=/usr/bin/tidelight-welcome
+Terminal=false
+Categories=Settings;
+Keywords=preferences;configuration;display;network;accessibility;

@@ -1,0 +1,241 @@
+@define-color theme_selected_bg_color @tide_accent;
+@define-color theme_selected_fg_color white;
+@define-color theme_bg_color @tide_paper;
+@define-color theme_fg_color @tide_ink;
+@define-color theme_base_color @tide_surface;
+@define-color theme_text_color @tide_ink;
+
+window.background, dialog.background {
+  background-color: @tide_paper;
+  color: @tide_ink;
+}
+
+headerbar, .titlebar:not(headerbar) {
+  min-height: 44px;
+  padding: 0 7px;
+  background-image: linear-gradient(@tide_header_start, @tide_header_end);
+  border-color: @tide_border;
+  border-radius: 15px 15px 0 0;
+  box-shadow: inset 0 1px @tide_shine;
+  color: @tide_ink;
+}
+
+headerbar:backdrop, .titlebar:not(headerbar):backdrop {
+  background-image: linear-gradient(@tide_inactive_top, @tide_inactive_end);
+  color: @tide_muted;
+}
+
+window.tidelight-app decoration, window.tidelight-launcher decoration { border-radius: 15px; }
+window.tidelight-app.background, window.tidelight-launcher.background { border-radius: 0 0 15px 15px; }
+window.maximized.background, window.maximized decoration, window.maximized headerbar { border-radius: 0; }
+headerbar .title { font-weight: 600; }
+
+toolbar, menubar, notebook > header {
+  background-image: none;
+  background-color: @tide_sidebar;
+  border-color: @tide_border;
+  color: @tide_ink;
+}
+
+placessidebar viewport, placessidebar list, .thunar .sidebar treeview.view {
+  background-color: @tide_sidebar;
+}
+
+placessidebar row.sidebar-row:hover { background-color: @tide_hover; }
+
+placessidebar row.sidebar-row:selected,
+placessidebar row.sidebar-row:selected:hover,
+.thunar .sidebar treeview.view:selected,
+textview text selection, entry selection, label selection,
+treeview.view:selected, iconview:selected, .view:selected,
+list > row:selected, menu > menuitem:hover {
+  background-color: @tide_accent;
+  color: white;
+}
+
+menu { padding: 4px; }
+menu > menuitem { padding: 5px 9px; border-radius: 5px; }
+
+entry {
+  border-radius: 7px;
+  border-color: @tide_border;
+  box-shadow: inset 0 1px 2px rgba(19, 50, 92, 0.1);
+}
+
+entry.search { border-radius: 999px; padding: 4px 12px; }
+entry:not(:disabled):focus, spinbutton:focus {
+  border-color: @tide_glow;
+  box-shadow: 0 0 0 2px rgba(30, 136, 255, 0.36);
+}
+
+button.text-button:not(.flat):not(:disabled):not(:checked):not(:active):not(.destructive-action):not(.suggested-action) {
+  background-image: none;
+  background-color: @tide_button;
+  border-radius: 9px;
+  border-color: @tide_border;
+  color: @tide_ink;
+}
+button.text-button:not(.flat):not(:disabled):not(:checked):not(:active):not(.destructive-action):not(.suggested-action):hover {
+  background-image: none;
+  background-color: @tide_button_hover;
+  border-color: @tide_muted;
+}
+
+button:focus:not(:disabled), notebook tab:focus, scale:focus {
+  outline: 2px solid @tide_glow;
+  outline-offset: -3px;
+  -gtk-outline-radius: 5px;
+}
+
+button.suggested-action:not(:disabled) {
+  background-image: none; background-color: @tide_accent; border-radius: 999px; padding: 6px 17px; font-weight: 600;
+  border-color: @tide_deep;
+  box-shadow: inset 0 1px rgba(255,255,255,0.35);
+  color: white;
+  text-shadow: 0 1px rgba(0,0,0,0.2);
+}
+
+button.suggested-action:not(:disabled):hover {
+  background-image: none;
+  background-color: #1769c8;
+}
+
+button.suggested-action:not(:disabled):active,
+button.suggested-action:not(:disabled):checked {
+  background-image: none;
+  background-color: @tide_deep;
+}
+
+button.suggested-action:focus:not(:disabled),
+button.destructive-action:focus:not(:disabled) { outline-color: white; }
+
+switch:checked, check:checked, radio:checked,
+scale highlight, progressbar progress {
+  background-image: none;
+  background-color: @tide_accent;
+  border-color: @tide_deep;
+}
+
+/* Use the Xfwm glyphs in client-side title bars too. */
+.titlebar button.titlebutton.close,
+.titlebar button.titlebutton.minimize,
+.titlebar button.titlebutton.maximize {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 22px 22px;
+  -gtk-icon-shadow: none;
+  color: transparent;
+}
+
+.titlebar button.titlebutton.close {
+  background-image: url("../xfwm4/light-close.png");
+}
+.titlebar button.titlebutton.minimize {
+  background-image: url("../xfwm4/light-hide.png");
+}
+.titlebar button.titlebutton.maximize {
+  background-image: url("../xfwm4/light-maximize.png");
+}
+.titlebar button.titlebutton.close:backdrop:not(:hover),
+.titlebar button.titlebutton.minimize:backdrop:not(:hover),
+.titlebar button.titlebutton.maximize:backdrop:not(:hover) {
+  opacity: .58;
+}
+.titlebar button.titlebutton:not(:disabled):hover, .titlebar button.titlebutton:not(:disabled):focus {
+  color: transparent;
+  background-color: #435873;
+  border-radius: 9px;
+}
+.titlebar button.titlebutton.close:not(:disabled):hover { background-color: #742941; }
+.titlebar button.titlebutton:active { opacity: 0.7; }
+
+.tidelight-launcher.background, .tidelight-launcher list {
+  background-color: @tide_surface;
+  color: @tide_ink;
+}
+
+.tidelight-launcher list > row {
+  border-radius: 8px;
+  margin: 1px 4px;
+}
+.tidelight-launcher list > row:hover:not(:selected) { background-color: @tide_hover; }
+.tidelight-launcher list > row:selected { background-color: @tide_accent; color: white; }
+.tidelight-launcher .launcher-app-name { font-weight: 600; }
+.tidelight-launcher .dim-label { opacity: 1; color: @tide_muted; }
+.tidelight-launcher row:selected .dim-label { color: white; }
+.tidelight-launcher entry.search { font-size: 12pt; padding: 4px 12px; }
+.tidelight-launcher headerbar { padding: 6px 10px; }
+
+.view, textview text, list, entry:not(:disabled) {
+  background-color: @tide_field;
+  color: @tide_ink;
+}
+menu, popover {
+  background-color: @tide_sidebar;
+  border-color: @tide_border;
+  color: @tide_ink;
+}
+menu > menuitem:hover { background-image: none; }
+button.link, link, link:visited { color: @tide_glow; }
+
+/* The native notification tray slides out from the right edge. */
+.xfce4-panel.background, #panel_window, #lock-panel {
+  background: @tide_tray;
+  color: @tide_ink;
+  box-shadow: inset 0 0 0 1px @tide_tray_border;
+}
+#XfcePanelWindowWrapper.xfce4-panel, #panel_window menubar {
+  background: transparent;
+  box-shadow: none;
+  color: @tide_ink;
+}
+#XfcePanelWindow.panel-1 { border-radius: 16px 0 0 16px; }
+.xfce4-panel.background button, #XfcePanelWindowWrapper.xfce4-panel button {
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+  color: @tide_ink;
+  margin: 2px;
+  padding: 2px;
+}
+.xfce4-panel.background button:hover, #XfcePanelWindowWrapper.xfce4-panel button:hover {
+  background: @tide_tray_hover;
+}
+.xfce4-panel.background button:checked { background: @tide_tray_checked; }
+.drawer-body switch, window.tidelight-app switch {
+  background: #44536d;
+  border-color: #738399;
+}
+.drawer-body switch:checked, window.tidelight-app switch:checked { background: #146bcf; }
+.drawer-body switch slider, window.tidelight-app switch slider,
+.drawer-body scale slider, window.tidelight-app scale slider {
+  background: linear-gradient(#ffffff,#dbe8fa);
+  border: 1px solid #bbd4ef;
+  box-shadow: 0 1px 3px rgba(0,12,32,.4);
+}
+.drawer-body scale trough, window.tidelight-app scale trough { background: #586681; }
+.drawer-body scale highlight, window.tidelight-app scale highlight { background: #4ebfff; }
+#panel_window menubar > menuitem { color: @tide_ink; }
+#login_window, #unlock_dialog {
+  background: @tide_sidebar;
+  border: 1px solid @tide_border;
+  border-radius: 18px;
+  color: @tide_ink;
+  padding: 18px;
+}
+#login_window entry { border-radius: 12px; }
+#login_button { background: @tide_accent; color: white; border-radius: 999px; }
+#XfceNotifyWindow { background: @tide_sidebar; color: @tide_ink; border-radius: 16px; padding: 12px; }
+window.tide-still * { transition: none; animation: none; }
+window.tide-contrast.background, window.tide-contrast list { background: black; color: white; }
+window.tide-contrast button, window.tide-contrast entry { box-shadow: inset 0 0 0 1px white; }
+window.tide-contrast .dim-label { color: white; }
+window.tide-dim headerbar { box-shadow: none; background: @tide_sidebar; }

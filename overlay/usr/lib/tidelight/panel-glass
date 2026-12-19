@@ -1,0 +1,893 @@
+#!/usr/bin/python3
+"""Tidelight's native X11 menu strip and application Dock."""
+from datetime import datetime
+from pathlib import Path
+from threading import Thread
+import subprocess
+import sys
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Wnck", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GdkX11", "3.0")
+from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk, Wnck
+
+from backdrop import Desktop, intersection
+from glass_settings import settings
+from navigation import spring
+from optics import Material, light_plate
+
+DEFAULT = "/usr/share/backgrounds/tidelight/prism.jpg"
+ICONS = "/usr/share/tidelight/symbols/"
+HUB = "tidelight-welcome"
+SEARCH = "tidelight-launcher"
+
+
+def launch(*command):
+    try:
+        Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE)
+    except GLib.Error as exc:
+        print(f"Tidelight: {exc}", file=sys.stderr)
+
+
+def button(label, name, action, style="control"):
+    item = Gtk.Button(relief=Gtk.ReliefStyle.NONE, focus_on_click=False)
+    item.get_style_context().add_class(style)
+    item.get_accessible().set_name(name)
+    if isinstance(label, str):
+        item.set_label(label)
+    else:
+        item.add(label)
+        item.set_tooltip_text(name)
+    item.connect("clicked", action)
+    return item
+
+
+def symbol(name):
+    # Keep stroke-only geometry intact. GTK's symbolic SVG loader can fill
+    # the holes in outline glyphs. BytesIcon still honors device scale.
+    source = Path(ICONS+name+".svg").read_bytes()
+    variants = [Gio.BytesIcon.new(GLib.Bytes.new(source.replace(b"white",ink)))
+                for ink in (b"white",b"black")]
+    image = Gtk.Image()
+    def refresh(*_):
+        top = image.get_toplevel()
+        image.set_from_gicon(variants[getattr(top,"light",False)],Gtk.IconSize.BUTTON)
+        image.set_pixel_size(24 if name=="wave" else 20)
+    image.connect("hierarchy-changed",refresh)
+    image.refresh_ink = refresh
+    refresh()
+    return image
+
+
+def separator():
+    line = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+    line.set_valign(Gtk.Align.CENTER)
+    line.set_size_request(1,18)
+    return line
+
+
+def popup(anchor, rows):
+    menu = Gtk.Menu()
+    menu.get_style_context().add_class("system-menu")
+    for row in rows:
+        if row is None:
+            item = Gtk.SeparatorMenuItem()
+        else:
+            label, action = row
+            item = Gtk.MenuItem.new_with_label(label)
+            if action:
+                item.connect("activate", lambda _, fn=action: fn())
+            else:
+                item.set_sensitive(False)
+        menu.append(item)
+    menu.attach_to_widget(anchor, None)
+    menu.connect("selection-done", lambda m: m.destroy())
+    menu.show_all()
+    menu.popup_at_widget(anchor, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, Gtk.get_current_event())
+
+
+class Drawer(Gtk.Window):
+    """Independent popup so GTK never clips controls to the 48 px menu bar."""
+    def __init__(self, anchor):
+        super().__init__(type=Gtk.WindowType.POPUP)
+        self.set_transient_for(anchor.get_toplevel())
+        self.set_destroy_with_parent(True)
+        self.set_type_hint(Gdk.WindowTypeHint.POPUP_MENU)
+        self.set_visual(self.get_screen().get_rgba_visual())
+        self.get_style_context().add_class("drawer")
+        if on("gtk-theme-name")=="Tidelight-Light":
+            self.get_style_context().add_class("day")
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.box.get_style_context().add_class("drawer-body")
+        self.add(self.box)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        self.connect("button-press-event",self.outside)
+        self.connect("key-press-event",self.key)
+        self.seat = Gdk.Display.get_default().get_default_seat()
+
+    def present_at(self, area):
+        self.box.show_all()
+        width = self.box.get_preferred_width()[1]
+        self.move(area.x+area.width-width-14, area.y+56)
+        self.show()
+        self.grab_add()
+        result = self.seat.grab(self.get_window(),Gdk.SeatCapabilities.ALL,True,None,None,None,None)
+        if result != Gdk.GrabStatus.SUCCESS:
+            self.destroy()
+            return
+        self.connect("destroy", self.release)
+
+    def release(self,*_):
+        self.seat.ungrab()
+        self.grab_remove()
+
+    def key(self,_,event):
+        if event.keyval == Gdk.KEY_Escape:
+            self.destroy()
+            return True
+        return False
+
+    def outside(self,_,event):
+        x,y = self.get_position()
+        w,h = self.get_size()
+        if not (x <= event.x_root < x+w and y <= event.y_root < y+h):
+            self.destroy()
+            return True
+        return False
+
+
+def on(name):
+    return Gtk.Settings.get_default().get_property(name)
+
+
+def active_windows(screen):
+    return [win for win in screen.get_windows_stacked()
+            if not win.is_skip_tasklist() and win.get_window_type() in
+            (Wnck.WindowType.NORMAL, Wnck.WindowType.DIALOG)]
+
+
+def identify(win):
+    if not win:
+        return "desktop", "Desktop"
+    title = win.get_name() or ""
+    app = win.get_class_group_name() or ""
+    token = (app+" "+(win.get_class_instance_name() or "")).lower()
+    for marker, key, name in (("thunar","files","Files"),("epiphany","web","Web"),
+            ("xfce4-terminal","terminal","Terminal"),("mousepad","notes","Text Editor"),
+            ("tidelight-welcome","os","Tidelight Hub"),("tidelight-software","software","Software"),
+            ("tidelight-launcher","applications","Applications"),("calamares","installer","Installer")):
+        if marker in token:
+            return key,name
+    if title in ("Tidelight Hub","Tidelight Software","Applications"):
+        return {"Tidelight Hub":"os","Tidelight Software":"software","Applications":"applications"}[title],title
+    return app or title, (app or title or "Window").removesuffix(".py")[:19]
+
+
+class Strip(Gtk.Window):
+    """One optical plane per disjoint surface. Child controls are normal GTK."""
+    def __init__(self, shell, role, box, width, height, x, y):
+        super().__init__(type=Gtk.WindowType.TOPLEVEL)
+        self.shell, self.role = shell, role
+        self.logical = x,y,width,height
+        self.set_title("Tidelight " + role)
+        self.set_type_hint(Gdk.WindowTypeHint.DOCK)
+        self.set_decorated(False)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_accept_focus(False)
+        self.set_resizable(False)
+        self.stick()
+        self.set_keep_above(True)
+        visual = self.get_screen().get_rgba_visual()
+        if visual:
+            self.set_visual(visual)
+        self.get_style_context().add_class("tide-shell")
+        self.get_style_context().add_class(role)
+        self.set_default_size(1,1)
+        self.move(x,y)
+        self.failed = False
+        self.light = False
+        self.pointer = (-1000,-1000)
+        self.energy = self.speed = self.goal = self.tick = self.last = 0
+        self.base = None
+        self.tile = None
+        self.dirty = True
+        self.content = box
+        self.layer = Gtk.Overlay()
+        self.layer.set_size_request(width,height)
+        self.plate = Gtk.Box()
+        self.plate.get_style_context().add_class("plate")
+        self.background = Gtk.Stack()
+        self.background.add_named(self.plate,"solid")
+        self.layer.add(self.background)
+        self.material = None
+        self.layer.add_overlay(box)
+        self.add(self.layer)
+        self.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        self.connect("motion-notify-event", self.motion)
+        self.connect("leave-notify-event", self.leave)
+        self.connect("configure-event", self.configure)
+        self.connect("map", self.mapped)
+        self.show_all()
+        self.appearance()
+
+    def mapped(self, *_):
+        x,y,w,h = self.logical
+        bounds = self.shell.area
+        scale = self.shell.scale
+        top = self.role != "dock"
+        # Xfwm's top margin keeps maximized title bars accessible while
+        # letting a dragged window cross the glass. A top strut forbids that.
+        if not top and bounds.y+bounds.height == Gdk.get_default_root_window().get_height():
+            self.shell.scene.reserve(self.get_window(),top,bounds.x*scale,
+                (bounds.x+bounds.width)*scale-1, (h+10)*scale)
+        self.move(x,y)
+        self.shell.invalidate()
+
+    def configure(self, *_):
+        self.shell.invalidate()
+
+    def geometry(self):
+        _, x, y = self.get_window().get_origin()
+        scale = self.shell.scale
+        w,h = self.get_size()
+        self.size = w*scale,h*scale
+        margin = 28*scale
+        self.rect = (margin,margin,*self.size, (min(30,(h-8)/2) if self.role=="dock" else (h-8)/2)*scale)
+        tile = (x*scale-margin,y*scale-margin,w*scale+2*margin,h*scale+2*margin)
+        if self.tile != tile:
+            self.dirty = True
+            self.tile = tile
+            self.base = None
+
+    def fallback(self, error):
+        print(f"Tidelight using solid controls: {error}",file=sys.stderr)
+        self.failed = True
+        GLib.idle_add(self.appearance)
+
+    def set_light(self,light):
+        if self.light != light:
+            self.light = light
+            ctx = self.get_style_context()
+            (ctx.add_class if light else ctx.remove_class)("light-plate")
+            for item in self.content.get_children():
+                if isinstance(item,Gtk.Button):
+                    icon = item.get_image() or item.get_child()
+                    if hasattr(icon,"refresh_ink"):
+                        icon.refresh_ink()
+            self.content.queue_draw()
+
+    def appearance(self):
+        prefs = self.shell.prefs
+        solid_mode = (self.failed or prefs.get_boolean("opaque") or
+                      prefs.get_boolean("contrast") or not self.get_screen().is_composited())
+        for key in ("contrast","dim","still"):
+            ctx = self.get_style_context()
+            (ctx.add_class if prefs.get_boolean(key) else ctx.remove_class)("tide-"+key)
+        if solid_mode:
+            self.set_light(False)
+            if self.material:
+                self.material.destroy()
+                self.material = None
+            self.base = None
+            self.background.set_visible_child(self.plate)
+        elif not self.material:
+            self.material = Material(self.fallback)
+            self.background.add_named(self.material,"live")
+            self.material.show()
+            self.background.set_visible_child(self.material)
+        self.dirty = True
+        self.shell.invalidate()
+
+    def motion(self, _, event):
+        if (self.shell.prefs.get_boolean("still") or self.shell.prefs.get_boolean("dim")
+                or not on("gtk-enable-animations")):
+            return
+        x,y,_,_ = self.logical
+        self.pointer = ((event.x_root-x)*self.shell.scale,(event.y_root-y)*self.shell.scale)
+        self.aim(1.)
+
+    def leave(self, _, event):
+        if event.detail != Gdk.NotifyType.INFERIOR:
+            self.aim(0.)
+
+    def aim(self, value):
+        self.goal = value
+        if not self.tick and self.material:
+            self.last = 0
+            self.tick = self.add_tick_callback(self.animate)
+
+    def animate(self, _, clock):
+        now = clock.get_frame_time()
+        dt = min(.05,(now-self.last)*1e-6) if self.last else 1/60
+        self.energy,self.speed = spring(self.energy,self.speed,self.goal,dt,.82,.28)
+        self.last = now
+        done = abs(self.energy-self.goal) < .005 and abs(self.speed) < .02
+        if done:
+            self.energy,self.speed,self.tick = self.goal,0,0
+        if self.material and self.tile:
+            self.draw_lens()
+        return not done
+
+    def draw_lens(self):
+        prefs = self.shell.prefs
+        glow = .25 if prefs.get_boolean("dim") else 1.
+        self.material.args = (self.rect,self.shell.scale,prefs.get_int("tint")/100,
+            glow,(.098,.139,.215),True,self.pointer,
+            0 if prefs.get_boolean("still") or prefs.get_boolean("dim") else min(1.1,self.energy+abs(self.speed)*.018),
+            self.role=="dock",self.light)
+        self.material.queue_render()
+
+    def paint(self, layers):
+        if self.material and self.dirty:
+            if self.base is None:
+                self.base = self.shell.background(self.tile)
+            pixels = self.shell.scene.compose(self.tile,self.base,layers)
+            if self.role != "dock":
+                self.set_light(light_plate(pixels,self.rect,self.tile[2],self.light))
+            self.material.pixels = (*self.tile[2:],pixels)
+            self.draw_lens()
+            self.dirty = False
+
+
+class Shell:
+    def __init__(self):
+        self.prefs = settings()
+        self.screen = Wnck.Screen.get_default()
+        self.screen.force_update()
+        self.scene = Desktop(self.screen,self.damaged)
+        self.strips = []
+        self.pending = self.rebuild = 0
+        self.wallpaper = None
+        self.loading = None
+        self.layers = []
+        self.icons = {}
+        self.active = self.switcher = None
+        self.order = ()
+        self.task_items = {}
+        self.pair = []
+        self.prefs.connect("changed",self.appearance)
+        for window in self.screen.get_windows():
+            self.observe(self.screen,window)
+        self.screen.connect("window-opened",self.observe)
+        self.screen.connect("window-closed",self.apps)
+        self.screen.connect("active-window-changed",self.apps)
+        self.screen.connect("window-stacking-changed",self.invalidate)
+        self.screen.connect("active-workspace-changed",self.workspace)
+        screen = Gdk.Screen.get_default()
+        screen.connect("monitors-changed",self.relayout)
+        screen.connect("size-changed",self.relayout)
+        screen.connect("composited-changed",self.appearance)
+        Gio.bus_get_sync(Gio.BusType.SESSION,None).signal_subscribe(
+            None,"org.xfce.Xfconf","PropertyChanged","/org/xfce/Xfconf","xfce4-desktop",
+            Gio.DBusSignalFlags.NONE,self.workspace)
+        self.network = Gio.NetworkMonitor.get_default()
+        self.network.connect("network-changed",self.network_changed)
+        self.battery = None
+        try:
+            self.power = Gio.DBusProxy.new_for_bus_sync(
+                Gio.BusType.SYSTEM,Gio.DBusProxyFlags.DO_NOT_AUTO_START,None,
+                "org.freedesktop.UPower","/org/freedesktop/UPower/devices/DisplayDevice",
+                "org.freedesktop.UPower.Device",None)
+            self.power.connect("g-properties-changed",self.update_power)
+            self.update_power()
+        except GLib.Error:
+            self.power = None
+        self.layout()
+        Gtk.Settings.get_default().connect("notify::gtk-theme-name",self.theme_changed)
+        self.theme_changed()
+        GLib.timeout_add_seconds(10,self.clock)
+
+    def theme_changed(self,*_):
+        theme = on("gtk-theme-name")
+        if theme in ("Tidelight","Tidelight-Light"):
+            interface = Gio.Settings.new("org.gnome.desktop.interface")
+            interface.set_string("color-scheme","prefer-light" if theme=="Tidelight-Light" else "prefer-dark")
+            launch("/usr/lib/tidelight/seed-wallpaper")
+
+    def observe(self, _, window):
+        if window.get_window_type() in (Wnck.WindowType.NORMAL,Wnck.WindowType.DIALOG,Wnck.WindowType.UTILITY):
+            window.connect("geometry-changed",self.invalidate)
+            window.connect("state-changed",self.apps)
+            window.connect("workspace-changed",self.invalidate)
+            window.connect("name-changed",self.apps)
+            self.apps()
+
+    def relayout(self,*_):
+        if self.rebuild:
+            GLib.source_remove(self.rebuild)
+        self.rebuild = GLib.timeout_add(180,self.layout)
+
+    def layout(self):
+        self.rebuild = 0
+        old, self.strips = self.strips, []
+        self.order = ()
+        self.switcher = None
+        self.task_items.clear()
+        for strip in old:
+            strip.destroy()
+        self.pending = 0
+        self.icons.clear()
+        display = Gdk.Display.get_default()
+        monitor = display.get_primary_monitor() or display.get_monitor(0)
+        if not monitor:
+            return
+        self.monitor = monitor
+        self.area = area = monitor.get_geometry()
+        self.loading = None
+        self.scale = monitor.get_scale_factor()
+        self.wallpaper = None
+        self.compact = area.width < 1024
+        self.small = area.width < 760
+        left = self.menus()
+        right = self.status()
+        dock = self.dock()
+        gap = 6 if self.compact else 10
+        for role, box in (("menu-strip",left),("status-strip",right),("dock",dock)):
+            w = box.get_preferred_width()[1]
+            h = 48 if role != "dock" else self.icon_size+36
+            x = gap if role=="menu-strip" else area.width-w-gap
+            y = 4 if self.compact else 6
+            if role=="dock":
+                x = (area.width-w)//2
+                y = area.height-h-7
+            self.strips.append(Strip(self,role,box,w,h,area.x+x,area.y+y))
+        self.apps()
+        self.invalidate()
+
+    def wallpaper_path(self):
+        space = self.screen.get_active_workspace()
+        index = space.get_number() if space else 0
+        for n in dict.fromkeys((index,0)):
+            key = f"/backdrop/screen0/monitor{self.monitor.get_model()}/workspace{n}/last-image"
+            try:
+                path = subprocess.run(["xfconf-query","-c","xfce4-desktop","-p",key],
+                    capture_output=True,text=True,timeout=2).stdout.strip()
+                if path and Path(path).is_file():
+                    return path
+            except (OSError,subprocess.SubprocessError):
+                break
+        return DEFAULT
+
+    @staticmethod
+    def load_wallpaper(path,width,height):
+        # Decode large JPEGs near display resolution, keeping the cover crop.
+        info,w,h = GdkPixbuf.Pixbuf.get_file_info(path)
+        if info and w > 0 and h > 0:
+            ratio = max(width/w,height/h)
+            if ratio < 1:
+                return GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                    path,round(w*ratio),round(h*ratio),True)
+        return GdkPixbuf.Pixbuf.new_from_file(path)
+
+    def request_wallpaper(self):
+        path = self.wallpaper_path()
+        size = self.area.width*self.scale,self.area.height*self.scale
+        token = self.loading = object()
+        def ready(bitmap):
+            if token is self.loading:
+                self.wallpaper = bitmap
+                for bar in self.strips:
+                    bar.base = None
+                    bar.dirty = True
+                self.schedule()
+            return False
+        def decode():
+            try:
+                bitmap = self.load_wallpaper(path,*size)
+            except GLib.Error:
+                return
+            GLib.idle_add(ready,bitmap)
+        Thread(target=decode,daemon=True).start()
+
+    def background(self,tile):
+        if self.wallpaper is None:
+            if self.loading is None:
+                self.request_wallpaper()
+            return bytearray(b"\x19\x12\x10\xff")*(tile[2]*tile[3])
+        bitmap = self.wallpaper
+        area,s = self.area,self.scale
+        w,h = bitmap.get_width(),bitmap.get_height()
+        zoom = max(area.width*s/w,area.height*s/h)
+        x,y,tw,th = tile
+        tx = area.x*s+(area.width*s-w*zoom)/2-x
+        ty = area.y*s+(area.height*s-h*zoom)/2-y
+        crop = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,True,8,tw,th)
+        bitmap.scale(crop,0,0,tw,th,tx,ty,zoom,zoom,GdkPixbuf.InterpType.BILINEAR)
+        pixels = bytearray(crop.get_pixels())
+        pixels[0::4],pixels[2::4] = pixels[2::4],pixels[0::4]
+        return pixels
+
+    def workspace(self,*_):
+        self.wallpaper = None
+        self.loading = None
+        for bar in self.strips:
+            bar.base = None
+            bar.dirty = True
+        self.apps()
+
+    def appearance(self,*_):
+        for bar in self.strips:
+            bar.appearance()
+
+    def damaged(self,rect):
+        for bar in self.strips:
+            if bar.tile and bar.material and intersection(bar.tile,rect):
+                bar.dirty = True
+                self.schedule()
+
+    def invalidate(self,*_):
+        self.stale = True
+        self.schedule()
+
+    def schedule(self):
+        if self.strips and not self.pending:
+            self.pending = self.strips[0].add_tick_callback(self.refresh)
+
+    def refresh(self,*_):
+        self.pending = 0
+        bars = [bar for bar in self.strips if bar.material and bar.get_mapped()]
+        if self.stale:
+            self.stale = False
+            for bar in bars:
+                bar.geometry()
+            layers = self.scene.stack([bar.tile for bar in bars])
+            for bar in bars:
+                if any(intersection(bar.tile,box) for _,box in self.layers+layers):
+                    bar.dirty = True
+            self.layers = layers
+        for bar in bars:
+            if bar.tile:
+                bar.paint(self.layers)
+        return False
+
+    def apps(self,*_):
+        self.invalidate()
+        if not self.strips:
+            return
+        if self.pair and not any(w in self.screen.get_windows() for w,_,_ in self.pair):
+            self.pair = []
+        windows = active_windows(self.screen)
+        active = self.screen.get_active_window()
+        self.active = active if active in windows else None
+        key,name = identify(self.active)
+        self.title.get_child().set_text(name if not self.small else "Menu")
+        bar = self.strips[0]
+        width = bar.content.get_preferred_width()[1]
+        if bar.layer.get_size_request()[0] != width:
+            bar.layer.set_size_request(width,48)
+            bar.resize(width,48)
+        self.tasks(windows)
+        running = {identify(win)[0] for win in windows}
+        for app, item in self.icons.items():
+            context = item.get_style_context()
+            for state,enabled in (("running",app in running),("current",app==key)):
+                (context.add_class if enabled else context.remove_class)(state)
+
+    def tasks(self, windows):
+        # Only put an app switcher in the gap when it has a second target.
+        # Preserve launch order while focus changes the stacking order.
+        count = min(7, (self.area.width-800)//46)
+        ordered = sorted(windows,key=lambda w:w.get_sort_order())
+        items = ordered[:count] if count >= 2 and len(windows)>1 else []
+        key = tuple(w.get_xid() for w in items)
+        if key != self.order:
+            self.order = key
+            if self.switcher:
+                self.strips.remove(self.switcher)
+                self.switcher.destroy()
+                self.switcher = None
+                self.task_items.clear()
+            if items:
+                row = Gtk.Box(spacing=3)
+                row.get_style_context().add_class("command-row")
+                for win in items:
+                    app,name = identify(win)
+                    if app in ("files","web","notes","terminal","applications","software","os","installer"):
+                        icon = symbol({"os":"wave","installer":"software"}.get(app,app))
+                    else:
+                        icon = Gtk.Label(label=name[:1].upper())
+                        icon.set_size_request(20,20)
+                    item = button(icon,name,lambda _,w=win:self.focus(w),"task")
+                    self.task_items[win.get_xid()] = item
+                    row.add(item)
+                row.show_all()
+                width = row.get_preferred_width()[1]
+                x = self.area.x+(self.area.width-width)//2
+                self.switcher = Strip(self,"switcher",row,width,48,x,self.area.y+(6 if not self.compact else 4))
+                self.strips.append(self.switcher)
+        for win in items:
+            item = self.task_items.get(win.get_xid())
+            if item:
+                item.set_tooltip_text(win.get_name())
+                ctx = item.get_style_context()
+                (ctx.add_class if win==self.active else ctx.remove_class)("selected")
+
+    def clock(self):
+        self.time.set_label(datetime.now().strftime("%H:%M" if self.compact else "%a %d %b   %H:%M"))
+        return True
+
+    def update_power(self,*_):
+        def prop(name):
+            value = self.power.get_cached_property(name)
+            return value.unpack() if value is not None else None
+        percentage = prop("Percentage")
+        present = prop("IsPresent") and percentage is not None and prop("Type") in (2,3)
+        previous = self.battery
+        self.battery = f"{round(percentage)}%" if present else None
+        if not self.strips or self.compact:
+            return
+        if bool(previous) != bool(self.battery):
+            self.relayout()
+        elif self.battery:
+            self.charge.set_label(self.battery)
+            self.charge.set_tooltip_text("Charging" if prop("State")==1 else "Power settings")
+
+    def network_changed(self,*_):
+        if not self.small:
+            online = self.network.get_network_available()
+            self.connection.set_image(symbol("network" if online else "offline"))
+            self.connection.set_tooltip_text("Network connections" if online else "Offline · Network connections")
+
+    def menus(self):
+        row = Gtk.Box(spacing=1)
+        row.get_style_context().add_class("command-row")
+        row.add(button(symbol("wave"),"Tidelight",self.system_menu,"brand"))
+        self.title = button("Desktop","Active application",self.application_menu,"front")
+        self.title.get_child().set_max_width_chars(10 if self.compact else 14)
+        from gi.repository import Pango
+        self.title.get_child().set_ellipsize(Pango.EllipsizeMode.END)
+        row.add(self.title)
+        row.add(separator())
+        if not self.small:
+            row.add(button("Go","Go",self.places))
+        row.add(button("Window","Window",self.windows))
+        if not self.compact:
+            row.add(button("Help","Help",lambda b:popup(b,[
+                ("Tidelight Help",lambda:launch(HUB,"--help-page")),
+                ("About Tidelight",lambda:launch(HUB,"--about"))])))
+        row.show_all()
+        return row
+
+    def system_menu(self,b):
+        popup(b,[("About Tidelight",lambda:launch(HUB,"--about")),
+                 ("System Preferences…",lambda:launch(HUB,"--settings")),
+                 ("Check for Updates…",lambda:launch("tidelight-software","--updates")),None,
+                 ("Applications…",lambda:launch(SEARCH)),
+                 ("Tidelight Help",lambda:launch(HUB,"--help-page")),None,
+                 ("Lock Screen",lambda:launch("xflock4")),
+                 ("Log Out or Shut Down…",lambda:launch("xfce4-session-logout"))])
+
+    def application_menu(self,b):
+        w = self.active
+        if not w:
+            self.places(b)
+            return
+        popup(b,[(w.get_name()[:55],None), None,
+                 ("Minimize",w.minimize),
+                 ("Restore" if w.is_maximized() else "Maximize",w.unmaximize if w.is_maximized() else w.maximize),
+                 ("Close Window",lambda:w.close(Gtk.get_current_event_time()))])
+
+    def places(self,b):
+        rows = [("Home",lambda:launch("thunar",GLib.get_home_dir()))]
+        for name in ("DESKTOP","DOCUMENTS","DOWNLOAD","PICTURES","MUSIC","VIDEOS"):
+            path = GLib.get_user_special_dir(getattr(GLib.UserDirectory,"DIRECTORY_"+name))
+            if path:
+                rows.append((Path(path).name,lambda p=path:launch("thunar",p)))
+        popup(b,rows+[None,("Trash",lambda:launch("thunar","trash:///"))])
+
+    def windows(self,b):
+        windows = list(reversed(active_windows(self.screen)))
+        rows = [(win.get_name()[:60],lambda w=win:self.focus(w)) for win in windows]
+        if rows:
+            rows.append(None)
+        choices = self.pair_candidates(windows)
+        if self.pair:
+            rows.extend((("Restore window layout",self.restore_pair),None))
+        elif len(choices) == 2:
+            rows.extend((("Pair recent windows",lambda:self.make_pair(choices)),None))
+        for n in range(self.screen.get_workspace_count()):
+            space = self.screen.get_workspace(n)
+            rows.append((f"Desktop {n+1}",lambda s=space:s.activate(Gtk.get_current_event_time())))
+        rows.extend((None,("Show Desktop",lambda:self.screen.toggle_showing_desktop(
+            not self.screen.get_showing_desktop()))))
+        popup(b,rows)
+
+    def pair_candidates(self, windows):
+        area,s = self.area,self.scale
+        if area.width < 1100 or area.height < 660:
+            return []
+        space = self.screen.get_active_workspace()
+        choices = []
+        for win in windows:
+            x,y,w,h = win.get_geometry()
+            if (win.get_window_type()==Wnck.WindowType.NORMAL and not win.is_minimized()
+                    and not win.is_fullscreen() and win.is_visible_on_workspace(space)
+                    and win.get_actions() & Wnck.WindowActions.RESIZE
+                    and area.x*s <= x+w/2 < (area.x+area.width)*s
+                    and area.y*s <= y+h/2 < (area.y+area.height)*s):
+                choices.append(win)
+        return choices[:2]
+
+    def make_pair(self, windows):
+        if self.pair or any(w not in self.screen.get_windows() for w in windows):
+            return
+        saved = self.pair = [(w,tuple(w.get_geometry()),w.is_maximized()) for w in windows]
+        for win,_,maximized in saved:
+            if maximized:
+                win.unmaximize()
+        def place():
+            if self.pair is not saved:
+                return False
+            area,s = self.area,self.scale
+            width = (area.width-36)//2
+            height = area.height-self.icon_size-126
+            for index,(win,_,_) in enumerate(saved):
+                if win in self.screen.get_windows():
+                    x = area.x+12+index*(width+12)
+                    l,r,t,b = self.scene.shadows(win.get_xid())
+                    win.set_geometry(Wnck.WindowGravity.STATIC,Wnck.WindowMoveResizeMask(15),
+                                     x*s-l,(area.y+66)*s-t,width*s+l+r,height*s+t+b)
+            return False
+        GLib.timeout_add(180,place)
+
+    def restore_pair(self):
+        saved,self.pair = self.pair,[]
+        for win,geometry,maximized in saved:
+            if win in self.screen.get_windows():
+                if maximized:
+                    win.maximize()
+                else:
+                    win.set_geometry(Wnck.WindowGravity.STATIC,Wnck.WindowMoveResizeMask(15),*geometry)
+
+    def status(self):
+        row = Gtk.Box(spacing=1)
+        row.get_style_context().add_class("command-row")
+        row.add(button(symbol("search"),"Search applications",lambda _:launch(SEARCH)))
+        if not self.small:
+            self.connection = button(symbol("network"),"Network connections",lambda _:launch("nm-connection-editor"))
+            self.network_changed()
+            row.add(self.connection)
+            audio = button(symbol("volume"),"Sound settings",lambda _:launch("pavucontrol"))
+            audio.add_events(Gdk.EventMask.SCROLL_MASK)
+            audio.connect("scroll-event",self.volume)
+            row.add(audio)
+            if self.battery and not self.compact:
+                self.charge = button(self.battery,"Battery and power settings",
+                                     lambda _:launch("xfce4-power-manager-settings"))
+                self.charge.set_size_request(57,-1)
+                row.add(self.charge)
+        row.add(button(symbol("controls"),"Control Center",self.controls))
+        row.add(separator())
+        self.time = button("","Calendar",self.calendar,"time")
+        self.clock()
+        row.add(self.time)
+        row.show_all()
+        return row
+
+    def volume(self,_,event):
+        if event.direction in (Gdk.ScrollDirection.UP,Gdk.ScrollDirection.DOWN):
+            change = "5%+" if event.direction == Gdk.ScrollDirection.UP else "5%-"
+            launch("wpctl","set-volume","-l","1.0","@DEFAULT_AUDIO_SINK@",change)
+            return True
+        return False
+
+    def controls(self,b):
+        view = Drawer(b)
+        def open_tool(*args):
+            view.destroy()
+            launch(*args)
+        title = Gtk.Label(label="Control Center",xalign=0)
+        title.get_style_context().add_class("heading")
+        view.box.add(title)
+        grid = Gtk.Grid(column_spacing=7,row_spacing=7,column_homogeneous=True)
+        for i,(name,icon,command) in enumerate([
+                ("Network","network-wired-symbolic","nm-connection-editor"),
+                ("Sound","audio-volume-high-symbolic","pavucontrol"),
+                ("Displays","video-display-symbolic","xfce4-display-settings"),
+                ("Power","battery-symbolic","xfce4-power-manager-settings"),
+                ("Notifications","preferences-system-notifications-symbolic","xfce4-notifyd-config"),
+                ("Settings","preferences-system-symbolic","xfce4-settings-manager")]):
+            tile = Gtk.Box(spacing=9)
+            tile.add(Gtk.Image.new_from_icon_name(icon,Gtk.IconSize.LARGE_TOOLBAR))
+            tile.add(Gtk.Label(label=name))
+            item = button(tile,name,lambda _,cmd=command:open_tool(cmd),"tool")
+            item.set_has_tooltip(False)
+            grid.attach(item,i%2,i//2,1,1)
+        view.box.add(grid)
+        view.box.add(Gtk.Separator())
+        mode = Gtk.Box(spacing=12)
+        mode.pack_start(Gtk.Label(label="Light mode",xalign=0),True,True,0)
+        switch = Gtk.Switch()
+        switch.set_active(on("gtk-theme-name")=="Tidelight-Light")
+        switch.get_accessible().set_name("Light mode")
+        switch.connect("notify::active",lambda s,_:launch("xfconf-query","-c","xsettings",
+            "-p","/Net/ThemeName","-s","Tidelight-Light" if s.get_active() else "Tidelight"))
+        mode.add(switch)
+        view.box.add(mode)
+        row = Gtk.Box(spacing=12)
+        row.pack_start(Gtk.Label(label="Reduce transparency",xalign=0),True,True,0)
+        toggle = Gtk.Switch()
+        toggle.get_accessible().set_name("Reduce transparency")
+        self.prefs.bind("opaque",toggle,"active",Gio.SettingsBindFlags.DEFAULT)
+        row.add(toggle)
+        view.box.add(row)
+        tint = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL,0,100,1)
+        tint.set_value(self.prefs.get_int("tint"))
+        tint.set_draw_value(False)
+        tint.get_accessible().set_name("Glass tint")
+        tint.connect("value-changed",lambda s:self.prefs.set_int("tint",round(s.get_value())))
+        def sensitivity(*_):
+            tint.set_sensitive(not (self.prefs.get_boolean("opaque") or self.prefs.get_boolean("contrast")))
+        handler = self.prefs.connect("changed",sensitivity)
+        view.connect("destroy",lambda *_:self.prefs.disconnect(handler))
+        sensitivity()
+        row = Gtk.Box(spacing=4)
+        row.add(Gtk.Label(label="Clear"))
+        row.pack_start(tint,True,True,0)
+        row.add(Gtk.Label(label="Tinted"))
+        view.box.add(row)
+        view.box.add(button("Glass and Accessibility…","Glass and Accessibility",
+                            lambda _:open_tool(HUB,"--settings"),"tool"))
+        view.present_at(self.area)
+
+    def calendar(self,b):
+        view = Drawer(b)
+        view.box.add(Gtk.Calendar())
+        view.present_at(self.area)
+
+    def focus(self,win):
+        stamp = Gtk.get_current_event_time()
+        space = win.get_workspace()
+        if space and space != self.screen.get_active_workspace():
+            space.activate(stamp)
+        win.activate(stamp)
+
+    def open_app(self,key,cmd):
+        matches = [w for w in active_windows(self.screen) if identify(w)[0]==key]
+        event = Gtk.get_current_event()
+        if matches and not (event and event.get_state() & Gdk.ModifierType.SHIFT_MASK):
+            if self.active == matches[-1] and len(matches)>1:
+                self.focus(matches[0])
+            else:
+                self.focus(matches[-1])
+        else:
+            launch(*cmd)
+
+    def dock(self):
+        row = Gtk.Box(spacing=2)
+        row.get_style_context().add_class("dock-row")
+        apps = [("files","Files",("thunar",GLib.get_home_dir())),("applications","Applications",(SEARCH,)),
+                ("web","Web",("/usr/lib/tidelight/open-browser",)),
+                ("notes","Text Editor",("mousepad",)),("terminal","Terminal",("xfce4-terminal",)),
+                ("software","Software",("tidelight-software",)),("os","Tidelight Hub",(HUB,)),
+                ("settings","Preferences",(HUB,"--settings")),("trash","Trash",("thunar","trash:///"))]
+        cap = 38 if self.area.height <= 720 else 48 if self.area.height <= 800 else 60
+        self.icon_size = max(22,min(cap,(self.area.width-80)//len(apps)-12))
+        for key,title,cmd in apps:
+            if key=="trash":
+                row.add(separator())
+            image = Gtk.Image.new_from_icon_name("tidelight-"+key,Gtk.IconSize.DIALOG)
+            image.set_pixel_size(self.icon_size)
+            item = button(image,title,lambda _,k=key,c=cmd:self.open_app(k,c),"app")
+            item.set_size_request(self.icon_size+10,self.icon_size+12)
+            row.add(item)
+            self.icons[key] = item
+        row.show_all()
+        return row
+
+
+def main():
+    GLib.set_prgname("tidelight-panel")
+    css = Gtk.CssProvider()
+    css.load_from_path("/usr/share/tidelight/shell.css")
+    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,
+                                            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    shell = Shell()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

@@ -2,73 +2,117 @@
 
 ## Find apps and files
 
-- Click **Tidelight** at the upper left or press **Super**, then type part of
-  the app name. **Ctrl+Esc** also opens the menu.
-- Point to the bottom edge if the dock has tucked away behind a window. The
-  dock opens Files, the browser, Software, Settings, and Welcome. It also
-  has controls to show the desktop and open the Trash.
-- Open **Files** to reach your home folder and common locations such as
-  Downloads. When working in a live session, copy work you want to keep to
-  separate storage before shutting down.
-- Open **Welcome to Tidelight** from the menu or dock to find everyday
-  tools, offline help, and the system version. Enable **Show at sign-in**
-  if you want it every time you log in. You can reopen it from the menu
-  anytime.
+- Press **Super+Space**, select the magnifying glass or choose **Applications**
+  in the Dock to find and launch an app.
+- Use the wave menu to open **System Preferences**, check for updates,
+  lock the screen or choose **Log Out or Shut Down**.
+- Select the active app name to minimize, maximize or close its window.
+  **Go** opens common folders. **Window** lists windows and desktops.
+  When there is enough space, a switcher appears between the menus and
+  status controls as soon as you have two windows.
+- A dot below a Dock icon means the app is open. Select it to switch to
+  the app. Shift-click to request another launch. **Trash** opens deleted files.
+- Use the sliders icon for **Control Center**. Drag the tint slider or
+  turn on **Reduce transparency**. Scroll over the speaker to change
+  the volume. Select the clock for a calendar.
+- Move to the middle of the right screen edge to reveal the system tray.
+- Open **Tidelight Hub** for preferences, offline help and system information.
+  You can choose whether Hub opens at sign-in in **Preferences**.
+- Save files you want to keep from a live session to separate storage.
+
+## Pair two windows
+
+Focus the window you want on the right, then the one you want on the left.
+Choose **Window → Pair recent windows**. To undo the arrangement, choose
+**Window → Restore window layout**. This command uses two resizable,
+visible windows on the current workspace and primary screen. It appears
+at 1100 × 660 logical pixels or above. Full-screen windows are excluded.
+Apps can enforce minimum sizes. Restore before changing displays or
+workspaces. The saved positions last for the current shell session.
 
 ## Connect and update
 
-- Use the network icon at the upper right to join Wi-Fi. Open **Welcome →
-  Network Connections** to edit saved connections. Inside most VMs, the host
-  provides network access through a simulated wired connection.
-- Use **Welcome → Software** or the dock's **Software** launcher to add
-  apps. The launcher can open App Center or Synaptic, depending on the
-  tools present on the system. Package changes may ask for your password.
-- **Welcome → Updates** opens Software Updater when available. On Minimal,
-  it can open Synaptic. In Synaptic, click **Reload**, **Mark All Upgrades**,
-  and **Apply**. Reboot if prompted. The image ships a particular Linux
-  kernel build and installed systems get updates from Ubuntu's repositories.
-- On Minimal, **Web Browser** and **Super+W** may show an **Install a web
-  browser** prompt. Choose **Open Software** to reach the package manager.
-  To switch an installed browser, search for **Default Applications** in
-  Settings and select the browser you prefer.
+- Use the network applet in the system tray to join Wi-Fi. Open **Network
+  Connections** from the app launcher to edit saved connections. A VM
+  usually connects through a virtual wired link supplied by the host.
+- Open **Tidelight Software → Browse** to search by package name and
+  install a package. Use **Refresh Catalog** with a working internet
+  connection to fetch current package information.
+- In **Tidelight Software → Updates**, select **Check for Updates**. Select
+  **Review Updates** before choosing **Apply Updates**. System changes may require
+  your password. Reboot when prompted. Apply system updates from an installed
+  session.
+- **Web** opens your default browser. 2.6 Beta 2 comes with GNOME Web
+  (Epiphany). To choose a different installed browser, open **Default
+  Applications**. If Web prompts you to install a browser, choose **Open
+  Software**.
+
+## Display and glass
+
+Choose **Control Center → Light mode** for light windows and the blue and
+orange wallpaper. Turn it off to return to the dark theme and black wallpaper.
+You can also select **Tidelight-Light** or **Tidelight** in Appearance.
+A custom image selected under **Hub → Preferences → Background** stays
+in place when you change modes.
+
+Each group in the top bar chooses white or black icons and text to suit
+what is behind it. The Dock keeps the full-color app icons. Clearer glass
+makes window content more visible. For privacy over sensitive windows,
+use **Reduce transparency**.
+
+Open **Hub → Preferences → Glass and accessibility**. Move the slider to
+change the tint of the top bar and Dock. Reduce transparency makes the
+panels solid. Increase contrast darkens them further and outlines controls
+in Tidelight apps. Reduce motion stops the sliding navigation mark.
+Reduce bright effects softens the edge lighting.
+
+The sign-in screen and new profiles start at double scale if all active
+screens are at least 3200 × 1800. Tidelight preserves existing desktop
+settings. The sign-in screen checks the displays before you log in
+and doesn't read individual users' preferences. With mixed
+resolutions, choose a shared scale and adjust font size in **Appearance**.
+If you change the scale later, **Window Manager → Style** lets you choose
+**Tidelight** for normal density or **Tidelight-HiDPI** for double size.
 
 ## Accessibility
 
-Start with **Welcome → Shortcuts & Help**. This page works offline and links
-to the controls below. Inside Welcome, use **Tab** to move forward,
-**Shift+Tab** to go back, and **Space** or **Enter** to activate a focused
-button. **Esc** closes Welcome.
+Open **Tidelight Hub → Help** for offline guidance. In Hub, use **Tab**
+and **Shift+Tab** to move between controls and **Space** or **Enter** to
+activate a control.
 
 | To change | Open |
 | --- | --- |
-| Display resolution, screen arrangement, or scaling | **Welcome → Shortcuts & Help → Display** |
-| Speaker and microphone selection | **Welcome → Shortcuts & Help → Sound** |
-| Keyboard and pointer aids | **Welcome → Shortcuts & Help → Accessibility** |
-| Typing layout, key repeat, and application shortcuts | **Welcome → Shortcuts & Help → Keyboard** |
-| System fonts, font size, or application theme | **Settings → Appearance** |
-| Window decoration style | **Settings → Window Manager** |
+| Display resolution, arrangement, or scaling | **Displays** |
+| Speaker and microphone selection | **Sound** |
+| Keyboard and pointer aids | **Accessibility** |
+| Typing layout, key repeat, and application shortcuts | **Keyboard** |
+| System fonts, font size, or application theme | **Appearance** |
+| Window decoration style | **Window Manager** |
 
-If the display is hard to read, try adjusting resolution or scale first.
-For clearer text and controls, choose a larger font or a theme with stronger
-contrast in **Appearance**. Individual applications can have their own zoom
-and theme settings. If you find cropped text or get stuck using a keyboard
-or assistive technology, [share what happened](../testing/report-template.md).
+Search for these controls in **Applications**, or use **Preferences** in
+Tidelight Hub. For clearer text or controls, try a larger font or a theme
+with stronger contrast in **Appearance**. Individual apps can have their
+own zoom controls. [Report an access barrier](../testing/report-template.md)
 
 ## Keyboard shortcuts
 
-On a PC, **Super** is usually the Windows key. In a VM, the host can capture
-some shortcuts. Use **Ctrl+Esc** for the app menu and click the VM window
-to direct keyboard input to the guest.
+On a PC, **Super** is usually the Windows key. A VM host can capture
+shortcuts. Click the VM window to send keyboard input to the guest, or use
+**Ctrl+Esc** if **Super+Space** is captured.
 
 | Shortcut | Action |
 | --- | --- |
-| **Super** or **Ctrl+Esc** | Open the Tidelight app menu |
+| **Super+Space**, **Ctrl+Esc**, or **Alt+F2** | Open Applications |
 | **Super+E** | Open Files |
-| **Super+W** | Open the browser or its setup prompt |
-| **Super+I** | Open Settings |
+| **Super+W** | Open Web |
+| **Super+H** | Open Tidelight Hub |
+| **Super+I** | Open Hub preferences |
 | **Super+P** | Open display settings |
 | **Super+L** | Lock the screen |
-| **Print** | Open the screenshot tool |
+| **Ctrl+Alt+T** | Open a terminal |
+| **Print** | Capture the full screen |
+| **Alt+Print** | Capture the active window |
+| **Shift+Print** | Capture a selected area |
 
-To review or change application shortcuts, open **Settings → Keyboard →
-Application Shortcuts**. You can also find the default list in Welcome.
+To review or change application shortcuts, open **Keyboard → Application
+Shortcuts**.

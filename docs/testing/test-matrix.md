@@ -1,81 +1,72 @@
-# Test matrix
+# 2.6 Beta 2 test matrix
 
-Use `Pass`, `Fail`, `Blocked`, or `Not run` for each check you select. A
-failed test reached the steps and produced the wrong outcome. A blocked
-test could not be attempted, for example because the VM never booted. Give
-the reason for either result. Include the ISO SHA-256, live or installed
-mode, profile, Linux version, and hardware or VM settings. The matrix is
-meant to be split across volunteers and machines.
+Record `Pass`, `Fail`, `Blocked`, or `Not run` for each selected check.
+Include the ISO SHA-256, source revision, Linux version, firmware, and
+hardware or VM settings. A failed test reached the steps and produced the
+wrong outcome. A blocked test could not reach the step. Record the reason
+for either result. [Report template](report-template.md)
 
-## What the project has checked for 1.1
-
-| Area | Evidence so far |
-| --- | --- |
-| Image structure | The builder checked the pinned base image, Linux `7.0.0-30-generic`, modified files read back from the ISO, and BIOS, UEFI, and hybrid USB boot structures. |
-| BIOS and UEFI menus in QEMU | Both menus appeared when the ISO was presented as an emulated USB mass-storage device. |
-| Live desktop | An x86-64 QEMU guest on Apple Silicon reached the Tidelight desktop. The project also exercised the startup media check, Welcome's Help tab and Files launcher, and **Super+I** during live testing. |
-| Offline Minimal installation | QEMU UEFI with a fresh 26 GiB virtual disk. The installed disk booted with the installer media removed. The themed login and Welcome appeared, **Super+W** offered to install a browser, and **Open Software** launched Synaptic after authentication. |
-| Open coverage | A complete Desktop-profile install, physical hardware and devices, Secure Boot combinations, resume behavior, release upgrades, and broader accessibility coverage. |
-
-These observations apply to the tested configurations. For a new image or
-an updated installation, record the actual artifact and kernel you used.
+[The 1.1 release notes](../releases/1.1.md#verification) preserve the earlier
+image's test results.
 
 ## Image and boot
 
 | ID | Steps | Expected result |
 | --- | --- | --- |
-| IMG-01 | [Verify SHA-256](../user/try-and-install.md#check-the-image). | The ISO matches the checksum distributed with the build. |
-| IMG-02 | If you built from source, record the build output and check the generated sidecar. | The build completes, reports both profile layers and a Linux 7.x kernel, and publishes the ISO and matching checksum. |
-| BOOT-01 | Boot a fresh VM using UEFI. If testing USB boot, present the image as USB storage. | The menu shows **Try or Install Tidelight OS** and **Tidelight OS (safe graphics)**. Record whether each tested entry reaches the live desktop. |
-| BOOT-02 | Repeat with a legacy BIOS VM. Record the boot medium seen by the guest. | The Tidelight menu opens. Record which tested entries reach the live desktop. |
-| BOOT-03 | Boot the safe graphics entry and let the media check run. | Startup provides visible logs. The startup media check completes without a checksum error and the live desktop opens. |
+| IMG-01 | [Verify SHA-256](../user/try-and-install.md#check-the-image). | The ISO matches the provided digest. |
+| IMG-02 | Build from a clean checkout and inspect the resulting ISO. | The builder produces the ISO and sidecar. The layout includes GRUB BIOS and UEFI entries and a Casper live filesystem. |
+| BOOT-01 | Boot a fresh UEFI VM with Secure Boot off. Select **Try or install Tidelight OS 2.6 Beta 2**. | Tidelight starts to its live desktop. Record the virtual boot medium. |
+| BOOT-02 | Repeat with a legacy BIOS VM. | The Tidelight menu and live desktop open. |
+| BOOT-03 | Select **Try or install Tidelight OS 2.6 Beta 2 (safe graphics)**. | Startup gives visible progress and the live desktop opens. |
+| ID-01 | Check the boot menu, live desktop, installer, sign-in screen, and Hub About page. Read `/etc/os-release` in the live and installed sessions. | Each surface identifies the system as Tidelight OS. Live and installed metadata identify 2.6 Beta 2. |
 
 ## Live desktop and everyday controls
 
 | ID | Steps | Expected result |
 | --- | --- | --- |
-| UI-01 | Start a fresh live session. Open a window over the dock, then move the pointer to the bottom edge. | The Tidelight top bar, dock, and wallpaper are visible. The dock becomes usable when revealed. |
-| UI-02 | Open the menu with the pointer and **Ctrl+Esc**. Search for Files and open it. | Search finds the file manager and launches it. Report the **Super** result separately when the host may capture the key. |
-| UI-03 | Open Welcome from menu and dock. Use **Get Started → Files** and **Shortcuts & Help**. | Only one Welcome window is active. Files opens and help is readable offline. |
-| UI-04 | Try **Super+E**, **Super+I**, **Super+P**, **Super+W**, and **Print**. Compare with the [shortcut list](../user/desktop-guide.md#keyboard-shortcuts). | Each key triggers the documented action when delivered to the guest. Test **Super+L** in an installed session with a known password. |
-| UI-05 | Create, rename, and move an expendable file to Trash using Files. Restore it if available. | Files reflects each action and restores the test file to its original location. |
-| NET-01 | Use the network menu, then open **Network Connections**. Report wired, Wi-Fi, or VM NAT. | The available connection is shown and its editor opens. With an internet connection, verify that an installed browser can load a known site. |
+| UI-01 | Open Files and Hub, switch between them, and change workspace. | The wallpaper and dock appear. The top bar switches apps and workspaces. |
+| UI-02 | Open **Applications** from the dock, then use **Super+Space** or **Ctrl+Esc**. Search for Files and open it. | Search finds and launches the file manager. Record any host shortcut interception separately. |
+| UI-03 | Launch Hub twice. Disconnect networking and open **Help** and **Preferences**. | Hub opens a single window and its help is available offline. |
+| UI-04 | Try the [documented shortcuts](../user/desktop-guide.md#keyboard-shortcuts). | Each key combination triggers its action when delivered to the guest. Test locking on an installed session with a known password. |
+| UI-05 | Create and rename an expendable file and move it to Trash. Restore it. | Files tracks each change and restores the item to its original location. |
+| UI-06 | Toggle Light mode in Control Center twice, then repeat with a custom image. | Both default wallpapers follow the selected theme. A custom image stays in place. |
+| UI-07 | Run `python3 scripts/test-panel-window.py`. Press Space, L and M. Press Esc to close. | The glass tracks the repaint and move. The wave, clock and status controls switch ink independently by group. |
+| NET-01 | Connect through the tray network menu and open **Network Connections**. | The network menu shows the available connection and the connection editor opens. |
 
 ## Install and first sign-in
 
-Run the applicable checks on separate blank virtual disks for **Minimal** and
-**Desktop**. Start with UEFI. In a VM, use the [install guide](../user/try-and-install.md#install-tidelight).
-For an offline run, disconnect the virtual network and leave downloads off
-during setup. Record the first failure and its installer stage if the install
-stops before reboot.
+Start on a blank virtual disk and use the [install guide](../user/try-and-install.md#install-tidelight).
+For an offline test, disconnect the VM's network. Use an expendable second
+disk with a recognizable test file to check which disk changes.
 
 | ID | Steps | Expected result |
 | --- | --- | --- |
-| INST-01 | Start the installer from the live desktop. Check the profile list. Complete Minimal offline on a blank disk. | Both profile names say Tidelight. Minimal completes without requiring a network. The installed disk starts with the ISO detached. |
-| INST-02 | Use a new disk to install Desktop. Boot the installed system and open Firefox and LibreOffice. Record offline or online. | A clean installation boots, opens the Tidelight desktop, and launches both bundled apps. |
-| LOGIN-01 | Sign into a fresh user on the installed system. Close Welcome and sign out and back in. Then reopen it and enable **Show at sign-in** and repeat. | The themed sign-in screen appears. Welcome opens on first sign-in and follows the saved checkbox setting thereafter. |
-| APPS-01 | On a fresh Minimal guest, open the browser from the dock and with **Super+W**. Select **Open Software**, then authenticate. | The browser prompt offers installation and opens the available package manager. |
-| UPD-01 | On an installed guest with network access, open **Welcome → Updates**. In Synaptic reload the indexes, or check for updates in Software Updater. If updates are available in a disposable guest, apply them and reboot. | The update tool opens, finishes refreshing package data, and reports an outcome. An updated guest still boots and shows the desktop. Record the resulting kernel and whether there were upgrades to test. |
+| INST-01 | Launch **Install Tidelight OS**. Review the summary and cancel before confirming changes. | The installer closes or returns to its starting page. Both disposable disks stay intact. |
+| INST-02 | Install to the selected disk in UEFI with networking disconnected. Remove the ISO and boot the disk. | Installation completes and the desktop reaches the sign-in screen. The second disk stays intact. |
+| INST-03 | Repeat on a blank, separate disk with legacy BIOS firmware. | The installed system boots from its disk and signs in. |
+| LOGIN-01 | Sign in with a new local user. Close Hub and sign out and back in. Reopen Hub, enable **Show Tidelight Hub at sign-in**, and repeat. | The Tidelight sign-in screen and session appear. Hub opens once by default and follows the saved preference thereafter. |
+| APPS-01 | Open Web and then open Software. Test the installed browser or follow the prompt if a browser is unavailable. | Web opens a browser or offers a path to Software. Software opens from the launcher. |
+| UPD-01 | With the VM online, search for a package under **Browse** and select **Check for Updates** in **Updates**. Cancel one authorization prompt if available. | Software reports a result for each operation. Canceling authorization leaves the package state intact. |
+| UPD-02 | On a disposable installed system, install an available package and apply available updates. Reboot when appropriate. | The installed package is available, Software reports the outcome, and the updated disk boots and signs in. Record the resulting kernel and any operation you could not exercise. |
+| UPD-03 | Disconnect the network and try refreshing package data in Software. | Software reports completion from local data or a clear failure and remains responsive. Reconnect and verify that retrying works. |
 
 ## Accessibility and display
 
 | ID | Steps | Expected result |
 | --- | --- | --- |
-| A11Y-01 | Navigate Welcome using only Tab, Shift+Tab, Enter, Space, and Esc. Try both tabs, a settings action, and the **Show at sign-in** control. | Focus is visible and follows a clear order. Each focused control can be used and exited by keyboard. |
-| A11Y-02 | At 1024×768 or the smallest size your setup supports, switch between Welcome tabs and scroll. Increase font size or scale and repeat. | Actions stay readable and reachable. Welcome can scroll to the last action without hiding essential controls. |
-| A11Y-03 | Change application theme or contrast through **Appearance**. If you use a screen reader, navigate Welcome and open an action. | Content remains readable in the selected theme. Record which labels, roles, and state the assistive technology announces. |
-| A11Y-04 | Set a different display or input language in a disposable session. Check the menu search, first-run text, and key legends or shortcuts. | Existing interface text remains legible and functional. Record untranslated strings, overlaps, or shortcuts affected by the keyboard layout. |
-| DISP-01 | Connect a second display or resize a VM display. Configure layout and switch the primary display if supported. | The top bar and dock follow the primary display and apps remain reachable. Report display sizes and scaling. |
+| A11Y-01 | Navigate Applications, Hub, and Software with Tab, Shift+Tab, Enter, Space, and arrow keys. | Focus is visible and follows a clear order. Each focused control is operable by keyboard. |
+| A11Y-02 | At 1024×768 or the smallest supported size, open each Hub and Software page. Increase font size or display scaling and repeat. | Text stays readable and essential controls remain reachable. |
+| A11Y-03 | Switch theme in **Appearance**. Navigate the Tidelight apps with a screen reader if available. | Content remains readable. Record announced labels, roles, and state. |
+| A11Y-04 | Change the display or input language in a disposable session. Check the app launcher, sign-in, and keyboard shortcuts. | Existing text remains legible. Record missing translations, overlaps, or layout-dependent shortcuts. |
+| DISP-01 | Connect a second display or resize the display. Change the primary monitor and sign out and back in. | The top bar, dock and apps remain accessible and saved appearance choices persist. |
 
 ## Physical hardware
 
 Try live mode first. Record CPU, GPU, wireless hardware, firmware mode,
-and whether Secure Boot is enabled when you have that information. Report
-each device independently and use `Not run` for devices you skipped or that
-the machine lacks.
+and boot media. Report each device independently.
 
 | ID | Steps | Expected result |
 | --- | --- | --- |
-| HW-01 | Start the PC from a verified USB image. Note firmware mode and whether the default or safe graphics entry works. | The selected entry reaches the live desktop and the built-in or connected displays show a readable image. |
-| HW-02 | Try the keyboard, touchpad or mouse, Wi-Fi or Ethernet, speakers, microphone, and Bluetooth if present. | Each selected device is visible and performs a simple everyday task. List individual results. |
-| HW-03 | Save any test work, suspend a disposable or live session, and resume. Try monitor, keyboard, and network after resume. | The session resumes and the selected devices work again. Record whether a second suspend behaves differently. |
+| HW-01 | Boot a PC from the verified USB. Note the firmware mode and tested boot option. | The selected option reaches the live desktop and displays readable output. |
+| HW-02 | Try the keyboard, pointer, network, speakers, microphone, webcam, and Bluetooth where present. | Each tested device is visible and works for an everyday task. Record each device's result. |
+| HW-03 | Save test work, suspend a disposable or live session, and resume. Try the display, input, and network. | The session and devices return to a usable state. Record any difference on a second suspend. |

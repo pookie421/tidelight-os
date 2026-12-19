@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+case "$1" in
+    install|upgrade)
+        for path in /usr/lib/os-release /etc/lsb-release /etc/issue /etc/issue.net \
+            /etc/update-motd.d/10-help-text /etc/update-motd.d/50-motd-news; do
+            dpkg-divert --package tidelight-desktop --add --rename "$path"
+        done
+        ;;
+esac

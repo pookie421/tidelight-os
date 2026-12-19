@@ -1,0 +1,460 @@
+#!/usr/bin/python3
+from dataclasses import dataclass
+from pathlib import Path
+import sys
+
+import gi
+
+sys.path.insert(0, "/usr/lib/tidelight")
+from desktop_ui import DesktopApplication, action_grid, in_live_session, label, scrollable
+from gi.repository import Gio, GLib, Gtk
+
+gi.require_version("PackageKitGlib", "1.0")
+from gi.repository import PackageKitGlib as Pk
+
+
+SEARCH_LIMIT = 80
+EXAMPLES = (
+    ("VLC", "Play music and videos", "multimedia-player-symbolic", "vlc"),
+    ("GIMP", "Edit photos and images", "image-x-generic-symbolic", "gimp"),
+    ("Inkscape", "Draw vector illustrations", "applications-graphics-symbolic", "inkscape"),
+    ("Geany", "Write and edit code", "text-editor-symbolic", "geany"),
+)
+BROWSE_PROMPT = "Search by name or choose a suggested app."
+SEARCH_FILTERS = (1 << Pk.FilterEnum.ARCH) | (1 << Pk.FilterEnum.NEWEST)
+TRUSTED = 1 << Pk.TransactionFlagEnum.ONLY_TRUSTED
+SIMULATE = 1 << Pk.TransactionFlagEnum.SIMULATE
+UNSAFE_CHANGES = {Pk.InfoEnum.REMOVING, Pk.InfoEnum.DOWNGRADING, Pk.InfoEnum.OBSOLETING}
+STAGES = {
+    Pk.StatusEnum.WAITING_FOR_AUTH: "Waiting for permission…",
+    Pk.StatusEnum.WAITING_FOR_LOCK: "Waiting for another software tool…",
+    Pk.StatusEnum.DOWNLOAD: "Downloading packages…",
+    Pk.StatusEnum.INSTALL: "Installing packages…",
+    Pk.StatusEnum.UPDATE: "Applying updates…",
+}
+
+
+@dataclass(frozen=True)
+class Package:
+    id: str
+    name: str
+    version: str
+    arch: str
+    summary: str
+    info: Pk.InfoEnum
+
+    @classmethod
+    def read(cls, item):
+        return cls(
+            item.get_id(), item.get_name(), item.get_version(), item.get_arch(),
+            item.get_summary() or "", item.get_info(),
+        )
+
+    @property
+    def installed(self):
+        return self.info == Pk.InfoEnum.INSTALLED
+
+
+def clear_rows(listbox):
+    listbox.hide()
+    for row in listbox.get_children():
+        listbox.remove(row)
+
+
+def result_list():
+    listing = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START)
+    listing.get_style_context().add_class("package-table")
+    listing.set_no_show_all(True)
+    return listing
+
+
+def summarize_packages(names):
+    shown = ", ".join(names[:12])
+    if len(names) > 12:
+        return f"{shown}, and {len(names) - 12} more"
+    return shown
+
+
+class Software(DesktopApplication):
+    def __init__(self):
+        super().__init__("org.tidelight.Software")
+        self.add_switch("updates", "Open system updates")
+        self.busy = False
+        self.live = in_live_session()
+        self.updates = []
+
+    def do_startup(self):
+        super().do_startup()
+        self.packages = Pk.Client.new()
+        self.packages.set_interactive(True)
+        self.set_accels_for_action("win.search", ["<Primary>f"])
+
+    def do_command_line(self, command_line):
+        self.activate()
+        if command_line.get_options_dict().contains("updates") and not self.busy:
+            self.stack.set_visible_child_name("updates")
+        return 0
+
+    def do_activate(self):
+        window = self.get_active_window()
+        if window:
+            window.present()
+            return
+
+        window = self.create_window("Tidelight Software", "tidelight-software")
+        window.connect("delete-event", lambda *_args: self.busy)
+        content = self.create_pages(window)
+        self.stack.add_titled(self.browse_page(), "browse", "Browse")
+        self.stack.add_titled(self.updates_page(), "updates", "Updates")
+
+        self.activity = label("", "muted", wrap=True)
+        self.activity.set_no_show_all(True)
+        content.pack_start(self.activity, False, False, 0)
+        self.progress = Gtk.ProgressBar()
+        self.progress.set_no_show_all(True)
+        content.pack_start(self.progress, False, False, 0)
+
+        search = Gio.SimpleAction.new("search", None)
+        search.connect("activate", self.focus_search)
+        window.add_action(search)
+
+        window.show_all()
+        window.present()
+        self.search_entry.grab_focus()
+
+    def browse_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        searchbar = Gtk.Box(spacing=8)
+        self.search_entry = Gtk.SearchEntry(placeholder_text="Search package names")
+        self.search_entry.get_accessible().set_name("Search package names")
+        self.search_entry.connect("activate", self.search)
+        searchbar.pack_start(self.search_entry, True, True, 0)
+        search = Gtk.Button.new_with_mnemonic("_Search")
+        search.get_style_context().add_class("suggested-action")
+        search.connect("clicked", self.search)
+        searchbar.pack_start(search, False, False, 0)
+        page.pack_start(searchbar, False, False, 0)
+
+        self.browse_status = label(BROWSE_PROMPT, "muted", wrap=True)
+        page.pack_start(self.browse_status, False, False, 0)
+        self.browse_list = result_list()
+        self.browse_content = Gtk.Stack(homogeneous=False)
+        self.browse_content.add_named(scrollable(action_grid(EXAMPLES, self.search_example)), "examples")
+        self.browse_content.add_named(scrollable(self.browse_list), "results")
+        page.pack_start(self.browse_content, True, True, 0)
+        self.search_entry.connect("changed", self.reset_search)
+
+        if self.live:
+            page.pack_start(
+                label("Apps installed in this live session are temporary.", "muted", wrap=True),
+                False, False, 0,
+            )
+
+        refresh = Gtk.Button.new_with_mnemonic("_Refresh Catalog")
+        refresh.set_halign(Gtk.Align.START)
+        refresh.connect("clicked", self.refresh_catalog)
+        page.pack_start(refresh, False, False, 0)
+        return page
+
+    def updates_page(self):
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        description = (
+            "Check which updates are available. Install Tidelight OS to apply system updates."
+            if self.live else "Check for updates to your system and installed apps."
+        )
+        self.update_status = label(description, "muted", wrap=True)
+        page.pack_start(self.update_status, False, False, 0)
+        self.update_list = result_list()
+        page.pack_start(scrollable(self.update_list), True, True, 0)
+
+        controls = Gtk.Box(spacing=8)
+        check = Gtk.Button.new_with_mnemonic("_Check for Updates")
+        check.connect("clicked", self.check_updates)
+        controls.pack_start(check, False, False, 0)
+        self.apply = Gtk.Button.new_with_mnemonic("_Review Updates")
+        self.apply.get_style_context().add_class("suggested-action")
+        self.apply.set_sensitive(False)
+        self.apply.connect("clicked", self.review_updates)
+        controls.pack_end(self.apply, False, False, 0)
+        page.pack_start(controls, False, False, 0)
+        return page
+
+    def focus_search(self, *_args):
+        if not self.busy:
+            self.stack.set_visible_child_name("browse")
+            self.search_entry.grab_focus()
+
+    def reset_search(self, _entry):
+        if self.busy:
+            return
+        clear_rows(self.browse_list)
+        self.browse_status.set_text(BROWSE_PROMPT)
+        self.browse_content.set_visible_child_name("examples")
+
+    def search_example(self, _button, _title, query):
+        self.search_entry.set_text(query)
+        self.search()
+
+    def search(self, _widget=None):
+        query = self.search_entry.get_text().strip()
+        if self.busy:
+            return
+        clear_rows(self.browse_list)
+        if not query:
+            self.browse_content.set_visible_child_name("examples")
+            self.browse_status.set_text("Enter part of a package name to search.")
+            self.search_entry.grab_focus()
+            return
+
+        self.browse_content.set_visible_child_name("results")
+        self.browse_status.set_text("Searching the local catalog…")
+        self.run_transaction(
+            self.packages.search_names_async, (SEARCH_FILTERS, [query]), "Searching…",
+            "Could not search the catalog",
+            lambda results: self.show_search_results(results, query),
+            on_error=lambda: self.browse_status.set_text("Check the catalog and try searching again."),
+        )
+
+    def show_search_results(self, results, query):
+        matches = {}
+        for item in results.get_package_array():
+            pkg = Package.read(item)
+            key = pkg.name, pkg.arch
+            if key not in matches or pkg.installed:
+                matches[key] = pkg
+
+        query = query.casefold()
+        packages = sorted(matches.values(), key=lambda pkg: (
+            pkg.name.casefold() != query, not pkg.name.casefold().startswith(query), pkg.name, pkg.arch,
+        ))
+        count = len(packages)
+        for pkg in packages[:SEARCH_LIMIT]:
+            status = "Installed" if pkg.installed else None
+            self.add_package_row(self.browse_list, pkg, status, can_install=not pkg.installed)
+
+        if not count:
+            self.browse_status.set_text("No packages found. Try another name or refresh the catalog.")
+        elif count > SEARCH_LIMIT:
+            self.browse_status.set_text(f"Showing {SEARCH_LIMIT} of {count} packages. Refine your search for more.")
+        else:
+            self.browse_status.set_text(f"{count} package{'s' if count != 1 else ''} found.")
+
+    def add_package_row(self, target, pkg, badge=None, can_install=False):
+        row = Gtk.ListBoxRow(activatable=False, selectable=False, can_focus=False)
+        box = Gtk.Box(spacing=10, margin=10)
+        text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        name = label(pkg.name, "section-title", wrap=True)
+        text.pack_start(name, False, False, 0)
+        detail = " · ".join((pkg.version, pkg.arch, pkg.summary)) if pkg.summary else f"{pkg.version} · {pkg.arch}"
+        text.pack_start(label(detail, "muted", wrap=True), False, False, 0)
+        box.pack_start(text, True, True, 0)
+        if badge:
+            box.pack_end(label(badge, "shortcut-key"), False, False, 0)
+        if can_install:
+            install = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
+            install.get_accessible().set_name(f"Install {pkg.name}")
+            install.connect("clicked", self.install_package, pkg)
+            box.pack_end(install, False, False, 0)
+        row.add(box)
+        target.add(row)
+        target.show()
+        row.show_all()
+
+    def refresh_catalog(self, _button):
+        self.run_transaction(
+            self.packages.refresh_cache_async, (True,), "Refreshing catalog…", "Could not refresh the catalog",
+            self.catalog_refreshed,
+        )
+
+    def catalog_refreshed(self, _results):
+        if self.update_list.get_children():
+            self.clear_updates("The catalog changed. Check for updates again.")
+        if self.search_entry.get_text().strip():
+            self.search()
+        else:
+            self.browse_status.set_text("Catalog refreshed. Choose an app or search by name.")
+
+    def check_updates(self, _button):
+        self.clear_updates("Refreshing the catalog…")
+        self.run_transaction(
+            self.packages.refresh_cache_async, (True,), "Refreshing catalog…", "Could not refresh the catalog",
+            lambda _results: self.get_updates(),
+            on_error=lambda: self.update_status.set_text("The update check did not finish. Try again."),
+        )
+
+    def clear_updates(self, status):
+        self.updates = []
+        self.apply.set_sensitive(False)
+        clear_rows(self.update_list)
+        self.update_status.set_text(status)
+
+    def get_updates(self):
+        self.update_status.set_text("Checking for available updates…")
+        self.run_transaction(
+            self.packages.get_updates_async, (1 << Pk.FilterEnum.NONE,), "Checking for updates…",
+            "Could not check for updates", self.show_updates,
+            on_error=lambda: self.update_status.set_text("The update check did not finish. Try again."),
+        )
+
+    def show_updates(self, results):
+        packages = {item.get_id(): Package.read(item) for item in results.get_package_array()}
+        for pkg in sorted(packages.values(), key=lambda pkg: (pkg.info != Pk.InfoEnum.SECURITY, pkg.name, pkg.arch)):
+            badge = None
+            if pkg.info == Pk.InfoEnum.SECURITY:
+                badge = "Security"
+            if pkg.info == Pk.InfoEnum.BLOCKED:
+                badge = "Held back"
+            else:
+                self.updates.append(pkg.id)
+            self.add_package_row(self.update_list, pkg, badge)
+
+        count = len(self.updates)
+        if count == 0 and packages:
+            status = "The listed updates are held back by the package manager."
+        elif count == 0:
+            status = "No package updates are available."
+        else:
+            status = f"{count} update{'s' if count != 1 else ''} available."
+            if self.live:
+                status += " Install Tidelight OS to apply them."
+        self.update_status.set_text(status)
+        self.apply.set_sensitive(bool(count) and not self.live)
+
+    def install_package(self, _button, pkg):
+        self.review_transaction([pkg.id], package=pkg)
+
+    def review_updates(self, _button):
+        if self.live or not self.updates:
+            return
+        self.review_transaction(list(self.updates))
+
+    def review_transaction(self, ids, package=None):
+        if package is None:
+            operation = self.packages.update_packages_async
+            title = "Apply the listed updates?"
+            detail = "Save your work before installing system updates."
+            confirm = "Apply Updates"
+            message = "Applying updates…"
+            error_title = "Could not apply the updates"
+            on_success = self.updated
+            on_failure = lambda: self.clear_updates("Check for updates again before retrying.")
+        else:
+            operation = self.packages.install_packages_async
+            title = f"Install {package.name}?"
+            detail = f"{package.name} {package.version}\n{package.summary}".strip()
+            confirm = "Install"
+            message = "Installing packages…"
+            error_title = "Could not install the package"
+            on_success = self.installed
+            on_failure = self.search
+
+        def run():
+            self.run_transaction(operation, (TRUSTED, ids), message, error_title, on_success, on_error=on_failure)
+
+        def checked(results):
+            changes = [Package.read(item) for item in results.get_package_array()]
+            removals = sorted({item.name for item in changes if item.info in UNSAFE_CHANGES})
+            if removals:
+                self.show_message("Package changes need attention",
+                                  "This operation would remove or downgrade existing packages.\n\n"
+                                  + summarize_packages(removals))
+                return
+            requested = set(ids)
+            needed = sorted({item.name for item in changes if item.id not in requested
+                             and item.info in {Pk.InfoEnum.INSTALLING, Pk.InfoEnum.UPDATING}})
+            description = detail
+            if needed:
+                description += "\n\nAdditional dependencies\n" + summarize_packages(needed)
+            self.confirm_action(title, description, confirm, run)
+
+        self.run_transaction(operation, (TRUSTED | SIMULATE, ids), "Reviewing package changes…",
+                             "Could not review package changes", checked)
+
+    def confirm_action(self, title, detail, confirm, run):
+        dialog = Gtk.MessageDialog(
+            transient_for=self.get_active_window(), modal=True, destroy_with_parent=True,
+            message_type=Gtk.MessageType.QUESTION, buttons=Gtk.ButtonsType.CANCEL, text=title,
+        )
+        dialog.format_secondary_text(detail)
+        dialog.add_button(confirm, Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+
+        def respond(box, response):
+            box.destroy()
+            if response == Gtk.ResponseType.ACCEPT:
+                run()
+
+        dialog.connect("response", respond)
+        dialog.present()
+
+    def installed(self, results):
+        if self.update_list.get_children():
+            self.clear_updates("Package changes were applied. Check for updates again.")
+        self.search()
+        self.show_completion("Package installed", results)
+
+    def updated(self, results):
+        self.clear_updates("Updates applied. Check again for any remaining updates.")
+        self.show_completion("Updates applied", results)
+
+    def show_completion(self, title, results):
+        restart = results.get_require_restart_worst()
+        if restart in {Pk.RestartEnum.SYSTEM, Pk.RestartEnum.SECURITY_SYSTEM} or Path("/run/reboot-required").exists():
+            self.show_message(title, "Restart the computer when convenient to finish applying changes.",
+                              kind=Gtk.MessageType.INFO)
+        elif restart in {Pk.RestartEnum.SESSION, Pk.RestartEnum.SECURITY_SESSION}:
+            self.show_message(title, "Sign out and back in to finish applying changes.", kind=Gtk.MessageType.INFO)
+        else:
+            self.show_message(title, "Package changes are complete.", kind=Gtk.MessageType.INFO)
+
+    def run_transaction(self, operation, args, message, error_title, on_success, on_error=None):
+        if self.busy:
+            return
+        self.set_busy(True, message)
+
+        def progress(update, *_args):
+            stage = STAGES.get(update.get_status(), message)
+            self.activity.set_text(stage)
+            percent = update.get_percentage()
+            if 0 <= percent <= 100:
+                self.progress.set_fraction(percent / 100)
+
+        def fail(detail):
+            self.set_busy(False)
+            if on_error:
+                on_error()
+            self.show_message(error_title, detail)
+
+        def done(client, result, *_args):
+            try:
+                results = client.generic_finish(result)
+            except GLib.Error as error:
+                fail(error.message)
+                return
+            error = results.get_error_code() if results else None
+            if error or results is None or results.get_exit_code() != Pk.ExitEnum.SUCCESS:
+                detail = error.get_details() if error else None
+                fail(detail or "The package service did not complete the request.")
+                return
+            self.set_busy(False)
+            on_success(results)
+
+        try:
+            # The progress callback takes a tuple of Python arguments, even
+            # when empty. Passing None raises inside the GI callback.
+            operation(*args, None, progress, (), done)
+        except GLib.Error as error:
+            fail(error.message)
+
+    def set_busy(self, busy, message=""):
+        self.busy = busy
+        self.stack.set_sensitive(not busy)
+        self.switcher.set_sensitive(not busy)
+        self.activity.set_text(message)
+        self.activity.set_visible(busy)
+        self.progress.set_fraction(0)
+        self.progress.set_visible(busy)
+
+
+if __name__ == "__main__":
+    sys.exit(Software().run(sys.argv))

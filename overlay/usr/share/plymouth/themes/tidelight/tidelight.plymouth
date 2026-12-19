@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Tidelight
+Description=Tidelight OS startup
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/tidelight
+ScriptFile=/usr/share/plymouth/themes/tidelight/tidelight.script

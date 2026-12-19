@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+
+case " $(cat /proc/cmdline) " in
+    *" boot=casper "*) ;;
+    *) printf '%s\n' 'Start the installer from Tidelight live media.' >&2; exit 1 ;;
+esac
+if [ ! -r /cdrom/casper/filesystem.squashfs ]; then
+    exec zenity --error --title='Install Tidelight OS' --text='The installation media is unavailable.'
+fi
+
+export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+# Calamares runs in a separate Qt session. X11 does not communicate
+# GTK's logical scale to it. Forward only the supported numeric setting.
+preserve=DISPLAY,XAUTHORITY
+if [ "$(xfconf-query -c xsettings -p /Gdk/WindowScalingFactor 2>/dev/null || :)" = 2 ]; then
+    export QT_ENABLE_HIGHDPI_SCALING=0 QT_SCALE_FACTOR=2
+    preserve=$preserve,QT_ENABLE_HIGHDPI_SCALING,QT_SCALE_FACTOR
+fi
+if ! sudo -n -H --preserve-env="$preserve" /usr/bin/calamares; then
+    exec zenity --error --title='Install Tidelight OS' \
+        --text='The installer could not open. Check the live session and try again.'
+fi

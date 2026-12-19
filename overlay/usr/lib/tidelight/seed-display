@@ -1,0 +1,16 @@
+#!/bin/sh
+# Use one consistent scale on X11. Only opt into double scaling when every
+# active output has room for a full desktop at 2x and the profile is new.
+[ -n "${DISPLAY:-}" ] && [ "${XDG_SESSION_TYPE:-x11}" = x11 ] || exit 0
+config=${XDG_CONFIG_HOME:-"$HOME/.config"}
+[ ! -e "$config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml" ] || exit 0
+if "${0%/*}/use-hidpi"
+then
+    xfconf-query -c xsettings -p /Gdk/WindowScalingFactor -n -t int -s 2
+    xfconf-query -c xsettings -p /Gtk/CursorThemeSize -n -t int -s 48
+    # Xfwm reads fixed-pixel decorations even when client widgets scale.
+    if [ ! -e "$config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml" ]; then
+        xfconf-query -c xfwm4 -p /general/theme -n -t string -s Tidelight-HiDPI
+        xfconf-query -c xfwm4 -p /general/margin_top -n -t int -s 116
+    fi
+fi

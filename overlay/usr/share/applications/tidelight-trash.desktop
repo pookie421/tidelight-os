@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Trash
+Comment=View or restore deleted files
+Exec=thunar trash:///
+TryExec=thunar
+Icon=tidelight-trash
+Terminal=false
+NoDisplay=true
+Categories=System;FileTools;

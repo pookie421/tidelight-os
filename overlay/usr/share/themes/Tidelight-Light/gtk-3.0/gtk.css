@@ -1,0 +1,32 @@
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk.css");
+
+@define-color tide_ink #142032;
+@define-color tide_muted #47586d;
+@define-color tide_paper #eff4fa;
+@define-color tide_sidebar #e5ecf5;
+@define-color tide_surface #ffffff;
+@define-color tide_border #b9ccdf;
+@define-color tide_accent #165eb7;
+@define-color tide_deep #124987;
+@define-color tide_hover #d6e5f7;
+@define-color tide_glow #0d559b;
+@define-color tide_header_start #ffffff;
+@define-color tide_header_end #e6eef8;
+@define-color tide_shine #ffffff;
+@define-color tide_inactive_top #edf1f6;
+@define-color tide_inactive_end #e2e9f0;
+@define-color tide_button #ffffff;
+@define-color tide_button_hover #e2edf9;
+@define-color tide_field #ffffff;
+@define-color tide_tray #eaf2fb;
+@define-color tide_tray_border #b8c8dc;
+@define-color tide_tray_hover #cfdeee;
+@define-color tide_tray_checked #b4ccec;
+
+@import url("../../Tidelight/gtk-3.0/common.css");
+.titlebar button.titlebutton.close { background-image: url("close.svg"); }
+.titlebar button.titlebutton.minimize { background-image: url("minimize.svg"); }
+.titlebar button.titlebutton.maximize { background-image: url("maximize.svg"); }
+.titlebar button.titlebutton:not(:disabled):hover,
+.titlebar button.titlebutton:not(:disabled):focus { background-color: #ccdef3; }
+.titlebar button.titlebutton.close:not(:disabled):hover { background-color: #ffd5de; }

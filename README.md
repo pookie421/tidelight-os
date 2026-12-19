@@ -1,42 +1,57 @@
-# Tidelight OS
+# Tidelight OS 2.6 Beta 2 · Prism
 
-Tidelight is an Aqua-inspired Linux desktop project for everyday use. Version 1.1 is a source preview based on Xubuntu 26.04.1 LTS, Xfce 4.20, and Linux `7.0.0-30-generic` for x86-64. It includes a launcher dock, an original theme and wallpaper, and a Welcome app with offline help.
+Tidelight is an x86-64 Linux desktop with an Xfce session, its own GTK
+shell and a Calamares installer. Prism adds a live glass menu bar, a
+window switcher and a Dock. The wave opens system commands. Select the
+sliders on the right to change light mode or transparency.
 
-![Tidelight OS 1.1 running after first sign-in](docs/media/tidelight-desktop-1.1.png)
+![Tidelight Hub, top bar and Dock](docs/media/prism/hub.png)
 
-## Try it
+Press **Super+Space** to search, **Super+H** to open Hub, or **Super+I**
+to adjust the glass tint, contrast, motion and highlights. **Software**
+handles package searches, installation and updates.
 
-### Build from source
+[Desktop guide](docs/user/desktop-guide.md) · [Screenshots](docs/media/README.md#prism) · [ISO and QEMU results](docs/testing/prism.md)
 
-Build an ISO from the official Xubuntu base on a Linux or macOS host. Install Bash, Python 3.9+, xorriso, and SquashFS tools first. Add curl for automatic downloads and allow about 12 GB for the base and output together.
+The desktop uses Xfce and X11 with a Calamares installer.
+[Architecture](docs/development/architecture.md) · [Performance settings](docs/development/decisions.md#005-prioritize-interactive-work) · [Upstream notices](THIRD_PARTY.md)
+
+## Build from source
+
+Use the x86-64 Linux environment listed in the build guide. The builder downloads packages and
+creates a bootable ISO and a SHA-256 sidecar. Install the build dependencies
+before running these commands. [Build instructions](docs/development/build.md)
 
 ```sh
-git clone https://github.com/pookie421/tidelight-os.git
+git clone --branch codex/2.6-beta-2 https://github.com/pookie421/tidelight-os.git
 cd tidelight-os
-./scripts/build-iso.sh
-(cd dist && shasum -a 256 -c tidelight-os-amd64.iso.sha256)
+sudo ./scripts/build-iso.sh
+(cd dist && sha256sum -c tidelight-os-2.6-beta2-amd64.iso.sha256)
 ```
 
-Boot the ISO in an x86-64 VM and choose **Try or Install Tidelight OS**. Apple Silicon uses x86-64 emulation. The user guide covers prerequisites, live boot, installation, and common problems. [User guide](docs/user/README.md)
+Try the live image in an x86-64 VM. 2.6 Beta 2 uses a fresh installation path.
+[Boot and installation guide](docs/user/try-and-install.md) · [Desktop guide](docs/user/desktop-guide.md)
+
+## Release status
+
+Use a VM or a spare machine. The [daily use plan](docs/roadmap/daily-use.md)
+lists the hardware, recovery and update tests still needed.
+
+The 2.6 Beta 2 notes describe the changes and verification status. Use the
+test matrix to report additional results against a specific ISO digest.
+[2.6 Beta 2 notes](docs/releases/2.6-beta2.md) · [Testing guide](docs/testing/README.md)
 
 ## Contribute
 
-Documentation, design, accessibility feedback, translations, and hardware tests are welcome alongside code. Start with a small task or share a reproducible report. [Contribution guide](CONTRIBUTING.md) · [First tasks](docs/contributing/first-tasks.md) · [Good first issues](https://github.com/pookie421/tidelight-os/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
-
-Run the repository checks from the root directory. They run offline with Bash and Python.
+Run the offline repository checks after editing the source.
 
 ```sh
 ./scripts/check.sh
 ```
 
-## Project status
-
-The 1.1 image reached BIOS and UEFI boot menus in QEMU and completed a UEFI offline Minimal installation. Physical hardware and a full Desktop-profile installation still need coverage. [1.1 release notes](docs/releases/1.1.md) · [Testing guide](docs/testing/README.md)
-
-The next milestones are Tidelight's own session and Control Center, followed by installer identity and signed package updates. [Roadmap](docs/roadmap/README.md) · [Architecture](docs/development/architecture.md)
+Contributions include code, documentation, design, accessibility feedback,
+translations, and hardware tests. [Contribution guide](CONTRIBUTING.md) · [First tasks](docs/contributing/first-tasks.md) · [Roadmap](docs/roadmap/README.md)
 
 ## More information
 
-[Documentation index](docs/README.md) · [Discussions](https://github.com/pookie421/tidelight-os/discussions) · [Support](SUPPORT.md) · [Security reporting](SECURITY.md)
-
-Original Tidelight files use the MIT license. Upstream components in locally built images carry their own terms. [License](LICENSE) · [Upstream notices](THIRD_PARTY.md)
+[Documentation](docs/README.md) · [Discussions](https://github.com/pookie421/tidelight-os/discussions) · [Support](SUPPORT.md) · [Security reporting](SECURITY.md) · [License](LICENSE)

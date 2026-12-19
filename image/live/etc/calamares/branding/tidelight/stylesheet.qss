@@ -1,0 +1,67 @@
+/* Calamares embeds scroll areas, viewports and read-only rich text. Set
+   Window and Base together so the disk plan never inherits white on white. */
+QWidget {
+    background-color: #171b24;
+    color: #f4f7fc;
+    selection-background-color: #145ab5;
+    selection-color: white;
+}
+QLabel, QRadioButton, QCheckBox, QAbstractButton, QGroupBox, QStackedWidget {
+    background-color: transparent;
+}
+QScrollArea, QScrollArea > QWidget, QScrollArea > QWidget > QWidget, QTextBrowser {
+    background-color: #171b24;
+    border: none;
+}
+QToolTip, QMenu, QAbstractItemView, QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit {
+    background-color: #242b38;
+    color: #f4f7fc;
+    border: 1px solid #536174;
+    border-radius: 7px;
+    padding: 4px;
+}
+QPushButton, QToolButton {
+    color: #f4f7fc;
+    border: 1px solid #505a69;
+    background-color: #313b4b;
+    border-radius: 10px;
+    padding: 6px 13px;
+}
+QPushButton:hover, QToolButton:hover { background-color: #43526a; }
+QPushButton:default, QPushButton:checked { background-color: #1260be; border-color: #5797e6; }
+QWidget:disabled { color: #a6afbf; }
+QPushButton:disabled { background-color: #222936; border-color: #323c4c; }
+QLineEdit:focus, QComboBox:focus, QPushButton:focus, QToolButton:focus { border-color: #98d7ff; }
+QHeaderView::section, QTabBar::tab, QStatusBar { background-color: #272f3d; }
+QProgressBar { background-color: #0d1118; color: white; border-radius: 6px; text-align: center; }
+QProgressBar::chunk { background-color: #155fb8; border-radius: 6px; }
+/* The partition module draws its own black legend text with QPainter.
+   Give only that canvas a light background and keep the disk bar dark. */
+PartitionLabelsView, QAbstractItemView#partitionLabelsView {
+    background-color: #e1e9f5;
+    color: #101824;
+    border: none;
+    border-radius: 6px;
+    padding: 0;
+}
+PartitionBarsView { padding: 2px; }
+QRadioButton::indicator, QCheckBox::indicator {
+    width: 14px;
+    height: 14px;
+    border: 1px solid #a5b5cc;
+    background-color: #232b38;
+}
+QRadioButton::indicator { border-radius: 8px; }
+QCheckBox::indicator { border-radius: 4px; }
+QRadioButton::indicator:checked {
+    background-color: #92dbff;
+    border: 3px solid #386db1;
+    width: 10px;
+    height: 10px;
+}
+QCheckBox::indicator:checked {
+    background-color: #155fb8;
+    image: url(/etc/calamares/branding/tidelight/check.svg);
+}
+QRadioButton::indicator:hover, QCheckBox::indicator:hover { border-color: #97daff; }
+QComboBox QAbstractItemView { padding: 0; }

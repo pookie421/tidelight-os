@@ -1,0 +1,29 @@
+---
+componentName: tidelight
+windowSize: 920px,600px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+welcomeStyleCalamares: false
+welcomeExpandingLogo: false
+strings:
+  productName: Tidelight OS
+  shortProductName: Tidelight
+  version: "2.6 Beta 2"
+  shortVersion: "2.6"
+  versionedName: Tidelight OS 2.6 Beta 2
+  shortVersionedName: Tidelight 2.6 Beta 2
+  bootloaderEntryName: Tidelight OS
+images:
+  productIcon: tidelight-os.svg
+  productLogo: tidelight-os.svg
+  productWelcome: install-welcome.svg
+style:
+  SidebarBackground: "#212735"
+  SidebarText: "#f5f7fb"
+  SidebarBackgroundCurrent: "#39475e"
+  SidebarTextCurrent: "#ffffff"
+slideshow: installing.qml
+slideshowAPI: 2
+uploadServer:
+  type: none

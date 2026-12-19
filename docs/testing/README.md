@@ -11,7 +11,7 @@ or contribute an accessibility, localization, or hardware result.
 | A few minutes and a terminal | [Verify the image checksum](../user/try-and-install.md#check-the-image) and report a mismatch if you find one. |
 | Around 15 minutes and a VM | [Boot the live desktop and try the everyday smoke checks](test-matrix.md#live-desktop-and-everyday-controls). Boot may take longer under emulation. |
 | A keyboard or an assistive technology setup | [Check keyboard navigation, text, and focus](test-matrix.md#accessibility-and-display). Include the steps that caused any obstacle. |
-| A disposable VM disk | [Install a profile and check first sign-in](test-matrix.md#install-and-first-sign-in). A Desktop install is an open test item. |
+| A disposable VM disk | [Install to the virtual disk and check first sign-in](test-matrix.md#install-and-first-sign-in). |
 | An Intel or AMD PC and spare USB drive | [Try the live USB and check specific devices](test-matrix.md#physical-hardware). |
 | A change to the builder or overlay | [Check the build and boot paths](test-matrix.md#image-and-boot). |
 
@@ -27,3 +27,21 @@ could reproduce. One report per distinct problem lets reviewers reproduce and
 track each fix. Use the test ID in a report if you followed the matrix.
 
 [User guides](../user/README.md) · [Project README](../../README.md)
+
+## Desktop regression checks
+
+From a graphical Tidelight session with the updated packages installed,
+run `python3 scripts/check-desktop.py -v` from the source checkout.
+The checks use the installed apps and GTK themes. Run them on a fresh
+profile with the default icon theme. Also inspect the
+[kernel and memory settings](../development/decisions.md#005-prioritize-interactive-work)
+on both the live and installed systems.
+
+Run `python3 scripts/check-glass.py -v` in the same session to exercise
+the OpenGL shader and the navigation spring. The test uses Python Cairo
+to draw a 12 pt text sample. It checks label contrast across the tint
+range for white and black text. It also tests switching thresholds, edge
+brightness and optical displacement. For a live check, run
+`python3 scripts/test-panel-window.py`. Press **Space** to repaint the
+window, **L** for the pale background, **M** to move it and **Esc** to exit.
+The [Prism report](prism.md) records the image checks and their limits.

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tidelight Hub
+Exec=/usr/bin/tidelight-welcome --first-run
+TryExec=/usr/bin/tidelight-welcome
+OnlyShowIn=XFCE;
+Terminal=false

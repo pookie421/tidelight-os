@@ -1,0 +1,7 @@
+[org.gnome.desktop.interface]
+color-scheme='prefer-dark'
+gtk-theme='Tidelight'
+icon-theme='Tidelight'
+
+[org.gnome.desktop.wm.preferences]
+button-layout='close,minimize,maximize:'

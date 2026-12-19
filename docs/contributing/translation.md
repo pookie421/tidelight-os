@@ -1,9 +1,8 @@
 # Translation
 
 You can help by reviewing text, reporting a language issue, or preparing
-Tidelight’s own interface to be translated. The 1.1 Welcome app embeds
-English strings in Python. Upstream Ubuntu and Xfce packages supply their own
-translations.
+Tidelight’s own interface to be translated. Tidelight apps include English
+strings in their source. Upstream packages supply their own translations.
 
 ## Report language feedback
 
@@ -19,9 +18,9 @@ later changes can be tracked.
 
 ## Prepare the interface for translation
 
-- Inventory visible text in [Welcome](../../overlay/usr/local/bin/tidelight-welcome),
+- Inventory visible text in [Tidelight apps](../../overlay/usr/bin/),
   [application entries](../../overlay/usr/share/applications), and the
-  [desktop launchers](../../overlay/etc/skel/.config/xfce4/panel).
+  [session defaults](../../overlay/etc/xdg/xdg-tidelight/).
 - Identify text that needs context or has placeholders or plurals. Keep each
   complete message available to the translator and document what variables
   represent.

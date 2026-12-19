@@ -1,0 +1,42 @@
+"""Compare shipped desktop and installer files with their source overlays."""
+
+from argparse import ArgumentParser
+from pathlib import Path
+from subprocess import check_output, run
+from tempfile import TemporaryDirectory
+
+
+def verify_payload(squashfs):
+    project = Path(__file__).resolve().parents[1]
+    listing = check_output(["unsquashfs", "-ls", squashfs, "usr/share/backgrounds"], text=True)
+    gallery = {name for name in listing.splitlines() if name.lower().endswith(
+        (".jpg", ".jpeg", ".png", ".svg", ".webp", ".avif"))}
+    expected = {"squashfs-root/usr/share/backgrounds/tidelight/" + name
+                for name in ("prism.jpg", "prism-light.jpg")}
+    if gallery != expected:
+        raise SystemExit(f"Unexpected wallpaper inventory: {gallery ^ expected}")
+    files = {}
+    for directory in (project / "overlay", project / "image/live"):
+        for path in directory.rglob("*"):
+            if path.is_symlink() or not path.is_file():
+                continue
+            if "__pycache__" in path.parts or path.name == ".DS_Store" or path.suffix in {".pyc", ".pyo"}:
+                continue
+            files[path.relative_to(directory)] = path
+
+    with TemporaryDirectory() as tmp:
+        dest = Path(tmp) / "root"
+        run(["unsquashfs", "-no-progress", "-d", dest, squashfs, *files], check=True)
+        for name, source in files.items():
+            target = dest / name
+            if target.is_symlink() or not target.is_file() or target.read_bytes() != source.read_bytes():
+                raise SystemExit(f"Different or missing file in the live filesystem: {name}")
+            if (source.stat().st_mode ^ target.stat().st_mode) & 0o111:
+                raise SystemExit(f"Executable permissions changed in the live filesystem: {name}")
+    print(f"Verified {len(files)} installed desktop and installer files.")
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("squashfs", type=Path)
+    verify_payload(parser.parse_args().squashfs)

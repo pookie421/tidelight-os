@@ -7,11 +7,16 @@ from gi.repository import Gio, GLib
 
 
 SOFTWARE = "/usr/lib/tidelight/open-software"
-XFCE_BROWSER = "xfce4-web-browser.desktop"
+BROWSER_WRAPPERS = {"xfce4-web-browser.desktop", "tidelight-web.desktop"}
+XFCE_FALLBACK = "TIDELIGHT_TRIED_XFCE_BROWSER"
 
 
 def launch(app, uris):
-    return app.launch_uris(uris, None) if uris else app.launch([], None)
+    try:
+        return app.launch_uris(uris, None) if uris else app.launch([], None)
+    except GLib.Error as error:
+        print(f"Web Browser: {error}", file=sys.stderr)
+        return False
 
 
 def offer_software(title, detail):
@@ -46,27 +51,43 @@ def offer_software(title, detail):
 
 def main(uris):
     preferred = Gio.AppInfo.get_default_for_uri_scheme("https")
-    try:
-        if preferred and preferred.get_id() != XFCE_BROWSER:
-            if launch(preferred, uris):
-                return 0
+    skipped_ids = set(BROWSER_WRAPPERS)
+    failed_to_open = False
+    if preferred and preferred.get_id() not in skipped_ids:
+        if launch(preferred, uris):
+            return 0
+        skipped_ids.add(preferred.get_id())
+        failed_to_open = True
 
-        # Xfce can also have a custom browser command with no MIME registration.
-        query = subprocess.run(
-            ["xfce4-mime-helper", "--query", "WebBrowser"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
-        if query.returncode == 0:
-            os.execvp("exo-open", ["exo-open", "--launch", "WebBrowser", *uris])
-
-        for app in Gio.AppInfo.get_recommended_for_type("x-scheme-handler/https"):
-            if app.get_id() != XFCE_BROWSER and app.should_show():
-                if launch(app, uris):
+    # Xfce also supports custom browser commands without MIME registration.
+    # A custom command can point back here, so try this route once.
+    if XFCE_FALLBACK not in os.environ:
+        try:
+            query = subprocess.run(
+                ["xfce4-mime-helper", "--query", "WebBrowser"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            if query.returncode == 0:
+                failed_to_open = True
+                result = subprocess.run(
+                    ["exo-open", "--launch", "WebBrowser", *uris],
+                    env={**os.environ, XFCE_FALLBACK: "1"},
+                    check=False,
+                )
+                if result.returncode == 0:
                     return 0
-    except (OSError, GLib.Error) as error:
-        print(f"Web Browser: {error}", file=sys.stderr)
+        except OSError as error:
+            print(f"Web Browser: {error}", file=sys.stderr)
+
+    for app in Gio.AppInfo.get_recommended_for_type("x-scheme-handler/https"):
+        if app.get_id() not in skipped_ids and app.should_show():
+            if launch(app, uris):
+                return 0
+            failed_to_open = True
+
+    if failed_to_open:
         return offer_software(
             "The browser could not open",
             "Check your default browser in Settings, or open Software to install one.",

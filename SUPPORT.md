@@ -30,9 +30,8 @@ booted, and the screen or step where it happened. You can share a short
 message or screenshot when it helps. Remove usernames, serial numbers,
 network names, tokens, and personal files before posting.
 
-For a problem you can also reproduce on stock Xubuntu, an upstream report
-may get the fix into both desktops. Include what you observed in both
-environments when you know. [Xubuntu’s bug reporting guide](https://xubuntu.org/help/)
+If you reproduce the same problem in an upstream package, include the
+package name, package version, and what you observed in each environment.
 
 For suspected security vulnerabilities, use the
 [Security Policy](SECURITY.md).

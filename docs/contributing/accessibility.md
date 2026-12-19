@@ -1,21 +1,20 @@
 # Accessibility
 
 Everyone can contribute an accessibility result. One blocked step with clear
-instructions is enough to start. Report a barrier you encounter in Welcome,
+instructions is enough to start. Report a barrier you encounter in Hub,
 the launcher, a setting, the installer, or the documentation.
 [Accessibility report](https://github.com/pookie421/tidelight-os/issues/new?template=03-accessibility.yml)
 
 ## Try a short keyboard test
 
-1. Open Welcome from the app menu using **Super**, type **Welcome**, and use
-   the keyboard to open it. **Ctrl+Esc** also opens the app menu.
+1. Press **Super+Space** to open **Applications**, type **Tidelight Hub**,
+   and open it with the keyboard. **Ctrl+Esc** also opens Applications.
 2. Move forward with **Tab** and back with **Shift+Tab**. Check that you can
    see focus and that the order follows the layout.
 3. Use **Enter** or **Space** to activate the focused control. Try opening a
-   settings shortcut and returning to Welcome. Check which control has focus
+   settings shortcut and returning to Hub. Check which control has focus
    when you return.
-4. Use **Escape** to close Welcome. Try the same steps at a smaller window
-   size or with larger fonts.
+4. Try the same steps at a smaller window size or with larger fonts.
 
 ## Check the relevant interaction
 

@@ -1,10 +1,9 @@
 # Security Policy
 
-Tidelight 1.1 is an early release. The installed Ubuntu packages and kernel
-receive updates through Ubuntu repositories. Check
-[Ubuntu security notices](https://ubuntu.com/security/notices) for those
-components. Tidelight-specific reports cover its image builder, desktop
-overlay, launcher helpers, and Welcome app.
+In 2.6 Beta 2, the Linux kernel and other Ubuntu packages receive updates
+through the configured Ubuntu repositories. Tidelight-specific reports cover
+the image builder, installer configuration, desktop session, Hub, and
+Software app. [Ubuntu security notices](https://ubuntu.com/security/notices)
 
 ## Report a suspected Tidelight vulnerability
 
