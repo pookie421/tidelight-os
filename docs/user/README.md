@@ -1,7 +1,8 @@
 # Using Tidelight
 
-2.6 Beta 2 is an x86-64 desktop image. It uses Xfce in an X11 session, with Tidelight Hub for preferences
-and help and Tidelight Software for apps and updates.
+2.6 Beta 2 is an x86-64 desktop image. It uses Xfce in an X11 session, with
+[Tidelight Settings](desktop-guide.md#tidelight-settings) for system preferences,
+Tidelight Hub for help and Tidelight Software for apps and updates.
 
 | I want to… | Start here |
 | --- | --- |

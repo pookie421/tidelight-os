@@ -1,0 +1,139 @@
+#!/usr/bin/python3
+"""Tidelight's UTF-8 text editor."""
+from pathlib import Path
+import sys
+import gi
+
+sys.path.insert(0, "/usr/lib/tidelight")
+from workspace import Workspace, canvas, run
+
+gi.require_version("GtkSource", "4")
+from gi.repository import Gio, GLib, Gtk, GtkSource
+
+
+class Editor(Workspace):
+    def __init__(self, app):
+        super().__init__(app, "Text Editor", "notes")
+        self.file = self.etag = None
+        self.buffer = GtkSource.Buffer()
+        self.view = GtkSource.View(buffer=self.buffer, wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                                   left_margin=16, right_margin=16, top_margin=14, bottom_margin=14)
+        self.view.get_accessible().set_name("Document text")
+        self.content.pack_start(canvas(self.view), True, True, 0)
+        self.tool("New", self.new, "document-new")
+        self.tool("Open", self.open_file, "document-open")
+        self.undo = self.tool("Undo", self.buffer.undo, "edit-undo")
+        self.redo = self.tool("Redo", self.buffer.redo, "edit-redo")
+        self.find = Gtk.SearchEntry(placeholder_text="Find in document", width_chars=10)
+        self.find.connect("activate", self.find_next)
+        self.find.connect("stop-search", lambda *_: self.view.grab_focus())
+        self.tools.pack_start(self.find, True, True, 0)
+        self.tool("Save As…", lambda: self.save(True))
+        self.tool("Save", self.save, primary=True)
+        self.buffer.connect("notify::cursor-position", self.update)
+        self.buffer.connect("modified-changed", self.update)
+        self.buffer.connect("notify::can-undo", self.update)
+        self.buffer.connect("notify::can-redo", self.update)
+        self.connect("delete-event", lambda *_: not self.leave())
+        self.bind("new", self.new, "<Primary>n")
+        self.bind("open", self.open_file, "<Primary>o")
+        self.bind("save", self.save, "<Primary>s")
+        self.bind("save-as", lambda: self.save(True), "<Primary><Shift>s")
+        self.bind("find", self.find.grab_focus, "<Primary>f")
+        self.bind("next", self.find_next, "F3")
+
+    def start(self, path=None):
+        self.replace("", None, None)
+        if path:
+            self.load(path)
+
+    def update(self, *_):
+        name = self.file.get_basename() if self.file else "Untitled"
+        self.header.set_title(("• " if self.buffer.get_modified() else "") + name)
+        self.undo.set_sensitive(self.buffer.can_undo())
+        self.redo.set_sensitive(self.buffer.can_redo())
+        cursor = self.buffer.get_iter_at_mark(self.buffer.get_insert())
+        self.status.set_text(f"Line {cursor.get_line()+1}   ·   Column {cursor.get_line_offset()+1}"
+                             f"   ·   {self.buffer.get_char_count():,} characters   ·   UTF-8")
+
+    def leave(self):
+        if not self.buffer.get_modified():
+            return True
+        dialog = Gtk.MessageDialog(transient_for=self, modal=True, text="Save your changes?",
+                                   secondary_text=self.header.get_title(), message_type=Gtk.MessageType.QUESTION)
+        dialog.add_buttons("Discard", Gtk.ResponseType.REJECT, "Cancel", Gtk.ResponseType.CANCEL,
+                           "Save", Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.ACCEPT)
+        choice = dialog.run()
+        dialog.destroy()
+        return choice == Gtk.ResponseType.REJECT or (choice == Gtk.ResponseType.ACCEPT and self.save())
+
+    def new(self):
+        if self.leave():
+            self.replace("", None, None)
+
+    def replace(self, text, file, etag):
+        self.file, self.etag = file, etag
+        self.buffer.begin_not_undoable_action()
+        self.buffer.set_text(text)
+        self.buffer.end_not_undoable_action()
+        self.buffer.set_modified(False)
+        self.buffer.place_cursor(self.buffer.get_start_iter())
+        self.update()
+        self.view.grab_focus()
+
+    def open_file(self):
+        path = self.choose()
+        if path and self.leave():
+            self.load(path)
+
+    def load(self, path):
+        file = Gio.File.new_for_commandline_arg(path)
+        try:
+            info = file.query_info("standard::type,standard::size", Gio.FileQueryInfoFlags.NONE, None)
+            if info.get_file_type() != Gio.FileType.REGULAR or info.get_size() > 16 * 1024 * 1024:
+                raise ValueError("Choose a regular text file up to 16 MiB.")
+            _, data, etag = file.load_contents(None)
+            if b"\0" in data:
+                raise ValueError("This file contains binary data.")
+            self.replace(data.decode("utf-8"), file, etag)
+        except (GLib.Error, ValueError) as error:
+            self.show_error("Cannot open text", error)
+
+    def save(self, save_as=False):
+        file = self.file
+        if not file or save_as:
+            path = self.choose(file.get_basename() if file else "Untitled.txt",
+                               Path(file.get_path()).parent if file and file.get_path() else None)
+            if not path:
+                return False
+            file = Gio.File.new_for_path(path)
+        data = self.buffer.get_text(*self.buffer.get_bounds(), True).encode("utf-8")
+        etag = self.etag if self.file and self.file.equal(file) else None
+        try:
+            _, self.etag = file.replace_contents(data, etag, False, Gio.FileCreateFlags.NONE, None)
+        except GLib.Error as error:
+            self.show_error("Cannot save changes", error.message + " Try Save As to keep a separate copy.")
+            return False
+        self.file = file
+        self.buffer.set_modified(False)
+        self.update()
+        return True
+
+    def find_next(self, *_):
+        query = self.find.get_text()
+        if not query:
+            self.find.grab_focus()
+            return
+        cursor = self.buffer.get_iter_at_mark(self.buffer.get_insert())
+        for start in (cursor, self.buffer.get_start_iter()):
+            match = start.forward_search(query, Gtk.TextSearchFlags.CASE_INSENSITIVE, None)
+            if match:
+                self.buffer.select_range(match[1], match[0])
+                self.view.scroll_mark_onscreen(self.buffer.get_insert())
+                return
+        self.status.set_text("No matches")
+
+
+if __name__ == "__main__":
+    run(Editor)

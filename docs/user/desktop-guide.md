@@ -16,9 +16,25 @@
   turn on **Reduce transparency**. Scroll over the speaker to change
   the volume. Select the clock for a calendar.
 - Move to the middle of the right screen edge to reveal the system tray.
-- Open **Tidelight Hub** for preferences, offline help and system information.
-  You can choose whether Hub opens at sign-in in **Preferences**.
+- Open **Tidelight Hub** for shortcuts, offline help and system information.
+  You can choose whether Hub opens at sign-in in **Settings → Session & startup**.
 - Save files you want to keep from a live session to separate storage.
+
+## Tidelight apps
+
+Open **Hub → Home** or press **Super+Space** to find these apps. The tools
+share a command bar, a status line and Prism's light and dark themes.
+Select a tool's window in the Dock or switcher to return to your work.
+
+| App | What to try |
+| --- | --- |
+| **Files** | Press **Ctrl+L** to enter a folder or **Ctrl+F** to filter its contents. Use **Ctrl+H** for hidden files. The menu offers rename, copy, cut, paste, Trash, restore and **Open in Terminal**. Copy individual files or move items within the same window. |
+| **Text Editor** | Open a UTF-8 file up to 16 MiB. Use **Ctrl+F** to find text, **F3** for the next match and **Ctrl+Shift+S** to save a copy. If another app changes the file, save your edits under another name. |
+| **Preview** | Open a picture or PDF with **Ctrl+O**. Use the arrow keys for PDF pages, **Ctrl++** and **Ctrl+−** for zoom, and **Ctrl+0** to fit. Rotating a picture changes only the view. |
+| **Web** | Press **Ctrl+L** to enter a URL or search with DuckDuckGo. Use **Alt+Left** and **Alt+Right** for history and **Ctrl+N** for another window. |
+| **Terminal** | Use **Ctrl+Shift+C** and **Ctrl+Shift+V** to copy and paste. Type `exit` to end the shell. |
+| **Calculator** | Type an expression or use the keypad. Parentheses and percentages work, so `(12 + 8) × 15%` gives 3. Press **Enter** to calculate or **Esc** to clear. |
+| **Screenshot** | Use **Print** for the screen, **Alt+Print** for the active window or **Shift+Print** to drag a rectangle. Review the image, then copy it or save a PNG. |
 
 ## Pair two windows
 
@@ -42,17 +58,53 @@ workspaces. The saved positions last for the current shell session.
   **Review Updates** before choosing **Apply Updates**. System changes may require
   your password. Reboot when prompted. Apply system updates from an installed
   session.
-- **Web** opens your default browser. 2.6 Beta 2 comes with GNOME Web
-  (Epiphany). To choose a different installed browser, open **Default
-  Applications**. If Web prompts you to install a browser, choose **Open
-  Software**.
+- The Dock and **Super+W** open your preferred browser. New builds default
+  to Tidelight Web. You can choose another installed browser in **Settings → Default apps**. Search for **Web** in Applications to launch Tidelight
+  Web directly.
+
+## Tidelight Settings
+
+Press **Super+I** or select the sliders icon in the Dock. Press **Ctrl+F**
+and type a setting such as “wallpaper” or “microphone”. The sidebar filters
+as you type. **Esc** clears the search. **F5** reloads the current page.
+
+| To change | Open in Settings |
+| --- | --- |
+| Light or dark mode, icons and fonts | Appearance |
+| Wallpaper and desktop icons | Desktop |
+| Tint, transparency, contrast and motion | Prism glass |
+| Resolution, orientation, positions and scale | Displays, also available with **Super+P** |
+| Brightness and gamma for this session | Display color |
+| Wi-Fi, saved connections and IPv4 | Network |
+| Output device, microphone, mute and volume | Sound |
+| Alerts, Do Not Disturb and history | Notifications |
+| Screen blanking, suspend and lock | Power & lock |
+| Layout, repeat rate and key bindings | Keyboard and Shortcuts |
+| Pointer speed, scrolling and tapping | Mouse & touchpad |
+| Focus, tiling, effects and virtual desktops | Windows and Workspaces |
+| Keyboard aids and assistive technology | Accessibility |
+| Browser, file associations and terminal | Default apps |
+| File activation and removable storage | Files & media |
+| Startup apps and sign-in behavior | Session & startup |
+| Calendar date, clock format and time zone | Date & time |
+| Account display name and device name | System |
+
+Most changes take effect immediately. In **Displays**, select **Apply
+display changes** and confirm within 15 seconds to keep the new layout.
+Some system changes require administrator approval. Updates open in
+Tidelight Software.
+
+Use **Advanced** for individual Xfconf properties. Choose a channel,
+filter by property name and double-click a value to edit it. **Reset**
+removes your override. Record the old value before editing. Use **Displays**
+for layout changes so you have the timed recovery option.
 
 ## Display and glass
 
 Choose **Control Center → Light mode** for light windows and the blue and
 orange wallpaper. Turn it off to return to the dark theme and black wallpaper.
 You can also select **Tidelight-Light** or **Tidelight** in Appearance.
-A custom image selected under **Hub → Preferences → Background** stays
+A custom image selected under **Settings → Desktop** stays
 in place when you change modes.
 
 Each group in the top bar chooses white or black icons and text to suit
@@ -60,7 +112,7 @@ what is behind it. The Dock keeps the full-color app icons. Clearer glass
 makes window content more visible. For privacy over sensitive windows,
 use **Reduce transparency**.
 
-Open **Hub → Preferences → Glass and accessibility**. Move the slider to
+Open **Settings → Prism glass**. Move the slider to
 change the tint of the top bar and Dock. Reduce transparency makes the
 panels solid. Increase contrast darkens them further and outlines controls
 in Tidelight apps. Reduce motion stops the sliding navigation mark.
@@ -71,7 +123,7 @@ screens are at least 3200 × 1800. Tidelight preserves existing desktop
 settings. The sign-in screen checks the displays before you log in
 and doesn't read individual users' preferences. With mixed
 resolutions, choose a shared scale and adjust font size in **Appearance**.
-If you change the scale later, **Window Manager → Style** lets you choose
+If you change the scale later, **Appearance → Window borders** lets you choose
 **Tidelight** for normal density or **Tidelight-HiDPI** for double size.
 
 ## Accessibility
@@ -85,12 +137,11 @@ activate a control.
 | Display resolution, arrangement, or scaling | **Displays** |
 | Speaker and microphone selection | **Sound** |
 | Keyboard and pointer aids | **Accessibility** |
-| Typing layout, key repeat, and application shortcuts | **Keyboard** |
+| Typing layout, key repeat, and application shortcuts | **Keyboard** and **Shortcuts** |
 | System fonts, font size, or application theme | **Appearance** |
-| Window decoration style | **Window Manager** |
+| Window decoration style | **Appearance → Window borders** |
 
-Search for these controls in **Applications**, or use **Preferences** in
-Tidelight Hub. For clearer text or controls, try a larger font or a theme
+Search for these controls in **Applications**, or open **Settings**. For clearer text or controls, try a larger font or a theme
 with stronger contrast in **Appearance**. Individual apps can have their
 own zoom controls. [Report an access barrier](../testing/report-template.md)
 
@@ -106,7 +157,7 @@ shortcuts. Click the VM window to send keyboard input to the guest, or use
 | **Super+E** | Open Files |
 | **Super+W** | Open Web |
 | **Super+H** | Open Tidelight Hub |
-| **Super+I** | Open Hub preferences |
+| **Super+I** | Open Tidelight Settings |
 | **Super+P** | Open display settings |
 | **Super+L** | Lock the screen |
 | **Ctrl+Alt+T** | Open a terminal |

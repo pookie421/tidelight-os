@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Preview
+Comment=View pictures and PDF documents
+Icon=tidelight-preview
+Exec=/usr/bin/tidelight-preview %f
+TryExec=/usr/bin/tidelight-preview
+Terminal=false
+StartupNotify=true
+Categories=GTK;Graphics;Viewer;
+Keywords=images;photos;pdf;reader;
+MimeType=image/png;image/jpeg;image/gif;image/bmp;image/tiff;application/pdf;

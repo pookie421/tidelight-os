@@ -37,6 +37,18 @@ profile with the default icon theme. Also inspect the
 [kernel and memory settings](../development/decisions.md#005-prioritize-interactive-work)
 on both the live and installed systems.
 
+Run `python3 scripts/check-settings.py -v` to open every Settings page,
+check search, parse display and network data and test preference changes
+in a disposable Xfconf channel. In a VM, use **Super+P** to try a different
+resolution. Leave it unconfirmed and verify that it reverts after 15 seconds.
+
+Run `python3 scripts/check-tools.py -v` to exercise the seven desktop
+tools. It uses temporary files and a local HTML page, starts a short-lived
+terminal command, and captures the screen to a temporary PNG. Close
+sensitive windows before testing. Also test region selection, switching
+themes with apps open, restoring a file from Trash, canceling an unsaved
+edit and opening a file from Files.
+
 Run `python3 scripts/check-glass.py -v` in the same session to exercise
 the OpenGL shader and the navigation spring. The test uses Python Cairo
 to draw a 12 pt text sample. It checks label contrast across the tint

@@ -1,0 +1,147 @@
+#!/usr/bin/python3
+"""Tidelight's single-window system preferences."""
+import sys
+
+sys.path.insert(0, "/usr/lib/tidelight")
+from desktop_ui import DesktopApplication, fit_window, label, scrollable
+from glass_settings import watch_appearance
+from settings_backend import Preferences
+from settings_catalog import PAGES
+from settings_ui import Page
+import settings_desktop
+import settings_devices
+import settings_system
+from workspace import button, styled
+from gi.repository import Gio, GLib, Gtk
+
+
+class SettingsWindow(Gtk.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title="Tidelight Settings", icon_name="tidelight-settings")
+        fit_window(self, 904, 532)
+        styled(self, "tidelight-app")
+        styled(self, "settings-window")
+        watch_appearance(self)
+        self.prefs = Preferences()
+        self.current = None
+        self.page = None
+        header = Gtk.HeaderBar(title="Settings", show_close_button=True, has_subtitle=False)
+        self.set_titlebar(header)
+        self.activity = Gtk.Spinner()
+        header.pack_end(button("Refresh settings", self.reload_page, "view-refresh"))
+        header.pack_end(self.activity)
+        root = Gtk.Box(spacing=2)
+        self.add(root)
+        sidebar = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), "settings-nav")
+        root.pack_start(sidebar, False, False, 0)
+        self.search = Gtk.SearchEntry(placeholder_text="Find a setting", width_chars=16)
+        self.search.get_accessible().set_name("Find a setting")
+        sidebar.pack_start(self.search, False, False, 0)
+        self.listing = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+        self.listing.set_placeholder(label("No matching settings", "muted", True))
+        sidebar.pack_start(scrollable(self.listing), True, True, 0)
+        self.rows = {}
+        theme = Gtk.IconTheme.get_default()
+        for name, (title, icon, terms) in PAGES.items():
+            row = Gtk.ListBoxRow()
+            row.key = name
+            row.terms = (title + " " + terms).casefold()
+            row.get_accessible().set_name(title)
+            line = Gtk.Box(spacing=10)
+            symbol = icon + "-symbolic"
+            if not theme.has_icon(symbol):
+                symbol = icon if theme.has_icon(icon) else "preferences-system-symbolic"
+            line.add(Gtk.Image.new_from_icon_name(symbol, Gtk.IconSize.LARGE_TOOLBAR))
+            line.add(label(title))
+            row.add(line)
+            self.listing.add(row)
+            self.rows[name] = row
+        self.listing.set_filter_func(self.matches)
+        self.search.connect("changed", self.filter_pages)
+        self.search.connect("activate", self.submit)
+        self.search.connect("stop-search", lambda *_: self.search.set_text(""))
+        self.listing.connect("row-selected", self.selected)
+        self.scroll = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.viewport = Gtk.Viewport(shadow_type=Gtk.ShadowType.NONE)
+        self.scroll.add(self.viewport)
+        root.pack_start(self.scroll, True, True, 0)
+        for name, key, callback in (("close", "<Primary>w", self.close),
+                                    ("find", "<Primary>f", self.search.grab_focus),
+                                    ("reload", "F5", self.reload_page)):
+            action = Gio.SimpleAction.new(name, None)
+            action.connect("activate", lambda *_, fn=callback: fn())
+            self.add_action(action)
+            app.set_accels_for_action("win." + name, [key])
+        self.show_all()
+
+    def matches(self, row):
+        return all(word in row.terms for word in self.search.get_text().casefold().split())
+
+    def filter_pages(self, *_):
+        self.listing.invalidate_filter()
+        if self.search.get_text():
+            self.submit()
+
+    def submit(self, *_):
+        for row in self.rows.values():
+            if self.matches(row):
+                self.listing.select_row(row)
+                return
+
+    def navigate(self, key):
+        self.search.set_text("")
+        row = self.rows[key]
+        if self.listing.get_selected_row() == row:
+            self.reload_page()
+        else:
+            self.listing.select_row(row)
+        row.grab_focus()
+        self.present()
+
+    def selected(self, _, row):
+        if row:
+            self.current = row.key
+            self.reload_page()
+
+    def reload_page(self):
+        if not self.current:
+            return
+        self.activity.stop()
+        if self.page:
+            self.page.destroy()
+        self.prefs.cache.clear()
+        page = self.page = Page(self, PAGES[self.current][0])
+        self.viewport.add(page)
+        self.scroll.get_vadjustment().set_value(0)
+        for module in (settings_desktop, settings_devices, settings_system):
+            render = getattr(module, self.current, None)
+            if callable(render):
+                try:
+                    render(page)
+                except (GLib.Error, OSError, ValueError) as error:
+                    page.note(str(error))
+                break
+        self.scroll.show_all()
+
+    def error(self, error):
+        self.get_application().show_message("Could not change settings", str(error))
+
+
+class Settings(DesktopApplication):
+    def __init__(self):
+        super().__init__("org.tidelight.Settings")
+        self.main = None
+
+    def do_command_line(self, command_line):
+        args = command_line.get_arguments()[1:]
+        if len(args) > 1 or (args and args[0] not in PAGES):
+            return 2
+        if not self.main:
+            self.main = SettingsWindow(self)
+        self.main.navigate(args[0] if args else self.main.current or "appearance")
+        return 0
+
+
+if __name__ == "__main__":
+    GLib.set_prgname("tidelight-settings")
+    sys.exit(Settings().run(sys.argv))

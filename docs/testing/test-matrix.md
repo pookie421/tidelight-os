@@ -26,7 +26,7 @@ image's test results.
 | --- | --- | --- |
 | UI-01 | Open Files and Hub, switch between them, and change workspace. | The wallpaper and dock appear. The top bar switches apps and workspaces. |
 | UI-02 | Open **Applications** from the dock, then use **Super+Space** or **Ctrl+Esc**. Search for Files and open it. | Search finds and launches the file manager. Record any host shortcut interception separately. |
-| UI-03 | Launch Hub twice. Disconnect networking and open **Help** and **Preferences**. | Hub opens a single window and its help is available offline. |
+| UI-03 | Launch Hub twice. Disconnect networking and open **Help** and **Settings**. | Hub opens a single window and its help is available offline. |
 | UI-04 | Try the [documented shortcuts](../user/desktop-guide.md#keyboard-shortcuts). | Each key combination triggers its action when delivered to the guest. Test locking on an installed session with a known password. |
 | UI-05 | Create and rename an expendable file and move it to Trash. Restore it. | Files tracks each change and restores the item to its original location. |
 | UI-06 | Toggle Light mode in Control Center twice, then repeat with a custom image. | Both default wallpapers follow the selected theme. A custom image stays in place. |

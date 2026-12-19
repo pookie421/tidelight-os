@@ -104,3 +104,8 @@ window.day .drawer-body button.tool:hover { background: #d5e6fc; }
 window.day .drawer-body button.tool image { color: #155da1; }
 window.day .drawer-body calendar { color: #12213a; background: white; }
 window.day .drawer-body calendar:selected { color: white; background: #185fb4; }
+menu.system-menu.day { background: #f0f5fc; border-color: #cfdeee; }
+menu.system-menu.day menuitem, menu.system-menu.day menuitem label { color: #12213a; }
+menu.system-menu.day menuitem:hover, menu.system-menu.day menuitem:hover label { color: white; }
+menu.system-menu.day menuitem:disabled, menu.system-menu.day menuitem:disabled label { color: #526179; }
+menu.system-menu.day separator { background: #cfdeee; }

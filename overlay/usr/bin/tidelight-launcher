@@ -8,6 +8,7 @@ import gi
 
 sys.path.insert(0, "/usr/lib/tidelight")
 from desktop_ui import fit_window
+from settings_catalog import PAGES, ROUTES
 from glass_settings import watch_appearance
 
 gi.require_version("GioUnix", "2.0")
@@ -17,9 +18,15 @@ from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk, Pango
 FAVORITES = (
     "tidelight-welcome.desktop",
     "tidelight-files.desktop",
+    "tidelight-settings.desktop",
     "tidelight-web.desktop",
     "tidelight-software.desktop",
     "tidelight-install.desktop",
+    "tidelight-editor.desktop",
+    "tidelight-terminal.desktop",
+    "tidelight-preview.desktop",
+    "tidelight-calculator.desktop",
+    "tidelight-screenshot.desktop",
 )
 
 
@@ -29,7 +36,7 @@ def search_text(value):
 
 
 class Application:
-    def __init__(self, info):
+    def __init__(self, info, page=None):
         self.info = info
         self.name = info.get_display_name()
         self.description = info.get_description() or ""
@@ -37,6 +44,14 @@ class Application:
         keywords = (info.get_keywords() or []) if isinstance(info, GioUnix.DesktopAppInfo) else []
         self.search_key = search_text(" ".join([self.name, self.description, *keywords]))
         self.favorite = info.get_id() in FAVORITES
+        self.page = page
+        if self.page:
+            title, _, keywords = PAGES[self.page]
+            self.name = title
+            self.name_key = search_text(title)
+            self.favorite = False
+            self.search_key = search_text(title + " " + keywords)
+            self.description = "Tidelight Settings"
 
 
 def search_applications(applications, query):
@@ -46,6 +61,7 @@ def search_applications(applications, query):
         return sorted(matches, key=lambda app: (
             not app.name_key.startswith(" ".join(words)),
             not all(word in app.name_key for word in words),
+            not app.favorite,
             app.name_key,
         ))
     return sorted(matches, key=lambda app: (
@@ -102,15 +118,22 @@ class LauncherWindow(Gtk.ApplicationWindow):
         for row in self.results.get_children():
             self.results.remove(row)
         self.catalog = {}
+        apps = []
+        settings = GioUnix.DesktopAppInfo.new("tidelight-settings.desktop")
+        pages = {key: Application(settings, key) for key in PAGES} if settings else {}
         for info in Gio.AppInfo.get_all():
-            if not info.should_show():
-                continue
-            application = Application(info)
+            page = ROUTES.get((info.get_id() or "").removesuffix(".desktop"))
+            if page in pages:
+                pages[page].search_key += " " + Application(info).search_key
+            elif info.should_show():
+                apps.append(Application(info))
+        for application in [*apps, *pages.values()]:
             row = Gtk.ListBoxRow()
             row.application = application
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12, margin=8)
             row.add(box)
-            icon = application.info.get_icon() or Gio.ThemedIcon.new("application-x-executable")
+            icon = (Gio.ThemedIcon.new("tidelight-settings") if application.page else
+                    application.info.get_icon() or Gio.ThemedIcon.new("application-x-executable"))
             image = Gtk.Image.new_from_gicon(icon, Gtk.IconSize.DND)
             box.pack_start(image, False, False, 0)
             labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, valign=Gtk.Align.CENTER)
@@ -164,6 +187,10 @@ class LauncherWindow(Gtk.ApplicationWindow):
         context = self.get_display().get_app_launch_context()
         context.set_timestamp(Gtk.get_current_event_time())
         try:
+            if row.application.page:
+                Gio.Subprocess.new(["tidelight-settings", row.application.page], Gio.SubprocessFlags.NONE)
+                self.close()
+                return
             if row.application.info.launch([], context):
                 self.close()
                 return

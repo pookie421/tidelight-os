@@ -1,10 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=Files
-Comment=Open your home folder in your preferred file manager
+Comment=Browse folders and manage files
 Icon=tidelight-files
-Exec=exo-open --launch FileManager
-TryExec=exo-open
+Exec=/usr/bin/tidelight-files %u
+TryExec=/usr/bin/tidelight-files
 Terminal=false
-Categories=System;FileTools;FileManager;
-Keywords=home;folder;directory;
+StartupNotify=true
+Categories=GTK;System;FileTools;FileManager;
+Keywords=home;folder;directory;trash;
+MimeType=inode/directory;

@@ -7,7 +7,7 @@ from gi.repository import Gio, GLib
 
 
 SOFTWARE = "/usr/lib/tidelight/open-software"
-BROWSER_WRAPPERS = {"xfce4-web-browser.desktop", "tidelight-web.desktop"}
+BROWSER_WRAPPERS = {"xfce4-web-browser.desktop"}
 XFCE_FALLBACK = "TIDELIGHT_TRIED_XFCE_BROWSER"
 
 

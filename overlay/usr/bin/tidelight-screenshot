@@ -1,0 +1,148 @@
+#!/usr/bin/python3
+"""Capture an X11 screen, window or selection and review before saving."""
+from datetime import datetime
+import sys
+
+sys.path.insert(0, "/usr/lib/tidelight")
+from workspace import Workspace, run
+from preview_area import PreviewArea
+from gi.repository import Gdk, GLib, Gtk
+
+
+class Screenshot(Workspace):
+    size = (680, 450)
+    start_hidden = True
+
+    def __init__(self, app):
+        super().__init__(app, "Screenshot", "screenshot")
+        self.image = None
+        self.viewer = PreviewArea()
+        self.content.pack_start(self.viewer, True, True, 0)
+        self.tool("Screen", lambda: self.take("screen"))
+        self.tool("Window", lambda: self.take("window"))
+        self.tool("Area", lambda: self.take("area"))
+        self.spacer()
+        self.copy = self.tool("Copy", self.clipboard, "edit-copy")
+        self.save_button = self.tool("Save…", self.save, primary=True)
+        self.bind("save", self.save, "<Primary>s")
+        self.bind("copy", self.clipboard, "<Primary>c")
+
+    def start(self, mode="screen"):
+        self.capture(mode)
+
+    def take(self, mode):
+        self.hide()
+        GLib.timeout_add(400, self.capture, mode)
+
+    def capture(self, mode):
+        root = Gdk.get_default_root_window()
+        if mode == "window":
+            active = self.get_screen().get_active_window()
+            if not active:
+                self.review(None)
+                return
+            source = active
+        else:
+            source = root
+        image = Gdk.pixbuf_get_from_window(source, 0, 0, source.get_width(), source.get_height())
+        if mode == "area" and image:
+            self.select(image, root.get_scale_factor())
+        else:
+            self.review(image)
+
+    def select(self, image, scale):
+        overlay = Gtk.Window(type=Gtk.WindowType.POPUP)
+        overlay.move(0, 0)
+        overlay.set_default_size(image.get_width() // scale, image.get_height() // scale)
+        overlay.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
+                           Gdk.EventMask.POINTER_MOTION_MASK)
+        points = []
+
+        def draw(widget, cr):
+            cr.scale(1 / scale, 1 / scale)
+            Gdk.cairo_set_source_pixbuf(cr, image, 0, 0)
+            cr.paint()
+            cr.set_source_rgba(0, .04, .1, .48)
+            cr.paint()
+            if points:
+                x, y, w, h = bounds()
+                cr.rectangle(x, y, w, h)
+                Gdk.cairo_set_source_pixbuf(cr, image, 0, 0)
+                cr.fill_preserve()
+                cr.set_source_rgb(.3, .8, 1)
+                cr.set_line_width(2 * scale)
+                cr.stroke()
+            return True
+
+        def bounds():
+            x, y = points[0]
+            u, v = points[-1]
+            return min(x, u), min(y, v), abs(u - x), abs(v - y)
+
+        def finish(selection=None):
+            seat.ungrab()
+            overlay.destroy()
+            if selection or self.image:
+                self.review(selection or self.image)
+            else:
+                self.destroy()
+
+        def motion(widget, event):
+            if points or event.type == Gdk.EventType.BUTTON_PRESS:
+                points[1:] = [(max(0, min(image.get_width(), round(event.x * scale))),
+                               max(0, min(image.get_height(), round(event.y * scale))))]
+                overlay.queue_draw()
+            if event.type == Gdk.EventType.BUTTON_RELEASE and points:
+                x, y, w, h = bounds()
+                finish(image.new_subpixbuf(x, y, w, h) if w and h else None)
+
+        def key(widget, event):
+            if event.keyval == Gdk.KEY_Escape:
+                finish()
+
+        overlay.connect("draw", draw)
+        overlay.connect("key-press-event", key)
+        for event in ("button-press-event", "button-release-event", "motion-notify-event"):
+            overlay.connect(event, motion)
+        overlay.show_all()
+        display = overlay.get_display()
+        seat = display.get_default_seat()
+        cursor = Gdk.Cursor.new_from_name(display, "crosshair")
+        if seat.grab(overlay.get_window(), Gdk.SeatCapabilities.ALL, False, cursor, None, None) != Gdk.GrabStatus.SUCCESS:
+            overlay.destroy()
+            self.review(None)
+
+    def review(self, image):
+        if image:
+            self.image = image
+            self.viewer.display(image=image)
+            self.status.set_text(f"{image.get_width()} × {image.get_height()} pixels   ·   PNG")
+        else:
+            self.status.set_text("Capture failed. Try another mode.")
+        self.save_button.set_sensitive(self.image is not None)
+        self.copy.set_sensitive(self.image is not None)
+        self.show_all()
+        self.present()
+
+    def clipboard(self):
+        if self.image:
+            clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+            clipboard.set_image(self.image)
+            clipboard.store()
+            self.status.set_text("Copied to clipboard")
+
+    def save(self):
+        if not self.image:
+            return
+        folder = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
+        path = self.choose(datetime.now().strftime("Screenshot %Y-%m-%d %H-%M-%S.png"), folder)
+        if path:
+            try:
+                self.image.savev(path, "png", [], [])
+                self.status.set_text("Saved to " + path)
+            except GLib.Error as error:
+                self.show_error("Cannot save screenshot", error)
+
+
+if __name__ == "__main__":
+    run(Screenshot)

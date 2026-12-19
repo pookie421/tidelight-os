@@ -5,6 +5,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 bash -n scripts/build-iso.sh
 sh -n image/brand-live.sh
 ./scripts/check-display.sh
+python3 -B scripts/check-apps.py
 # Verify the installed boot profile with and without an administrator override.
 (
     unset GRUB_CMDLINE_LINUX

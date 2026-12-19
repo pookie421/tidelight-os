@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-XFCE-Helper
+Name=Tidelight Web
+Icon=tidelight-web
+Exec=/usr/bin/tidelight-web
+X-XFCE-Binaries=tidelight-web;
+X-XFCE-Category=WebBrowser
+X-XFCE-Commands=%B;
+X-XFCE-CommandsWithParameter=%B "%s";

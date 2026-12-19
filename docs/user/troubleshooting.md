@@ -24,7 +24,7 @@ easier to identify what helped.
 2. Wait for the live desktop to start. An emulated PC on Apple
    Silicon can take longer. If the display stays black, note how long you
    waited and the last text it displayed, if any.
-3. If safe graphics reaches the desktop, open **Displays** via **Tidelight Hub → Preferences**
+3. If safe graphics reaches the desktop, press **Super+P** for **Displays**
    to find available resolutions. Tell us which mode booted, the
    monitor and graphics model, and whether you changed the resolution.
 
@@ -66,7 +66,7 @@ which volume is yours, pause recovery until you have help identifying it.
   **Keyboard → Application Shortcuts** and whether your host captured the
   key. Use **Ctrl+Esc** if the VM does not receive **Super+Space**.
 - If the taskbar is missing after sign-in, note which screen is set as
-  primary. Press **Super+I** and try **Reduce transparency**. If the bar
+  primary. Press **Super+I** and open **Prism glass → Reduce transparency**. If the bar
   is still missing, sign out and back in. The **Panel** app configures
   the separate tray on the right edge.
 - If Tidelight Hub closed on first run, reopen it from the launcher and use

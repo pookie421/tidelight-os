@@ -1,5 +1,30 @@
 # Tidelight artwork
 
+## Tidelight Settings
+
+These captures show the custom Settings app running in a 1280 × 800 QEMU
+development session. [Settings guide](../user/desktop-guide.md#tidelight-settings)
+
+| Dark | Light |
+| --- | --- |
+| [![Appearance](prism/settings-appearance.png)](prism/settings-appearance.png) | [![Light appearance](prism/settings-appearance-light.png)](prism/settings-appearance-light.png) |
+| [![Glass](prism/settings-glass.png)](prism/settings-glass.png) | [![Light glass](prism/settings-glass-light.png)](prism/settings-glass-light.png) |
+| [![Displays](prism/settings-displays.png)](prism/settings-displays.png) | [![Sound](prism/settings-sound-light.png)](prism/settings-sound-light.png) |
+
+[Desktop](prism/settings-desktop.png) · [Wave menu](prism/prism-menu-light.png) · [Control Center](prism/prism-controls-light.png) · [Applications](prism/prism-launcher-light.png)
+
+## Tidelight apps
+
+The two desktop captures show the tools in a development VM at 1920 × 1080.
+The live-session captures below them come from a fresh boot of the
+[apps test image](../testing/prism.md#apps-test-image).
+
+| Files, Preview and Calculator | Text Editor, Terminal and Web |
+| --- | --- |
+| [![Light desktop](prism/apps-light.png)](prism/apps-light.png) | [![Dark desktop](prism/apps-dark.png)](prism/apps-dark.png) |
+
+[Hub](prism/apps-hub.png) · [Files](prism/apps-files.png) · [Screenshot](prism/apps-screenshot.png)
+
 ## Prism
 
 These captures show Tidelight OS 2.6 Beta 2 under QEMU. Select a screenshot

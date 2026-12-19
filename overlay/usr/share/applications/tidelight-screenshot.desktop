@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot
+Comment=Capture a screen, window or area
+Icon=tidelight-screenshot
+Exec=/usr/bin/tidelight-screenshot
+TryExec=/usr/bin/tidelight-screenshot
+Terminal=false
+StartupNotify=true
+Categories=GTK;Utility;
+Keywords=capture;screen;print;
