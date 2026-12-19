@@ -2,8 +2,8 @@
 Type=Application
 Name=Trash
 Comment=View or restore deleted files
-Exec=thunar trash:///
-TryExec=thunar
+Exec=/usr/bin/tidelight-files trash:///
+TryExec=/usr/bin/tidelight-files
 Icon=tidelight-trash
 Terminal=false
 NoDisplay=true

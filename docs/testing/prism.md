@@ -67,3 +67,40 @@ external display behavior, Secure Boot, online updates, Wi-Fi or suspend
 reliability. This run does not cover BIOS installation, manual partitioning,
 encryption or upgrades. The generic kernel uses runtime tuning. No custom
 kernel build or measured performance improvement is claimed.
+
+## Apps test image
+
+The separate local build `tidelight-os-2.6-beta2-apps-amd64.iso` has SHA-256
+`3586ac10786763397f433785c145302bcffda31afcfaeef07dbad40d067e9f8e`.
+It updates the extracted Beta 2 root with the new Tidelight packages and
+matching archive bindings. It removes the replaced desktop applications,
+reuses the Beta 2 kernel, initramfs and boot images, and uses Zstandard level 3.
+
+Package consistency, BIOS and UEFI metadata, embedded checksums, and the
+278 packaged files passed verification. In an offline QEMU BIOS guest,
+the default entry reached Hub, **Super+E** opened Files, and **Print**
+captured the screen. [Captures](../media/README.md#tidelight-apps)
+
+The development guest passed all seven tool checks and six desktop checks.
+Web loaded local HTML. Network browsing, installation, hardware and a UEFI
+boot of this separate image remain untested.
+
+## Settings test image
+
+The local build `tidelight-os-2.6-beta2-settings-amd64.iso` has SHA-256
+`93e7583a3778d1eaf8212a28c0b81876ffd12866b06d5ccd7ee05732b0b87390`.
+It updates both Tidelight packages on the extracted apps image and reuses
+its kernel, initramfs and boot images. The package checks, BIOS and UEFI
+metadata, embedded checksums and comparison with 286 source files passed.
+
+The offline QEMU development guest passed the three Settings checks,
+six desktop checks and seven tool checks. All 21 pages opened. Changing
+Do Not Disturb updated Xfconf. A 1024 × 768 display preview timed out
+and restored 1280 × 800. [Screenshots in both themes](../media/README.md#tidelight-settings)
+
+Wi-Fi association, physical audio devices, multi-monitor layouts, privileged
+account and clock changes and installation remain untested on this image.
+
+A fresh diskless BIOS boot reached [Hub](../media/prism/settings-hub.png).
+**Super+I** launched Tidelight Settings and **Super+P** opened Displays
+in the same window.

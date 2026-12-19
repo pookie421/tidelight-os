@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Text Editor
+Comment=Write and edit plain text
+Icon=tidelight-notes
+Exec=/usr/bin/tidelight-editor %f
+TryExec=/usr/bin/tidelight-editor
+Terminal=false
+StartupNotify=true
+Categories=GTK;Utility;TextEditor;
+Keywords=notes;write;edit;plain text;
+MimeType=text/plain;text/markdown;text/x-log;application/json;

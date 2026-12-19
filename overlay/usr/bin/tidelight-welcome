@@ -9,7 +9,6 @@ import gi
 gi.require_version("GioUnix", "2.0")
 
 sys.path.insert(0, "/usr/lib/tidelight")
-from glass_settings import appearance_controls
 from desktop_ui import DesktopApplication, action_grid, in_live_session, label, scrollable
 from gi.repository import Gdk, Gio, GioUnix, GLib, Gtk
 
@@ -32,42 +31,24 @@ def release_name():
 
 HOME_ACTIONS = (
     ("Files", "Browse your home folder", "tidelight-files",
-     ("exo-open", "--launch", "FileManager")),
+     ("tidelight-files",)),
     ("Web", "Browse the web", "tidelight-web",
      ("/usr/lib/tidelight/open-browser",)),
     ("Software", "Find and install apps", "tidelight-software", (SOFTWARE,)),
     ("System Updates", "Review available updates", "tidelight-updates",
      (SOFTWARE, "--updates")),
-    ("Preferences", "Customize your desktop", "tidelight-settings", None),
-    ("Terminal", "Run a command", "tidelight-terminal", ("exo-open", "--launch", "TerminalEmulator")),
-)
-
-SETTINGS_GROUPS = (
-    ("Display and appearance", (
-        ("Background", "Choose a wallpaper and desktop icons", "preferences-desktop-wallpaper-symbolic",
-         ("xfdesktop-settings",)),
-        ("Appearance", "Choose a theme, icons, and fonts", "preferences-desktop-appearance-symbolic",
-         ("xfce4-appearance-settings",)),
-        ("Displays", "Arrange screens and adjust resolution or scale", "video-display-symbolic",
-         ("xfce4-display-settings",)),
-        ("Workspaces", "Change the number and names of workspaces", "preferences-desktop-multitasking-symbolic",
-         ("xfwm4-workspace-settings",)),
-    )),
-    ("Devices and connections", (
-        ("Network", "Edit saved wired and wireless connections", "network-wireless-symbolic",
-         ("nm-connection-editor",)),
-        ("Sound", "Choose speakers and a microphone", "audio-volume-high-symbolic", ("pavucontrol",)),
-        ("Keyboard", "Adjust typing, layouts, and shortcuts", "input-keyboard-symbolic",
-         ("xfce4-keyboard-settings",)),
-        ("Accessibility", "Configure keyboard and pointer aids", "preferences-desktop-accessibility-symbolic",
-         ("xfce4-accessibility-settings",)),
-    )),
+    ("Settings", "Customize your desktop", "tidelight-settings", ("tidelight-settings",)),
+    ("Terminal", "Run a command", "tidelight-terminal", ("tidelight-terminal",)),
+    ("Text Editor", "Write a text file", "tidelight-notes", ("tidelight-editor",)),
+    ("Preview", "View pictures and PDFs", "tidelight-preview", ("tidelight-preview",)),
+    ("Calculator", "Work with numbers", "tidelight-calculator", ("tidelight-calculator",)),
+    ("Screenshot", "Capture the screen", "tidelight-screenshot", ("tidelight-screenshot",)),
 )
 
 SHORTCUTS = (
     ("Super + Space", "Search apps and desktop actions"),
     ("Super + H", "Open Tidelight Hub"),
-    ("Super + I", "Open Preferences"),
+    ("Super + I", "Open Settings"),
     ("Super + E", "Open Files"),
     ("Super + W", "Open the web browser"),
     ("Ctrl + Alt + T", "Open a terminal"),
@@ -91,7 +72,7 @@ class Hub(DesktopApplication):
     def __init__(self):
         super().__init__("org.tidelight.Welcome")
         self.add_switch("first-run", "Open at sign-in if enabled")
-        self.add_switch("settings", "Open Preferences")
+        self.add_switch("settings", "Open Settings")
         self.add_switch("help-page", "Open Help")
         self.add_switch("about", "Open About")
         self.stack = None
@@ -100,8 +81,11 @@ class Hub(DesktopApplication):
         options = command_line.get_options_dict()
         if options.contains("first-run") and SEEN.is_file() and not SHOW_AT_LOGIN.is_file():
             return 0
+        if options.contains("settings"):
+            Gio.Subprocess.new(["tidelight-settings"], Gio.SubprocessFlags.NONE)
+            return 0
         self.activate()
-        for option, name in (("settings", "settings"), ("help-page", "help"), ("about", "about")):
+        for option, name in (("help-page", "help"), ("about", "about")):
             if options.contains(option):
                 self.stack.set_visible_child_name(name)
                 break
@@ -117,7 +101,6 @@ class Hub(DesktopApplication):
         self.live = in_live_session()
         self.create_pages(window)
         self.stack.add_titled(scrollable(self.home_page()), "home", "Home")
-        self.stack.add_titled(scrollable(self.settings_page()), "settings", "Preferences")
         self.stack.add_titled(scrollable(self.help_page()), "help", "Help")
         self.stack.add_titled(scrollable(self.about_page()), "about", "About")
         window.show_all()
@@ -176,23 +159,6 @@ class Hub(DesktopApplication):
         result.pack_start(status,False,False,0)
         return result
 
-    def settings_page(self):
-        result = page()
-        result.pack_start(appearance_controls(), False, False, 0)
-        result.pack_start(label("Sign-in", "section-title"), False, False, 0)
-        at_login = Gtk.CheckButton.new_with_mnemonic("Show Tidelight Hub at _sign-in")
-        at_login.set_active(SHOW_AT_LOGIN.is_file())
-        at_login.connect("toggled", self.change_startup)
-        result.pack_start(at_login, False, False, 0)
-
-        for title, actions in SETTINGS_GROUPS:
-            result.pack_start(label(title, "section-title"), False, False, 0)
-            result.pack_start(action_grid(actions, self.launch), False, False, 0)
-        more = Gtk.Button(label="All System Settings", halign=Gtk.Align.START)
-        more.connect("clicked", self.launch, "System Settings", ("xfce4-settings-manager",))
-        result.pack_start(more, False, False, 0)
-        return result
-
     def help_page(self):
         result = page()
         result.pack_start(label("Keyboard shortcuts", "section-title"), False, False, 0)
@@ -204,8 +170,7 @@ class Hub(DesktopApplication):
 
         result.pack_start(label("Connect to Wi-Fi", "section-title"), False, False, 0)
         result.pack_start(
-            label("Move to the middle of the right edge to show the tray. Select the network "
-                  "icon there to join Wi-Fi. The top bar opens saved connections.", "muted", wrap=True),
+            label("Open Settings → Network. Turn on Wi-Fi, scan for networks and choose Join.", "muted", wrap=True),
             False, False, 0,
         )
         result.pack_start(label("Help online", "section-title"), False, False, 0)
@@ -246,18 +211,7 @@ class Hub(DesktopApplication):
         clipboard.store()
         button.set_label("System Information Copied")
 
-    def change_startup(self, button):
-        try:
-            save_marker(SHOW_AT_LOGIN, button.get_active())
-        except OSError as error:
-            print(f"Could not change Hub sign-in preference: {error}", file=sys.stderr)
-            button.set_sensitive(False)
-            self.show_message("Could not save the sign-in setting", "Check whether your home folder is writable.")
-
     def launch(self, _button, title, command):
-        if command is None:
-            self.stack.set_visible_child_name("settings")
-            return
         try:
             process = Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE)
             process.wait_check_async(None, self.launch_finished, title)

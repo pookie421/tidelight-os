@@ -32,6 +32,11 @@ class DesktopTests(unittest.TestCase):
         self.addCleanup(window.destroy)
         rows = list(window.rows)
         self.assertGreater(len(rows), 1)
+        pages = [row.application.page for row in rows if row.application.page]
+        self.assertCountEqual(pages, launcher["PAGES"])
+        for query, page in (("displays", "displays"), ("prism glass", "glass"), ("shortcuts", "shortcuts")):
+            window.search.set_text(query)
+            self.assertEqual(window.rows[0].application.page, page)
         window.search.set_text("fílÈs")
         self.assertEqual(window.rows[0].application.info.get_id(), "tidelight-files.desktop")
         self.assertIs(window.results.get_selected_row(), window.rows[0])
@@ -64,8 +69,6 @@ class DesktopTests(unittest.TestCase):
         hub = runpy.run_path("/usr/bin/tidelight-welcome", run_name="hub")
         theme = Gtk.IconTheme.get_default()
         actions = list(hub["HOME_ACTIONS"])
-        for _group, items in hub["SETTINGS_GROUPS"]:
-            actions.extend(items)
         for title, _, icon, _ in actions:
             self.assertTrue(theme.has_icon(icon), f"{title} requires {icon}")
 

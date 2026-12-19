@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-XFCE-Helper
+Name=Tidelight Terminal
+Icon=tidelight-terminal
+Exec=/usr/bin/tidelight-terminal
+X-XFCE-Binaries=tidelight-terminal;
+X-XFCE-Category=TerminalEmulator
+X-XFCE-Commands=%B;
+X-XFCE-CommandsWithParameter=%B -x %s;

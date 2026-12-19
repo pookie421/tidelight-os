@@ -45,13 +45,12 @@ mesa-vulkan-drivers
 lightdm
 lightdm-gtk-greeter
 xfce4
+xfconf
 xfce4-notifyd
 xfce4-power-manager
 xfce4-power-manager-plugins
 xfce4-pulseaudio-plugin
 xfce4-screensaver
-xfce4-terminal
-xfce4-screenshooter
 exo-utils
 xfce4-appfinder
 thunar
@@ -63,6 +62,7 @@ udisks2
 upower
 accountsservice
 pipewire-audio
+pipewire-bin
 wireplumber
 pavucontrol
 playerctl
@@ -76,11 +76,13 @@ python3
 python3-gi
 gir1.2-gtk-3.0
 orca
-mousepad
-ristretto
-atril
+# Engines used by the native Tidelight tools
+gir1.2-gtksource-4
+gir1.2-vte-2.91
+gir1.2-webkit2-4.1
+gir1.2-poppler-0.18
+python3-gi-cairo
 file-roller
-epiphany-browser
 zenity
 xdg-user-dirs
 xdg-utils

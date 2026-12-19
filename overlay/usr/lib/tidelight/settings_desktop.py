@@ -1,0 +1,270 @@
+"""Appearance, desktop, accessibility and input settings."""
+from pathlib import Path
+import re
+
+from desktop_ui import label
+from glass_settings import appearance_controls
+from settings_ui import entry
+from workspace import button, styled
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
+
+THEMES = {"Tidelight": ("Dark", "prism.jpg"), "Tidelight-Light": ("Light", "prism-light.jpg")}
+BACKGROUNDS = Path("/usr/share/backgrounds/tidelight")
+X = "xsettings"
+WM = "xfwm4"
+DESKTOP = "xfce4-desktop"
+
+
+def installed(folder, marker):
+    names = set()
+    for root in [*GLib.get_system_data_dirs(), GLib.get_user_data_dir()]:
+        names.update(path.name for path in (Path(root) / folder).glob("*") if (path / marker).exists())
+    return [(name, name) for name in sorted(names, key=str.casefold)]
+
+
+def appearance(p):
+    theme = p.prefs.get(X, "/Net/ThemeName", "Tidelight")
+    cards = Gtk.Box(spacing=12, homogeneous=True)
+    p.add(cards)
+    for name, (caption, wallpaper) in THEMES.items():
+        card = styled(Gtk.ToggleButton(active=name == theme), "theme-choice")
+        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        image = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(BACKGROUNDS / wallpaper), 188, 92, False)
+        layout.add(Gtk.Image.new_from_pixbuf(image))
+        layout.add(Gtk.Label(label=caption))
+        card.add(layout)
+        card.get_accessible().set_name(caption + " mode")
+        card.connect("clicked", lambda _, value=name: p.apply(
+            lambda: p.prefs.set(X, "/Net/ThemeName", value), True))
+        cards.add(card)
+    p.section("Style")
+    p.choice("Application theme", installed("themes", "gtk-3.0/gtk.css"), theme,
+             lambda v: p.apply(lambda: p.prefs.set(X, "/Net/ThemeName", v), True))
+    p.select("Icons", X, "/Net/IconThemeName", installed("icons", "index.theme"), "Tidelight")
+    p.select("Window borders", WM, "/general/theme", installed("themes", "xfwm4/themerc"), "Tidelight")
+    p.section("Text")
+    for title, channel, key, fallback in (("Interface", X, "/Gtk/FontName", "Noto Sans 11"),
+                                          ("Monospace", X, "/Gtk/MonospaceFontName", "Monospace 10"),
+                                          ("Window titles", WM, "/general/title_font", "Noto Sans Semi-Bold 11")):
+        font = Gtk.FontButton(font=p.prefs.get(channel, key, fallback), show_size=True)
+        font.connect("font-set", lambda w, ch=channel, k=key: p.apply(lambda: p.prefs.set(ch, k, w.get_font())))
+        p.row(title, font)
+    p.number("Text resolution (DPI)", X, "/Xft/DPI", 96, 72, 240)
+    p.select("Font smoothing", X, "/Xft/Antialias", [(1, "On"), (0, "Off")], 1)
+    p.select("Hinting", X, "/Xft/HintStyle", [(f"hint{k.lower()}", k) for k in
+                                           ("None", "Slight", "Medium", "Full")], "hintslight")
+
+
+def glass(p):
+    p.section("Menu bar and Dock")
+    controls = appearance_controls()
+    controls.set_margin_top(14)
+    controls.set_margin_bottom(14)
+    p.group.add(controls)
+    p.note("These preferences also apply to Tidelight windows. Increase contrast makes the panels solid.")
+
+
+def desktop(p):
+    p.section("Wallpaper")
+    display = p.get_display()
+    monitors = [display.get_monitor(i).get_model() for i in range(display.get_n_monitors())]
+    for monitor in dict.fromkeys(monitors):
+        if not monitor:
+            continue
+        base = f"/backdrop/screen0/monitor{monitor}/workspace0/"
+        key = base + "last-image"
+        current = p.prefs.get(DESKTOP, key, str(BACKGROUNDS / "prism.jpg"))
+
+        def choose(k=key):
+            chooser = Gtk.FileChooserDialog(title="Choose wallpaper", transient_for=p.window,
+                                            action=Gtk.FileChooserAction.OPEN)
+            chooser.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Choose", Gtk.ResponseType.OK)
+            images = Gtk.FileFilter()
+            images.set_name("Pictures")
+            images.add_pixbuf_formats()
+            chooser.add_filter(images)
+            path = chooser.get_filename() if chooser.run() == Gtk.ResponseType.OK else None
+            chooser.destroy()
+            if path:
+                if not GdkPixbuf.Pixbuf.get_file_info(path)[0]:
+                    raise ValueError("Choose a readable image.")
+                p.prefs.set(DESKTOP, k, path)
+                p.window.reload_page()
+
+        p.action(monitor, "Choose image…", choose, Path(current).name)
+        p.select("Image layout", DESKTOP, base + "image-style",
+                 list(enumerate(("None", "Centered", "Tiled", "Stretched", "Scaled", "Zoomed", "Spanning"))), 5)
+        p.action("Follow light and dark mode", "Restore", lambda k=key: p.apply(
+            lambda: p.prefs.set(DESKTOP, k, str(BACKGROUNDS / THEMES.get(
+                p.prefs.get(X, "/Net/ThemeName"), THEMES["Tidelight"])[1])), True))
+    p.section("Desktop icons")
+    p.select("Show", DESKTOP, "/desktop-icons/style",
+             [(0, "No icons"), (1, "Minimized windows"), (2, "Files and launchers")], 0)
+    p.number("Icon size", DESKTOP, "/desktop-icons/icon-size", 48, 16, 192, "u")
+    for key, name in (("home", "Home"), ("filesystem", "File system"), ("trash", "Trash"),
+                      ("removable", "Removable devices")):
+        p.switch(name, DESKTOP, "/desktop-icons/file-icons/show-" + key, key == "removable")
+    p.section("Menus")
+    p.switch("Right-click application menu", DESKTOP, "/desktop-menu/show", True)
+    p.switch("Middle-click window list", DESKTOP, "/windowlist-menu/show", True)
+
+
+def windows(p):
+    p.section("Focus and placement")
+    p.switch("Click a window to focus", WM, "/general/click_to_focus", True)
+    p.switch("Raise focused windows", WM, "/general/raise_on_focus")
+    p.switch("Focus new windows", WM, "/general/focus_new", True)
+    p.switch("Snap to screen edges", WM, "/general/snap_to_border", True)
+    p.switch("Snap to other windows", WM, "/general/snap_to_windows")
+    p.number("Snap distance (pixels)", WM, "/general/snap_width", 10, 0, 100)
+    p.switch("Tile when dragged to an edge", WM, "/general/tile_on_move", True)
+    p.section("Title bar")
+    p.select("Title alignment", WM, "/general/title_alignment",
+             [(k.lower(), k) for k in ("Left", "Center", "Right")], "center")
+    p.select("Double-click action", WM, "/general/double_click_action",
+             [(k.lower(), k) for k in ("Maximize", "Shade", "Hide", "Fill", "None")], "maximize")
+
+    def side(value):
+        left = value == "Left"
+        p.prefs.change([(WM, "/general/button_layout", "CHM|" if left else "|HMC"),
+                        (X, "/Gtk/DecorationLayout", "close,minimize,maximize:" if left else ":minimize,maximize,close")])
+
+    p.choice("Window controls", [(v, v) for v in ("Left", "Right")],
+             "Right" if p.prefs.get(X, "/Gtk/DecorationLayout", "").startswith(":") else "Left", side)
+    p.section("Effects")
+    p.switch("Compositing", WM, "/general/use_compositing", True, "Required for live glass.")
+    p.switch("Window shadows", WM, "/general/show_frame_shadow", True)
+    p.switch("Popup shadows", WM, "/general/show_popup_shadow", True)
+    p.number("Inactive window opacity (%)", WM, "/general/inactive_opacity", 100, 20, 100)
+
+
+def workspaces(p):
+    p.section("Virtual desktops")
+    count = p.prefs.get(WM, "/general/workspace_count", 2)
+    names = p.prefs.get(WM, "/general/workspace_names", [])
+    p.choice("Number of workspaces", [(i, str(i)) for i in range(1, 33)], count,
+             lambda value: p.apply(lambda: p.prefs.set(WM, "/general/workspace_count", int(value)), True))
+    fields = []
+    for i in range(count):
+        value = names[i] if i < len(names) else str(i + 1)
+        fields.append(p.row(f"Workspace {i + 1}", entry(value)))
+    p.action("Workspace names", "Save", lambda: p.prefs.set(
+        WM, "/general/workspace_names", [w.get_text() or str(i+1) for i, w in enumerate(fields)], "av"))
+    p.switch("Wrap around at the edges", WM, "/general/wrap_layout", True)
+    p.switch("Switch by scrolling the desktop", WM, "/general/scroll_workspaces", True)
+    p.section("Screen margins")
+    for edge in ("Top", "Right", "Bottom", "Left"):
+        p.number(edge + " (pixels)", WM, "/general/margin_" + edge.lower(), 0, 0, 300)
+
+
+def keyboard(p):
+    p.section("Typing")
+    p.switch("Repeat held keys", "keyboards", "/Default/KeyRepeat", True)
+    p.number("Repeat delay (ms)", "keyboards", "/Default/KeyRepeat/Delay", 500, 100, 2000)
+    p.number("Repeats per second", "keyboards", "/Default/KeyRepeat/Rate", 20, 1, 100)
+    p.switch("Restore Num Lock at sign-in", "keyboards", "/Default/RestoreNumlock", True)
+    p.switch("Blink text cursor", X, "/Net/CursorBlink", True)
+    p.number("Blink interval (ms)", X, "/Net/CursorBlinkTime", 1200, 100, 3000)
+    p.section("Input language")
+    layouts = Path("/usr/share/X11/xkb/rules/base.lst").read_text().split("! layout")[1].split("!")[0]
+    options = [line.split(None, 1) for line in layouts.splitlines() if line.strip()]
+    channel = "keyboard-layout"
+    p.switch("Use system layout", channel, "/Default/XkbDisable", True)
+    p.choice("Keyboard layout", options, p.prefs.get(channel, "/Default/XkbLayout", "us"),
+             lambda value: p.apply(lambda: p.prefs.change([
+                 (channel, "/Default/XkbLayout", value), (channel, "/Default/XkbVariant", ""),
+                 (channel, "/Default/XkbDisable", False)]), True), "Choosing a layout overrides the system layout.")
+    p.row("Test typing", entry())
+
+
+def shortcuts(p):
+    channel = "xfce4-keyboard-shortcuts"
+    props = p.prefs.channel(channel)
+    for prefix, heading in (("/commands/custom/", "Application shortcuts"),
+                            ("/xfwm4/custom/", "Window shortcuts")):
+        p.section(heading)
+
+        def edit(old="", value="", base=prefix):
+            values = p.form("Edit shortcut" if old else "Add shortcut",
+                            [("Shortcut", entry(old)), ("Command" if base.startswith("/commands") else
+                                                         "Window action", entry(value))],
+                            detail="Use a combination such as <Super>n or <Primary><Alt>t.")
+            if not values:
+                return
+            key, command = [v.strip() for v in values]
+            code, mods = Gtk.accelerator_parse(key)
+            if not code or not command or (not mods and code < Gdk.KEY_F1):
+                raise ValueError("Enter a valid key combination and action.")
+            key = Gtk.accelerator_name(code, mods)
+            if key != old and base + key in props:
+                raise ValueError("That shortcut is in use.")
+            writes = [(channel, base + key, command)]
+            if old and old != key:
+                writes.append((channel, base + old))
+            p.prefs.change(writes)
+            p.window.reload_page()
+
+        if prefix.startswith("/commands"):
+            p.action("Custom command", "Add…", edit)
+        for key, value in sorted(props.items()):
+            if not key.startswith(prefix) or value.get_type_string() != "s":
+                continue
+            accel = key[len(prefix):]
+            if "/" in accel:
+                continue
+            controls = Gtk.Box(spacing=6)
+            controls.add(button("Edit", lambda k=accel, v=value.unpack(), fn=edit: p.apply(lambda: fn(k, v))))
+
+            def remove(k=key, name=accel):
+                if p.form("Remove shortcut?", [], "Remove", name) is not None:
+                    p.prefs.reset(channel, k)
+                    p.window.reload_page()
+
+            controls.add(button("Remove shortcut", lambda fn=remove: p.apply(fn), "edit-delete"))
+            p.row(Gtk.accelerator_get_label(*Gtk.accelerator_parse(accel)) or accel, controls, value.unpack())
+
+
+def mouse(p):
+    p.section("Pointer")
+    p.select("Cursor theme", X, "/Gtk/CursorThemeName", installed("icons", "cursors"), "DMZ-White")
+    p.number("Cursor size", X, "/Gtk/CursorThemeSize", 24, 0, 96, detail="Use 0 for the theme default.")
+    p.number("Double-click time (ms)", X, "/Net/DoubleClickTime", 400, 100, 1500)
+    p.number("Drag threshold (pixels)", X, "/Net/DndDragThreshold", 8, 1, 48)
+    p.switch("Disable touchpad while typing", "pointers", "/DisableTouchpadWhileTyping")
+    devices = p.get_display().get_default_seat().get_slaves(Gdk.SeatCapabilities.POINTER)
+    for device in devices:
+        name = device.get_name()
+        if name.startswith("Virtual core"):
+            continue
+        path = "/" + re.sub("[^a-zA-Z0-9_-]", "", name.replace(" ", "_"))
+        p.section(name)
+        p.switch("Right-handed buttons", "pointers", path + "/RightHanded", True)
+        p.switch("Reverse scrolling", "pointers", path + "/ReverseScrolling")
+        speed = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -1, 1, .05)
+        speed.set_size_request(175, -1)
+        key = path + "/Properties/libinput_Accel_Speed"
+        speed.set_value(p.prefs.get("pointers", key, 0.0))
+        speed.connect("value-changed", lambda w, k=key: p.apply(
+            lambda: p.prefs.set("pointers", k, w.get_value())))
+        p.row("Speed", speed)
+        if device.get_source() == Gdk.InputSource.TOUCHPAD or "touchpad" in name.lower():
+            tap = path + "/Properties/libinput_Tapping_Enabled"
+            p.toggle("Tap to click", bool(p.prefs.get("pointers", tap, 0)),
+                     lambda enabled, k=tap: p.prefs.set("pointers", k, int(enabled)))
+
+
+def accessibility(p):
+    p.section("Assistance")
+    p.switch("Assistive technologies at sign-in", "xfce4-session", "/general/StartAssistiveTechnologies")
+    p.switch("Find pointer with Ctrl", "accessibility", "/FindCursor")
+    p.switch("Control pointer with number pad", "accessibility", "/MouseKeys")
+    p.section("Keyboard aids")
+    p.switch("Enable accessibility shortcuts", "accessibility", "/AccessXKeys")
+    p.switch("Sticky keys", "accessibility", "/StickyKeys")
+    p.switch("Press twice to lock a modifier", "accessibility", "/StickyKeys/LatchToLock")
+    p.switch("Slow keys", "accessibility", "/SlowKeys")
+    p.number("Minimum press (ms)", "accessibility", "/SlowKeys/Delay", 100, 1, 2000)
+    p.switch("Bounce keys", "accessibility", "/BounceKeys")
+    p.number("Ignore repeat presses for (ms)", "accessibility", "/BounceKeys/Delay", 100, 1, 2000)
+    p.section("Visual accessibility")
+    p.action("Contrast, transparency and motion", "Prism glass", lambda: p.window.navigate("glass"))

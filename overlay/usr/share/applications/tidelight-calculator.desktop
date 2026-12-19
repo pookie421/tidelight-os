@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Calculate with decimals and percentages
+Icon=tidelight-calculator
+Exec=/usr/bin/tidelight-calculator
+TryExec=/usr/bin/tidelight-calculator
+Terminal=false
+StartupNotify=true
+Categories=GTK;Utility;Calculator;
+Keywords=math;arithmetic;percent;

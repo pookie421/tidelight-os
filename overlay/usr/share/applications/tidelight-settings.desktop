@@ -1,10 +1,11 @@
 [Desktop Entry]
 Type=Application
 Name=Tidelight Settings
-Comment=Open desktop and system settings from Tidelight Hub
+Comment=Manage the desktop, devices, connections and system preferences
 Icon=tidelight-settings
-Exec=/usr/bin/tidelight-welcome --settings
-TryExec=/usr/bin/tidelight-welcome
+Exec=/usr/bin/tidelight-settings
+TryExec=/usr/bin/tidelight-settings
 Terminal=false
-Categories=Settings;
-Keywords=preferences;configuration;display;network;accessibility;
+StartupNotify=true
+Categories=GTK;Settings;DesktopSettings;
+Keywords=preferences;configuration;display;network;accessibility;wallpaper;prism;glass;keyboard;mouse;power;sound;time;notifications;shortcuts;

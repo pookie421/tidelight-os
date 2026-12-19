@@ -47,15 +47,51 @@ settings. Use a fresh user when testing changes to defaults.
 | Panel materials | [Panel service](../../overlay/usr/lib/tidelight/panel-glass), [X11 capture](../../overlay/usr/lib/tidelight/backdrop.py), [renderer](../../overlay/usr/lib/tidelight/optics.py) and [shader](../../overlay/usr/share/tidelight/glass.frag) | GTK menus, window switcher and Dock. The shader refracts live window tiles over the wallpaper and falls back to a solid surface when unavailable. |
 | Appearance | [Schema](../../overlay/usr/share/glib-2.0/schemas/org.tidelight.glass.gschema.xml), [preferences](../../overlay/usr/lib/tidelight/glass_settings.py) and [navigation](../../overlay/usr/lib/tidelight/navigation.py) | Per-user tint, contrast, motion and brightness controls. |
 | Theme | [Tidelight theme](../../overlay/usr/share/themes/Tidelight/) and [Xfwm asset generator](../../scripts/generate-xfwm-assets.py) | GTK widget styles and window decorations. |
-| Desktop apps and shortcuts | [App entry points](../../overlay/usr/bin/), [desktop entries](../../overlay/usr/share/applications/), and [runtime helpers](../../overlay/usr/lib/tidelight/) | Application launcher, Hub, Software, and browser fallback. |
+| Desktop apps and shortcuts | [App entry points](../../overlay/usr/bin/), [desktop entries](../../overlay/usr/share/applications/), and [runtime helpers](../../overlay/usr/lib/tidelight/) | Launcher, Hub, Software, Files, Text Editor, Preview, Terminal, Web, Calculator and Screenshot. |
 | Artwork | [Backgrounds](../../overlay/usr/share/backgrounds/tidelight/) and [icons](../../overlay/usr/share/icons/) | Tidelight icons and the two supplied wallpapers. |
+
+## Building a Tidelight app
+
+The [shared window](../../overlay/usr/lib/tidelight/workspace.py) uses the
+same [GTK application](../../overlay/usr/lib/tidelight/desktop_ui.py) and
+[stylesheet](../../overlay/usr/share/tidelight/desktop-apps.css) as Hub and
+Software. Each tool defines its own commands, content and startup arguments.
+A new process owns each tool window, so Shift-click can start another one.
+Use the theme's semantic colors, the shared buttons and status line, and
+the existing appearance settings. Keep the panel renderer out of app content.
+
+The source package owns the front ends and interaction logic. GTK and GIO
+provide widgets and file services. GtkSourceView provides text editing,
+VTE handles terminal emulation, WebKitGTK renders web pages, and Poppler
+and GdkPixbuf decode documents and pictures. The distribution supplies
+updates for those libraries. Thunar remains available for Xfce integration
+and File Roller handles archives.
+
+Register each tool in Applications and the launcher's favorites. The
+session's [MIME defaults](../../overlay/etc/xdg/xdg-tidelight/mimeapps.list)
+and [Xfce helpers](../../overlay/etc/xdg/xdg-tidelight/xfce4/helpers.rc)
+sit below per-user choices. Give each window a matching panel identity,
+full-color icon and monochrome switcher symbol.
+
+## System preferences
+
+[Tidelight Settings](../../overlay/usr/bin/tidelight-settings) runs as one
+GTK application. The [catalog](../../overlay/usr/lib/tidelight/settings_catalog.py)
+maps application search results to the same page identifiers accepted by
+`tidelight-settings displays` and other direct launches. Extend the catalog and
+provide a matching page function in the desktop, device or system module.
+[Shared widgets](../../overlay/usr/lib/tidelight/settings_ui.py) handle rows,
+dialogs and device queries. The [backend](../../overlay/usr/lib/tidelight/settings_backend.py)
+uses typed Xfconf values over the session bus. NetworkManager, PipeWire,
+RandR, AccountsService and systemd handle their respective system changes.
+Privileged operations remain subject to the system's authorization policy.
 
 ## Desktop behavior to preserve
 
-- Tidelight Hub can open once at first sign-in and offers a separate
-  preference to open at later sign-ins. Help and preferences remain
+- Tidelight Hub can open once at first sign-in and uses **Settings →
+  Session & startup** to control later sign-ins. Help and preferences remain
   available from the launcher.
-- Web opens a configured browser and offers Tidelight Software when a browser
+- The Web shortcut opens a configured browser and offers Tidelight Software when a browser
   is unavailable.
 - Tidelight Software uses PackageKit for package operations. The system
   package services handle repository authentication and authorization.

@@ -1,0 +1,6 @@
+<schemalist>
+  <schema id="org.tidelight.files" path="/org/tidelight/files/">
+    <key name="show-hidden" type="b"><default>false</default></key>
+    <key name="single-click" type="b"><default>false</default></key>
+  </schema>
+</schemalist>

@@ -71,3 +71,72 @@ window.tide-contrast .action-card, window.tide-contrast .app-tabs button:checked
 }
 .tidelight-app .app-banner button.suggested-action:hover { background: #9ffbed; }
 .tidelight-app .session-action { color: @tide_glow; font-weight: 600; }
+
+/* The same command strip, inset work surface and status line in every tool. */
+.workspace .tools {
+  background: @tide_sidebar;
+  border-radius: 14px;
+  padding: 5px;
+}
+.workspace .tools button.flat, .workspace .places button.flat {
+  border-radius: 10px;
+  color: @tide_ink;
+  min-width: 24px;
+  min-height: 26px;
+}
+.workspace .tools button.flat:disabled { color: @tide_muted; opacity: .5; }
+.workspace button.flat:hover { background: @tide_hover; }
+.workspace .canvas {
+  background: @tide_surface;
+  border-radius: 12px;
+  padding: 5px;
+}
+.workspace .canvas viewport, .workspace .canvas treeview.view:not(:selected),
+.workspace .canvas textview, .workspace .canvas textview text {
+  background-color: @tide_surface;
+  color: @tide_ink;
+}
+.workspace .places { background: @tide_sidebar; border-radius: 12px; padding: 6px; }
+.workspace .places button { padding: 5px 10px; }
+.workspace .places button.here { background: @tide_accent; color: white; }
+.workspace .readout { font-size: 23pt; font-weight: 600; }
+.workspace .keypad button { font-size: 14pt; font-weight: 600; min-height: 34px; }
+.workspace .keypad button.operation { background: @tide_hover; color: @tide_glow; }
+window.workspace.tide-contrast .tools, window.workspace.tide-contrast .canvas,
+window.workspace.tide-contrast .places { box-shadow: inset 0 0 0 1px @tide_ink; }
+.workspace placessidebar row.sidebar-row { border-radius: 9px; margin: 2px; }
+.workspace treeview header button {
+  background: @tide_surface;
+  border: none;
+  border-bottom: 1px solid @tide_border;
+  color: @tide_muted;
+}
+
+.settings-window .settings-nav {
+  background: @tide_sidebar;
+  padding: 14px 10px 12px;
+  border-radius: 0 0 0 15px;
+}
+.settings-window .settings-nav list { background: transparent; }
+.settings-window .settings-nav row {
+  min-height: 33px;
+  padding: 3px 12px;
+  margin: 1px 0;
+  border-radius: 10px;
+}
+.settings-window .settings-nav row:hover:not(:selected) { background: @tide_hover; }
+.settings-window .settings-nav row:selected { background: @tide_accent; color: white; }
+.settings-window .settings-nav row:focus { outline: 2px solid @tide_glow; outline-offset: -2px; }
+.settings-window .setting-group {
+  background: @tide_surface;
+  color: @tide_ink;
+  border-radius: 14px;
+  padding: 0 14px;
+}
+.settings-window .setting-row { min-height: 32px; padding: 9px 0; }
+.settings-window .setting-row + .setting-row { border-top: 1px solid alpha(@tide_border, .55); }
+.settings-window .theme-choice { background: @tide_surface; color: @tide_ink; padding: 8px; border-radius: 13px; }
+.settings-window .theme-choice:checked { box-shadow: inset 0 0 0 2px @tide_glow; }
+.settings-window .theme-choice:hover { background: @tide_hover; }
+.settings-window.tide-contrast .setting-group { box-shadow: inset 0 0 0 1px @tide_ink; }
+.settings-window.tide-contrast .setting-group .muted { color: @tide_ink; }

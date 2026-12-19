@@ -1,5 +1,16 @@
 [Default Applications]
-x-scheme-handler/http=org.gnome.Epiphany.desktop;
-x-scheme-handler/https=org.gnome.Epiphany.desktop;
-text/html=org.gnome.Epiphany.desktop;
-application/xhtml+xml=org.gnome.Epiphany.desktop;
+inode/directory=tidelight-files.desktop;
+x-scheme-handler/http=tidelight-web.desktop;
+x-scheme-handler/https=tidelight-web.desktop;
+text/html=tidelight-web.desktop;
+application/xhtml+xml=tidelight-web.desktop;
+text/plain=tidelight-editor.desktop;
+text/markdown=tidelight-editor.desktop;
+text/x-log=tidelight-editor.desktop;
+application/json=tidelight-editor.desktop;
+image/png=tidelight-preview.desktop;
+image/jpeg=tidelight-preview.desktop;
+image/gif=tidelight-preview.desktop;
+image/bmp=tidelight-preview.desktop;
+image/tiff=tidelight-preview.desktop;
+application/pdf=tidelight-preview.desktop;

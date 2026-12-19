@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Run commands in a shell
+Icon=tidelight-terminal
+Exec=/usr/bin/tidelight-terminal
+TryExec=/usr/bin/tidelight-terminal
+Terminal=false
+StartupNotify=true
+Categories=GTK;System;TerminalEmulator;
+Keywords=console;shell;command;

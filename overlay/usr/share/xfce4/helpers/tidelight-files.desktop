@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-XFCE-Helper
+Name=Tidelight Files
+Icon=tidelight-files
+Exec=/usr/bin/tidelight-files
+X-XFCE-Binaries=tidelight-files;
+X-XFCE-Category=FileManager
+X-XFCE-Commands=%B;
+X-XFCE-CommandsWithParameter=%B "%s";

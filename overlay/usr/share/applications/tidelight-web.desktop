@@ -1,10 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=Web Browser
-Comment=Open your preferred web browser
+Name=Web
+Comment=Browse the web with Tidelight
 Icon=tidelight-web
-Exec=/usr/lib/tidelight/open-browser %u
-TryExec=/usr/lib/tidelight/open-browser
+Exec=/usr/bin/tidelight-web %u
+TryExec=/usr/bin/tidelight-web
 Terminal=false
-Categories=Network;WebBrowser;
-Keywords=internet;web;browser;
+StartupNotify=true
+Categories=GTK;Network;WebBrowser;
+Keywords=internet;browser;search;
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;application/xhtml+xml;
