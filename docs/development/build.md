@@ -1,28 +1,76 @@
 # Build the ISO
 
-Run the builder on a root-capable x86-64 Ubuntu 26.04 host or VM with internet
-access to the Ubuntu package archive. Allow about 15 GB of working space,
-plus space for any VM disks. On Apple Silicon, use an emulated x86-64 Linux
-VM to build the ISO.
+[Download the current source ZIP](https://github.com/pookie421/tidelight-os/archive/refs/heads/main.zip)
+and extract the whole folder. Both launchers build that folder, including
+any local edits. They install the tools in Ubuntu, run the project checks,
+download the Ubuntu packages and verify the ISO. Allow 20 GB free for the
+build and output, plus space for the OS. Keep the computer online.
 
-## Get the tagged source
+## Windows
 
-Use Git to check out the [2.6 Beta 2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
-or extract its source archive. Run the build commands from the repository root.
+Use an Intel or AMD PC. If you already have **Ubuntu-26.04** running
+under WSL 2, skip to step 3.
+
+1. Open PowerShell as Administrator and run `wsl --install -d Ubuntu-26.04`.
+   Restart if prompted.
+2. Open **Ubuntu-26.04** and create your Linux username and password.
+   [Microsoft's WSL setup guide](https://learn.microsoft.com/en-us/windows/wsl/install)
+   covers installation issues.
+3. Extract the current ZIP to a local folder such as `C:\Tidelight`.
+   Double-click **build.bat**. Enter your Linux password when prompted.
+   The password stays invisible as you type.
+4. After **Build verified** appears, open **dist** beside **build.bat**.
+
+The batch file starts the same Ubuntu builder as the Linux instructions.
+It stages files in your Linux home directory so the image keeps Linux
+permissions and symbolic links. The finished files are copied back
+to Windows. You can repeat step 3 for a new source download.
+
+## Ubuntu and Mac
+
+Use an x86-64 Ubuntu 26.04 machine or VM with sudo access. On an Apple
+Silicon Mac, create an emulated x86-64 Ubuntu VM. Download and extract
+the source inside Ubuntu. Open a terminal in the folder with `build.sh`
+and run one command.
 
 ```sh
-git clone --branch v2.6-beta2 --single-branch https://github.com/pookie421/tidelight-os.git
-cd tidelight-os
+bash build.sh
 ```
 
+## Find the result
+
+Open `dist/` in the original folder. Attach
+`tidelight-os-2.6-beta2-amd64.iso` to a VM as a virtual DVD. Keep
+`tidelight-os-2.6-beta2-amd64.iso.sha256` beside it.
+[Try the live desktop](../user/try-and-install.md)
+
+- **Missing launcher** — The original [v2.6-beta2 release](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
+  predates these launchers. Use the current ZIP above or the manual
+  commands below for the tagged source.
+- **Ubuntu cannot start** — Run `wsl -l -v` in PowerShell. Confirm
+  `Ubuntu-26.04` appears with version 2 and finish its first launch.
+- **Output already exists** — Move the previous ISO and its checksum
+  together before retrying. The launcher leaves earlier builds in place.
+- **Matching a specific build** — Save the source ZIP for that commit.
+  On GitHub, browse the commit and use **Code → Download ZIP**.
+  Ubuntu packages can change between builds, so use the checksum
+  created alongside your own ISO.
+
 ## Install build tools
+
+Skip this section when using the launchers. For a manual build, extract
+the source on a Linux filesystem and run the following commands from its
+root. Git users can clone the current version with
+`git clone https://github.com/pookie421/tidelight-os.git`. To reproduce
+the earlier source snapshot, run `git switch --detach v2.6-beta2` in that
+clone.
 
 On an amd64 Ubuntu 26.04 build host, install the tools from the package manager.
 
 ```sh
 sudo apt update
 sudo apt install debootstrap ubuntu-keyring dpkg util-linux xorriso squashfs-tools \
-  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3 python3-gi gir1.2-gdkpixbuf-2.0 g++
+  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3 python3-gi gir1.2-gdkpixbuf-2.0 glycin-loaders g++
 ```
 
 The builder assembles an amd64 Ubuntu package filesystem, installs the
@@ -113,7 +161,7 @@ diff -u docs/releases/2.6-beta2-reference.manifest dist/local.manifest
 
 The builder also runs [check-payload.py](../../scripts/check-payload.py)
 on the filesystem extracted from the ISO. It checks the regular files in
-both overlays and the generated library against the packaged contents and the executable bits.
+both overlays, the native library and the smaller wallpapers against the staged files, including the executable bits.
 A mismatch stops publication before checksums are written.
 
 Use your actual filename if you passed `--output`. Boot the exact candidate

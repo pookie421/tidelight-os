@@ -15,7 +15,7 @@ mirror=https://archive.ubuntu.com/ubuntu
 
 usage() {
     cat <<'HELP'
-Usage: scripts/build-iso.sh [--output PATH]
+Usage: scripts/build-iso.sh [--output PATH] | --print-name
 
 Build a Tidelight OS live and installation ISO from signed Ubuntu archive
 packages. Run as root on an x86-64 Ubuntu 26.04 Linux build host or VM.
@@ -31,6 +31,10 @@ fail() {
 original_arguments=("$@")
 while (( $# )); do
     case "$1" in
+        --print-name)
+            printf '%s\n' "${output##*/}"
+            exit 0
+            ;;
         --output)
             (( $# >= 2 )) && [[ -n "$2" ]] || fail "--output requires a path."
             output=$2

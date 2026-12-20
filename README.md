@@ -10,15 +10,15 @@ Xfce session on X11.
 
 ## Try the beta
 
-The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
-includes source code, a reference ISO checksum and a package manifest.
-[Build the bootable ISO locally](#build-from-source) to try it in a VM or
-on a spare computer.
+**[Download the current source ZIP](https://github.com/pookie421/tidelight-os/archive/refs/heads/main.zip)**
+for the updated menus, light and dark themes, spring animations and build
+launchers. The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
+contains an earlier source snapshot, a reference checksum and a package
+manifest. There is no ISO attached to that release.
 
-The latest
-[performance test image](docs/testing/prism.md#performance-test-image)
-reached the live desktop in both BIOS and UEFI virtual machines.
-Installation on that image and upgrades from 2.5 remain unverified.
+The [appearance test image](docs/testing/prism.md#appearance-test-image)
+reached the live desktop in QEMU. Installation and upgrades from 2.5
+remain unverified.
 
 1. [Build the ISO](#build-from-source) or [verify an existing image](docs/user/try-and-install.md#check-the-image).
 2. Attach the ISO to an x86-64 VM with two virtual CPUs and 4 GB of RAM.
@@ -67,24 +67,19 @@ for the test setup and limits.
 
 ## Build from source
 
-Use an x86-64 Ubuntu 26.04 host or VM with root access, an internet
-connection and about 15 GB of free working space. Install Git and the
-[build dependencies](docs/development/build.md#install-build-tools),
-including `g++`, then run the following commands.
+Extract the [current source ZIP](https://github.com/pookie421/tidelight-os/archive/refs/heads/main.zip).
+Allow 20 GB free, internet access and a Linux account with sudo privileges.
 
-```sh
-git clone --branch v2.6-beta2 --single-branch https://github.com/pookie421/tidelight-os.git
-cd tidelight-os
-./scripts/check.sh
-sudo ./scripts/build-iso.sh
-(cd dist && sha256sum -c tidelight-os-2.6-beta2-amd64.iso.sha256)
-```
+| Platform | How to build |
+| --- | --- |
+| Windows on Intel or AMD | [Set up Ubuntu 26.04 in WSL 2 once](docs/development/build.md#windows), then double-click **build.bat** in the extracted folder. |
+| Ubuntu 26.04 on x86-64 | Open a terminal in the extracted folder and run `bash build.sh`. |
+| Mac | Use an x86-64 Ubuntu 26.04 VM. On Apple Silicon, choose x86-64 emulation. Run `bash build.sh` inside Ubuntu. |
 
-The builder writes the ISO and its SHA-256 checksum to `dist/`.
-Use that checksum for your build. The release checksum identifies the
-specific image tested in QEMU, and package versions can change between builds.
-If an earlier build already exists, choose a [different output path](docs/development/build.md#produce-an-image)
-and verify the matching checksum file.
+The launcher installs the build tools, downloads Ubuntu packages, checks
+the source and verifies the finished image. Open `dist/` for
+`tidelight-os-2.6-beta2-amd64.iso` and its `.sha256` file.
+[Build guide and troubleshooting](docs/development/build.md)
 
 ## Contribute
 

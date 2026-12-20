@@ -11,9 +11,10 @@ try its actual display, Wi-Fi, sound, and input devices.
 
 ## Get the image
 
-The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
-provides source archives and two files describing the tested image. To get
-a bootable ISO, [build from source](../../README.md#build-from-source).
+Download the [current source ZIP](https://github.com/pookie421/tidelight-os/archive/refs/heads/main.zip)
+and [build the ISO](../../README.md#build-from-source). The earlier
+[v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
+predates the Windows and Ubuntu build launchers.
 The builder writes `tidelight-os-2.6-beta2-amd64.iso` and the matching
 `.iso.sha256` file into `dist/`. Keep them together and use that generated
 checksum when verifying your own build.

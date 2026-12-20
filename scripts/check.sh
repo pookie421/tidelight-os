@@ -2,8 +2,10 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+bash -n build.sh
 bash -n scripts/build-iso.sh
 sh -n image/brand-live.sh
+python3 -B scripts/check-build-source.py
 ./scripts/check-display.sh
 python3 -B scripts/check-apps.py
 python3 -B scripts/check-motion.py
