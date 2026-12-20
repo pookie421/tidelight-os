@@ -6,7 +6,7 @@ from subprocess import check_output, run
 from tempfile import TemporaryDirectory
 
 
-def verify_payload(squashfs, native=None, display_wallpapers=None):
+def verify_payload(squashfs, native=None, display_wallpapers=None, apps=None):
     project = Path(__file__).resolve().parents[1]
     listing = check_output(["unsquashfs", "-ls", squashfs, "usr/share/backgrounds"], text=True)
     gallery = {name for name in listing.splitlines() if name.lower().endswith(
@@ -16,6 +16,10 @@ def verify_payload(squashfs, native=None, display_wallpapers=None):
     if gallery != expected:
         raise SystemExit(f"Unexpected wallpaper inventory: {gallery ^ expected}")
     files = {}
+    if apps:
+        for app in ("files", "editor", "terminal", "preview", "web", "calculator", "screenshot"):
+            name = f"tidelight-{app}"
+            files[Path("usr/bin") / name] = apps / name
     if native:
         files[Path("usr/lib/tidelight/desktop-fast.so")] = native
     if display_wallpapers:
@@ -44,7 +48,8 @@ def verify_payload(squashfs, native=None, display_wallpapers=None):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("squashfs", type=Path)
+    parser.add_argument("--apps", type=Path)
     parser.add_argument("--native", type=Path)
     parser.add_argument("--display-wallpapers", type=Path)
     args = parser.parse_args()
-    verify_payload(args.squashfs, args.native, args.display_wallpapers)
+    verify_payload(args.squashfs, args.native, args.display_wallpapers, args.apps)

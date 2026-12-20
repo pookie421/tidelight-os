@@ -1,6 +1,7 @@
 """Check the application defaults and calculator without GTK or a display."""
 from configparser import ConfigParser
-from decimal import DecimalException
+import subprocess
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import sys
 import unittest
@@ -8,7 +9,6 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1] / "overlay"
 SHARE = ROOT / "usr/share"
 sys.path.insert(0, str(ROOT / "usr/lib/tidelight"))
-from calculation import calculate
 from settings_catalog import PAGES, ROUTES
 
 
@@ -54,12 +54,11 @@ class ApplicationChecks(unittest.TestCase):
             self.assertEqual(defaults[kind], f"tidelight-{tool}.desktop;")
 
     def test_expressions(self):
-        for expression, result in (("0.1+0.2", "0.3"), ("−3×(8−2)÷2", "-9"),
-                                   ("1 + 2 * 3", "7"), ("50% + .25", "0.75")):
-            self.assertEqual(calculate(expression), result)
-        for invalid in ("", "1/0", "1 2", "3+", "(4", "5**6", "abc", "2" * 257):
-            with self.assertRaises((DecimalException, ValueError)):
-                calculate(invalid)
+        with TemporaryDirectory() as tmp:
+            program = Path(tmp) / "calculation"
+            subprocess.run(["c++", "-std=c++17", ROOT.parent / "native/tests/calculation.cpp",
+                            "-o", program], check=True)
+            subprocess.run([program], check=True)
 
 
 if __name__ == "__main__":

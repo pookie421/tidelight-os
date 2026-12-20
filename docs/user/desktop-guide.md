@@ -30,13 +30,13 @@ Select a tool's window in the Dock or switcher to return to your work.
 
 | App | What to try |
 | --- | --- |
-| **Files** | Press **Ctrl+L** to enter a folder or **Ctrl+F** to filter its contents. Use **Ctrl+H** for hidden files. The menu offers rename, copy, cut, paste, Trash, restore and **Open in Terminal**. Copy individual files or move items within the same window. |
-| **Text Editor** | Open a UTF-8 file up to 16 MiB. Use **Ctrl+F** to find text, **F3** for the next match and **Ctrl+Shift+S** to save a copy. If another app changes the file, save your edits under another name. |
-| **Preview** | Open a picture or PDF with **Ctrl+O**. Use the arrow keys for PDF pages, **Ctrl++** and **Ctrl+−** for zoom, and **Ctrl+0** to fit. Rotating a picture changes only the view. |
-| **Web** | Press **Ctrl+L** to enter a URL or search with DuckDuckGo. Use **Alt+Left** and **Alt+Right** for history and **Ctrl+N** for another window. |
-| **Terminal** | Use **Ctrl+Shift+C** and **Ctrl+Shift+V** to copy and paste. Type `exit` to end the shell. |
-| **Calculator** | Type an expression or use the keypad. Parentheses and percentages work, so `(12 + 8) × 15%` gives 3. Press **Enter** to calculate or **Esc** to clear. |
-| **Screenshot** | Use **Print** for the screen, **Alt+Print** for the active window or **Shift+Print** to drag a rectangle. Review the image, then copy it or save a PNG. |
+| **Files** | Open a tab with **Ctrl+T**, select multiple rows with Ctrl or Shift, and click column headings to sort. Use **Ctrl+F** to filter or **Ctrl+H** for hidden items. Drag to copy, or copy and paste between windows. Thunar handles nested transfers, conflicts and cancellation. Use **Network** for a share such as `smb://server/share`. Archive and Extract open File Roller. |
+| **Text Editor** | Open documents in tabs. Use **Ctrl+F** for find and replace. Select the encoding before reloading or saving. Syntax highlighting follows the filename for files up to 1 MiB. Larger than 16 MiB opens read-only in 512 KiB blocks. Edited drafts autosave every five seconds and reopen as unsaved documents after a crash. Save explicitly to update the original file. |
+| **Preview** | Open a picture or PDF with **Ctrl+O**. Enter a password if prompted. Search a PDF, choose a thumbnail, or use **Page Up** and **Page Down**. **Ctrl+P** prints. Large images are decoded at up to 4096 pixels per side. Rotation affects the view and printout. |
+| **Web** | Use **Ctrl+L** for a URL or search, **Ctrl+T** for a tab and the star for bookmarks. Downloads shows progress and cancellation. Private windows use temporary website storage and disable history and bookmarks. Downloaded files remain on disk. Cookie and tracking settings apply to the current window. Invalid certificates block navigation. |
+| **Terminal** | Choose a profile and use **Ctrl+Shift+T** for another tab. **Ctrl+Shift+F** searches scrollback. Change the font or edit shortcuts with GTK accelerator names such as `<Ctrl><Shift>c`. |
+| **Calculator** | Select a history row to reuse a result. Scientific functions use radians. Enter `(12 + 8) × 15%` and press Enter for 3. Choose two length, mass or temperature units and select **Convert**. |
+| **Screenshot** | Use **Print** for all displays, **Alt+Print** for the active window or **Shift+Print** to crop the preview. Choose a monitor and delay, then capture. Draw lines or rectangles before copying or saving. **Record screen** captures all displays to a new silent WebM file. Restore the window and stop to finish. |
 
 ## Pair two windows
 

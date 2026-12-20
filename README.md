@@ -42,15 +42,18 @@ at least 25 GB and follow the [installation guide](docs/user/try-and-install.md#
 
 The [app suite](docs/user/desktop-guide.md#tidelight-apps) includes Files,
 Text Editor, Preview, Web, Terminal, Calculator and Screenshot.
+The current source builds all seven as [C++17 GTK applications](native/apps).
 Use **Software** to find packages and install updates. Select the sliders
 in the menu bar to switch themes or reduce transparency.
 
 ## Performance
 
-Files now sorts each folder once and reuses search keys while filtering.
+Files enumerates folders on a worker and reuses search keys while filtering.
 A C++17 library handles launcher matching and panel pixel processing.
 The live image also enables parallel SquashFS decompression using Ubuntu's
 standard kernel.
+
+The following measurements predate the seven-app rewrite.
 
 | Median time in QEMU | Earlier build | Performance build |
 | --- | ---: | ---: |

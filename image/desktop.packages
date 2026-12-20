@@ -77,10 +77,14 @@ python3-gi
 gir1.2-gtk-3.0
 orca
 # Engines used by the native Tidelight tools
-gir1.2-gtksource-4
-gir1.2-vte-2.91
-gir1.2-webkit2-4.1
-gir1.2-poppler-0.18
+libgtksourceview-4-0
+libvte-2.91-0
+libwebkit2gtk-4.1-0
+libpoppler-glib8t64
+libstdc++6
+gstreamer1.0-tools
+gstreamer1.0-plugins-good
+gstreamer1.0-plugins-base
 python3-gi-cairo
 file-roller
 zenity

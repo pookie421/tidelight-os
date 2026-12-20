@@ -174,13 +174,15 @@ restore the image policy. Preserve any existing local overrides.
 
 ## Application changes
 
+The timings above describe the earlier Python applications. The native Files fixture now reports individual filter samples and checks recursive copying. Measure fresh images before drawing performance conclusions.
+
 | Area | Work removed | Tradeoff |
 | --- | --- | --- |
-| [Files](../../overlay/usr/bin/tidelight-files) | Fold each filename once and reorder the model once after the last asynchronous batch. Reuse hidden flags and the folded query during filtering. | Keeps one key per row and a temporary list of sort keys. Rows can arrive before final ordering. |
+| [Files](../../native/apps/files.cpp) | Fold each filename once and reorder the model once after the last asynchronous batch. Reuse hidden flags and the folded query during filtering. | Keeps one key per row. Directory enumeration finishes on a worker before rows appear. |
 | [Launcher](../../overlay/usr/bin/tidelight-launcher) | Build a reusable search index when the application catalog changes. Match title and metadata in C++, preserving favorites, accents, keyword ranking and Settings routes. Skip GTK sorting when a narrower query preserves order. | The index retains UTF-8 copies of normalized keys. |
 | [Prism](../../overlay/usr/lib/tidelight/panel-glass) | Use C++ for wallpaper channel conversion and sparse brightness sampling. Skip captures when a strip's intersecting window stack is unchanged. XDamage still handles repaints. | X11 round trips, compositing and the OpenGL shader remain. |
 | [Settings](../../overlay/usr/lib/tidelight/settings_backend.py) | Read typed Xfconf dictionary entries in one pass. Split search terms once per query. | Calls to Xfconf still run on the calling thread. |
-| [Preview](../../overlay/usr/lib/tidelight/preview_area.py) and [Screenshot](../../overlay/usr/bin/tidelight-screenshot) | Reuse a Cairo surface for redraws and a single captured frame throughout area selection. | Preview retains one extra surface up to 32 MiB. Larger images bypass that cache. Area selection holds a full capture surface during the drag. |
+| [Preview](../../native/apps/preview.cpp) and [Screenshot](../../native/apps/screenshot.cpp) | Decode images at up to 4096 pixels per side and reuse one capture while selecting an area. | Preview may downsample large pictures. Screenshot holds the capture during a drag. |
 
 ### Native code measurements
 

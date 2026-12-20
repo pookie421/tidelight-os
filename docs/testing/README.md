@@ -42,12 +42,22 @@ check search, parse display and network data and test preference changes
 in a disposable Xfconf channel. In a VM, use **Super+P** to try a different
 resolution. Leave it unconfirmed and verify that it reverts after 15 seconds.
 
-Run `python3 scripts/check-tools.py -v` to exercise the seven desktop
-tools. It uses temporary files and a local HTML page, starts a short-lived
-terminal command, and captures the screen to a temporary PNG. Close
-sensitive windows before testing. Also test region selection, switching
-themes with apps open, restoring a file from Trash, canceling an unsaved
-edit and opening a file from Files.
+With the [native build dependencies](../development/build.md) installed, run
+`python3 scripts/check-tools.py -v` from the checkout in a disposable X11
+session. The harness compiles the actual app entry points, drives the GTK
+widgets and uses temporary files. It captures the screen, so close sensitive
+windows first. Web checks local HTML, CSS Grid, JavaScript modules, fetch and
+WebAssembly. Files tests filtering, selection and a recursive clipboard copy
+through Thunar. The editor test includes external changes and a large file.
+
+Before releasing, test a mounted network share, duplicate-name conflicts,
+cancellation, drag and drop between windows, archives and Trash restore.
+Check a PDF with a password and print to a real printer. Force-close an editor
+with an unsaved draft after five seconds and reopen it. Use two displays to
+check delayed capture, annotations and WebM playback. Exercise a real HTTPS
+site, permission prompts, cookie blocking, private browsing, download
+cancellation and a site with an invalid certificate. After refreshing APT
+metadata, run `scripts/check-webkit.sh` on the installed system.
 
 Run `python3 scripts/check-glass.py -v` in the same session to exercise
 the OpenGL shader and the navigation spring. The test uses Python Cairo

@@ -50,7 +50,7 @@ done
 
 [[ "$(uname -s)/$(uname -m)" = Linux/x86_64 ]] || fail "Use an x86-64 Linux build host or VM."
 (( EUID == 0 )) || fail "Run this builder as root inside your Linux build environment."
-for command in c++ debootstrap dpkg-deb grub-mkrescue grub-script-check mformat mksquashfs \
+for command in pkg-config c++ debootstrap dpkg-deb grub-mkrescue grub-script-check mformat mksquashfs \
     unsquashfs mount umount mountpoint unshare xorriso python3; do
     command -v "$command" >/dev/null || fail "Required build tool is missing: $command"
 done
@@ -144,15 +144,22 @@ printf 'en_US.UTF-8 UTF-8\n' > "$root/etc/locale.gen"
 native="$work/desktop-fast.so"
 "$project_dir/scripts/build-native.sh" "$native"
 python3 "$prepare" package "$project_dir" "$work/tidelight-desktop" tidelight-desktop "$package_version" --native "$native"
+apps="$work/tidelight-desktop/usr/bin"
+"$project_dir/scripts/build-apps.sh" "$apps"
 python3 "$prepare" wallpapers "$work/tidelight-desktop"
 python3 "$prepare" package "$project_dir" "$work/tidelight-live" tidelight-live "$package_version"
 for package in tidelight-desktop tidelight-live; do
     dpkg-deb --root-owner-group --build "$work/$package" "$root/tmp/$package.deb"
 done
 
-chroot_run apt-get update
+chroot_run apt-get -o APT::Update::Error-Mode=any update
 # Resolve and install the packages through the normal APT dependency solver.
 chroot_run apt-get -y --no-install-recommends install /tmp/tidelight-desktop.deb /tmp/tidelight-live.deb
+chroot_run /bin/sh -s < "$project_dir/scripts/check-webkit.sh"
+for app in files editor terminal preview web calculator screenshot; do
+    libs=$(chroot_run ldd "/usr/bin/tidelight-$app")
+    [[ $libs != *"not found"* ]] || fail "$app has unresolved dependencies: $libs"
+done
 chroot_run python3 -I -B -c '
 import sys
 sys.path.insert(0, "/usr/lib/tidelight")
@@ -228,7 +235,7 @@ python3 "$prepare" media "$tree"
 printf 'Writing the hybrid BIOS and UEFI ISO.\n'
 grub-mkrescue -o "$work/image.iso" "$tree" -- -volid TIDELIGHT_OS -padding 0
 python3 "$prepare" verify "$work/image.iso" "$tree" "$work/verified"
-python3 "$project_dir/scripts/check-payload.py" "$work/verified/casper/filesystem.squashfs" --native "$native" \
+python3 "$project_dir/scripts/check-payload.py" "$work/verified/casper/filesystem.squashfs" --native "$native" --apps "$apps" \
     --display-wallpapers "$work/tidelight-desktop/usr/share/tidelight/hd"
 python3 "$prepare" publish "$work/image.iso" "$output"
 printf 'Built %s\nSHA-256: %s.sha256\n' "$output" "$output"

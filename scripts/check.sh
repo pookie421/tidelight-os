@@ -3,6 +3,8 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 bash -n build.sh
+bash -n scripts/build-apps.sh
+sh -n scripts/check-webkit.sh
 bash -n scripts/build-iso.sh
 sh -n image/brand-live.sh
 python3 -B scripts/check-build-source.py
@@ -92,6 +94,11 @@ for path in (recipe, *(root / "scripts").glob("*.py")):
 
 
 def installed_path_exists(target):
+    # The ISO builder compiles these directly into the desktop package.
+    if target.startswith("/usr/bin/tidelight-"):
+        name = target.removeprefix("/usr/bin/tidelight-")
+        if (root / "native/apps" / (name + ".cpp")).is_file():
+            return True
     return any((payload / target.lstrip("/")).exists() for payload in payloads)
 
 

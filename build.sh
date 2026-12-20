@@ -29,7 +29,8 @@ printf 'Installing build tools in Ubuntu. Enter your Linux password if prompted.
 "${admin[@]}" apt-get update
 "${admin[@]}" apt-get install -y --no-install-recommends ca-certificates debootstrap ubuntu-keyring \
     dpkg util-linux xorriso squashfs-tools grub-pc-bin grub-efi-amd64-bin mtools dosfstools \
-    python3 python3-gi gir1.2-gdkpixbuf-2.0 glycin-loaders g++
+    python3 python3-gi gir1.2-gdkpixbuf-2.0 glycin-loaders g++ pkg-config libgtk-3-dev libgtksourceview-4-dev \
+    libvte-2.91-dev libwebkit2gtk-4.1-dev libpoppler-glib-dev
 
 # Keep the mount tree, Unix permissions and hard links on a Linux filesystem.
 work=$(mktemp -d "$HOME/.tidelight.XXXXXXXX")

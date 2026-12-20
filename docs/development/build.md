@@ -70,7 +70,8 @@ On an amd64 Ubuntu 26.04 build host, install the tools from the package manager.
 ```sh
 sudo apt update
 sudo apt install debootstrap ubuntu-keyring dpkg util-linux xorriso squashfs-tools \
-  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3 python3-gi gir1.2-gdkpixbuf-2.0 glycin-loaders g++
+  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3 python3-gi gir1.2-gdkpixbuf-2.0 glycin-loaders g++ \
+  pkg-config libgtk-3-dev libgtksourceview-4-dev libvte-2.91-dev libwebkit2gtk-4.1-dev libpoppler-glib-dev
 ```
 
 The builder assembles an amd64 Ubuntu package filesystem, installs the
@@ -92,6 +93,11 @@ git diff --check
 On Linux, use `desktop-file-validate` from `desktop-file-utils` for desktop
 entries. Use a Tidelight guest for changes involving GTK, Xfce, PackageKit,
 or Calamares.
+
+[build-apps.sh](../../scripts/build-apps.sh) compiles the seven GTK applications
+directly into the staged desktop package. The ISO build checks their shared
+libraries in the target root, compares WebKitGTK and JavaScriptCore with the
+signed resolute-security index and verifies the final executables byte for byte.
 
 The ISO builder compiles [desktop.cpp](../../native/desktop.cpp) on the
 amd64 build host, stages it with `image/prepare.py package --native` and
