@@ -70,7 +70,6 @@ def package(project, destination, name, version, native=None):
             raise ValueError("Expected an amd64 Linux shared object for tidelight-desktop")
         architecture = "amd64"
         shutil.copy2(native, destination / "usr/lib/tidelight/desktop-fast.so")
-        display_wallpapers(destination)
     control_dir = destination / "DEBIAN"
     control_dir.mkdir()
     scripts = project / "image/debian" / name
@@ -200,6 +199,7 @@ def main():
     packaging.add_argument("name", choices=PACKAGES)
     packaging.add_argument("version")
     packaging.add_argument("--native", type=Path)
+    commands.add_parser("wallpapers").add_argument("destination", type=Path)
     commands.add_parser("media").add_argument("tree", type=Path)
     verification = commands.add_parser("verify")
     verification.add_argument("image", type=Path)
@@ -212,6 +212,8 @@ def main():
     try:
         if args.command == "package":
             package(args.project, args.destination, args.name, args.version, args.native)
+        elif args.command == "wallpapers":
+            display_wallpapers(args.destination)
         elif args.command == "media":
             media(args.tree)
         elif args.command == "verify":

@@ -98,7 +98,8 @@ amd64 build host, stages it with `image/prepare.py package --native` and
 tests loading it inside the image. The resulting desktop package targets
 amd64. The live package stays architecture independent. Omitting `--native`
 when staging a package manually gives a portable development payload.
-The compiler is a host dependency only. The amd64 package also uses
+The compiler is a host dependency only. Before packing the desktop
+package, the ISO builder runs `image/prepare.py wallpapers` with
 GdkPixbuf on the build host to prepare smaller wallpaper copies under
 `/usr/share/tidelight/hd`. At login and on theme changes, displays up
 to 1920 × 1280 use these copies. Larger displays use the originals.

@@ -144,6 +144,7 @@ printf 'en_US.UTF-8 UTF-8\n' > "$root/etc/locale.gen"
 native="$work/desktop-fast.so"
 "$project_dir/scripts/build-native.sh" "$native"
 python3 "$prepare" package "$project_dir" "$work/tidelight-desktop" tidelight-desktop "$package_version" --native "$native"
+python3 "$prepare" wallpapers "$work/tidelight-desktop"
 python3 "$prepare" package "$project_dir" "$work/tidelight-live" tidelight-live "$package_version"
 for package in tidelight-desktop tidelight-live; do
     dpkg-deb --root-owner-group --build "$work/$package" "$root/tmp/$package.deb"
