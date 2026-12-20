@@ -73,8 +73,9 @@ esac
 MOCK
 wallpapers="$PWD/overlay/usr/share/backgrounds/tidelight"
 wallpaper_seed() {
-    sed 's|=/usr/share/backgrounds/tidelight/|="$WALLPAPERS"/|' overlay/usr/lib/tidelight/seed-wallpaper |
-        WALLPAPERS="$wallpapers" THEME="$1" CURRENT="$2" OUTPUTS="$large" sh
+    sed -e 's|=/usr/share/backgrounds/tidelight/|="$WALLPAPERS"/|' \
+        -e 's|^hd=.*|hd="$HD"|' overlay/usr/lib/tidelight/seed-wallpaper |
+        WALLPAPERS="$wallpapers" HD="${4:-$wallpapers/../tidelight}" THEME="$1" CURRENT="$2" OUTPUTS="${3:-$large}" sh
 }
 wallpaper_seed Tidelight ""
 grep -Fq -- "-n -t string -s $wallpapers/prism.jpg" "$work/changes"
@@ -87,4 +88,23 @@ grep -Fq -- "-s $wallpapers/prism.jpg" "$work/changes"
 : > "$work/changes"
 wallpaper_seed Tidelight-Light "/home/test/Custom Image.jpg"
 wallpaper_seed Tidelight "$wallpapers/prism.jpg"
+[ ! -s "$work/changes" ]
+
+# Use distinct paths to the same fixtures for the package's smaller copies.
+hd="$wallpapers/../tidelight"
+standard=' 0: +*eDP-1 1280/300x800/190+0+0 eDP-1'
+wallpaper_seed Tidelight-Light "$wallpapers/prism.jpg" "$standard"
+grep -Fq -- "-s $hd/prism-light.jpg" "$work/changes"
+: > "$work/changes"
+wallpaper_seed Tidelight "$hd/prism-light.jpg" "$standard"
+grep -Fq -- "-s $hd/prism.jpg" "$work/changes"
+: > "$work/changes"
+wallpaper_seed Tidelight "$hd/prism.jpg" "$large"
+grep -Fq -- "-s $wallpapers/prism.jpg" "$work/changes"
+: > "$work/changes"
+wallpaper_seed Tidelight-Light "$wallpapers/prism.jpg" "$standard" "$work/missing"
+grep -Fq -- "-s $wallpapers/prism-light.jpg" "$work/changes"
+: > "$work/changes"
+wallpaper_seed Tidelight-Light "/home/test/Custom Image.jpg" "$standard"
+wallpaper_seed Tidelight-Light "$hd/prism-light.jpg" "$standard"
 [ ! -s "$work/changes" ]

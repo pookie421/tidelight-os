@@ -56,6 +56,7 @@ class SettingsWindow(Gtk.ApplicationWindow):
             row.add(line)
             self.listing.add(row)
             self.rows[name] = row
+        self.words = []
         self.listing.set_filter_func(self.matches)
         self.search.connect("changed", self.filter_pages)
         self.search.connect("activate", self.submit)
@@ -75,9 +76,10 @@ class SettingsWindow(Gtk.ApplicationWindow):
         self.show_all()
 
     def matches(self, row):
-        return all(word in row.terms for word in self.search.get_text().casefold().split())
+        return all(word in row.terms for word in self.words)
 
     def filter_pages(self, *_):
+        self.words = self.search.get_text().casefold().split()
         self.listing.invalidate_filter()
         if self.search.get_text():
             self.submit()

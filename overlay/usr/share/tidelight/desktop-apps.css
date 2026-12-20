@@ -1,5 +1,10 @@
 /* Only loaded while Tidelight provides these semantic colors. */
-window.tidelight-app { background-color: @tide_paper; color: @tide_ink; }
+window.tidelight-app { background-color: @tide_paper; color: @tide_ink; font-weight: normal; }
+.tidelight-app headerbar .title, .tidelight-app .section-title,
+.tidelight-app button.suggested-action, .tidelight-app .app-tabs button:checked,
+.settings-window .settings-nav row:selected label, .settings-window .theme-choice:checked label {
+  font-weight: 600;
+}
 .tidelight-app .app-title { font-size: 19pt; font-weight: bold; }
 .tidelight-app headerbar { padding: 5px 9px; }
 .tidelight-app .app-tabs {
@@ -14,13 +19,15 @@ window.tidelight-app { background-color: @tide_paper; color: @tide_ink; }
   box-shadow: none;
   text-shadow: none;
   border-radius: 999px;
+  font-weight: normal;
   min-height: 30px;
   margin: 0;
   padding: 2px 12px;
 }
 .tidelight-app .app-tabs button:hover { background-color: @tide_hover; }
-.tidelight-app .app-tabs button:checked { background-color: @tide_border; font-weight: 600; }
+.tidelight-app .app-tabs button:checked { background-color: @tide_border; }
 .tidelight-app .action-card {
+  font-weight: normal;
   min-height: 54px;
   background: @tide_surface;
   border: none;
@@ -35,8 +42,8 @@ window.tidelight-app { background-color: @tide_paper; color: @tide_ink; }
 .tidelight-app .action-card:focus, .tidelight-app .app-tabs button:focus {
   outline: 2px solid @tide_glow;
   outline-offset: -3px;
+  -gtk-outline-radius: 12px;
 }
-.tidelight-app .section-title { font-weight: bold; }
 .tidelight-app .action-icon { color: @tide_glow; }
 .tidelight-app .shortcut-key {
   background-color: @tide_sidebar;
@@ -45,11 +52,10 @@ window.tidelight-app { background-color: @tide_paper; color: @tide_ink; }
   font-weight: 600;
   padding: 4px 8px;
 }
-.tidelight-app .muted { color: @tide_muted; }
+.tidelight-app .muted { color: @tide_muted; font-weight: normal; }
 .tidelight-app .package-table { background-color: @tide_surface; border-radius: 12px; }
 .tidelight-app .package-table row { border-bottom: 1px solid @tide_border; }
 .tidelight-app .package-table row:last-child { border-bottom: none; }
-.tidelight-app .position-mark { background: @tide_ink; min-width: 20px; min-height: 2px; border-radius: 1px; }
 window.tide-contrast .muted { color: white; }
 window.tide-contrast .action-card, window.tide-contrast .app-tabs button:checked {
   box-shadow: inset 0 0 0 1px white;
@@ -100,8 +106,8 @@ window.tide-contrast .action-card, window.tide-contrast .app-tabs button:checked
 .workspace .places button { padding: 5px 10px; }
 .workspace .places button.here { background: @tide_accent; color: white; }
 .workspace .readout { font-size: 23pt; font-weight: 600; }
-.workspace .keypad button { font-size: 14pt; font-weight: 600; min-height: 34px; }
-.workspace .keypad button.operation { background: @tide_hover; color: @tide_glow; }
+.workspace .keypad button { font-size: 14pt; font-weight: normal; min-height: 34px; }
+.workspace .keypad button.operation { font-weight: 600; background: @tide_hover; color: @tide_glow; }
 window.workspace.tide-contrast .tools, window.workspace.tide-contrast .canvas,
 window.workspace.tide-contrast .places { box-shadow: inset 0 0 0 1px @tide_ink; }
 .workspace placessidebar row.sidebar-row { border-radius: 9px; margin: 2px; }
@@ -117,7 +123,9 @@ window.workspace.tide-contrast .places { box-shadow: inset 0 0 0 1px @tide_ink; 
   padding: 14px 10px 12px;
   border-radius: 0 0 0 15px;
 }
-.settings-window .settings-nav list { background: transparent; }
+.settings-window .settings-nav list { background: transparent; color: @tide_ink; }
+.settings-window .settings-nav row:not(:selected) { color: @tide_ink; background: transparent; }
+.settings-window .settings-nav row:not(:selected) image { color: @tide_glow; }
 .settings-window .settings-nav row {
   min-height: 33px;
   padding: 3px 12px;
@@ -126,7 +134,12 @@ window.workspace.tide-contrast .places { box-shadow: inset 0 0 0 1px @tide_ink; 
 }
 .settings-window .settings-nav row:hover:not(:selected) { background: @tide_hover; }
 .settings-window .settings-nav row:selected { background: @tide_accent; color: white; }
-.settings-window .settings-nav row:focus { outline: 2px solid @tide_glow; outline-offset: -2px; }
+.settings-window .settings-nav row:focus {
+  outline: 2px solid @tide_glow;
+  outline-offset: -2px;
+  -gtk-outline-radius: 10px;
+}
+.settings-window .settings-nav row:selected:focus { outline-color: white; }
 .settings-window .setting-group {
   background: @tide_surface;
   color: @tide_ink;
@@ -135,8 +148,28 @@ window.workspace.tide-contrast .places { box-shadow: inset 0 0 0 1px @tide_ink; 
 }
 .settings-window .setting-row { min-height: 32px; padding: 9px 0; }
 .settings-window .setting-row + .setting-row { border-top: 1px solid alpha(@tide_border, .55); }
-.settings-window .theme-choice { background: @tide_surface; color: @tide_ink; padding: 8px; border-radius: 13px; }
+.settings-window .theme-choice {
+  background: @tide_surface;
+  color: @tide_ink;
+  padding: 10px;
+  border: none;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 1px alpha(@tide_border,.65);
+  text-shadow: none;
+}
 .settings-window .theme-choice:checked { box-shadow: inset 0 0 0 2px @tide_glow; }
+.settings-window .theme-choice:focus { -gtk-outline-radius: 13px; outline-offset: -2px; }
+.settings-window .setting-row combobox button, .settings-window .setting-row fontbutton button {
+  background: @tide_button;
+  color: @tide_ink;
+  border: 1px solid @tide_border;
+  border-radius: 9px;
+  box-shadow: none;
+  text-shadow: none;
+}
+.settings-window .setting-row combobox button:hover, .settings-window .setting-row fontbutton button:hover {
+  background: @tide_button_hover;
+}
 .settings-window .theme-choice:hover { background: @tide_hover; }
 .settings-window.tide-contrast .setting-group { box-shadow: inset 0 0 0 1px @tide_ink; }
 .settings-window.tide-contrast .setting-group .muted { color: @tide_ink; }

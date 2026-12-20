@@ -7,7 +7,7 @@ from workspace import canvas
 class PreviewArea(Gtk.Box):
     def __init__(self):
         super().__init__()
-        self.image = self.page = None
+        self.image = self.page = self.surface = None
         self.width = self.height = 1
         self.zoom = None
         self.area = Gtk.DrawingArea()
@@ -18,6 +18,7 @@ class PreviewArea(Gtk.Box):
 
     def display(self, image=None, page=None):
         self.image, self.page = image, page
+        self.surface = None
         if page:
             self.width, self.height = page.get_size()
         else:
@@ -54,5 +55,11 @@ class PreviewArea(Gtk.Box):
             cr.fill()
             self.page.render(cr)
         else:
-            Gdk.cairo_set_source_pixbuf(cr, self.image, 0, 0)
+            # Keep at most one converted image, up to 32 MiB, across redraws.
+            if self.width * self.height <= 8 * 1024 * 1024:
+                if self.surface is None:
+                    self.surface = Gdk.cairo_surface_create_from_pixbuf(self.image, 1, None)
+                cr.set_source_surface(self.surface, 0, 0)
+            else:
+                Gdk.cairo_set_source_pixbuf(cr, self.image, 0, 0)
             cr.paint()

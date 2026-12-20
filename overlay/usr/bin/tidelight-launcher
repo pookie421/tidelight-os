@@ -8,6 +8,7 @@ import gi
 
 sys.path.insert(0, "/usr/lib/tidelight")
 from desktop_ui import fit_window
+from desktop_fast import SearchIndex
 from settings_catalog import PAGES, ROUTES
 from glass_settings import watch_appearance
 
@@ -52,22 +53,6 @@ class Application:
             self.favorite = False
             self.search_key = search_text(title + " " + keywords)
             self.description = "Tidelight Settings"
-
-
-def search_applications(applications, query):
-    words = search_text(query).split()
-    matches = [app for app in applications if all(word in app.search_key for word in words)]
-    if words:
-        return sorted(matches, key=lambda app: (
-            not app.name_key.startswith(" ".join(words)),
-            not all(word in app.name_key for word in words),
-            not app.favorite,
-            app.name_key,
-        ))
-    return sorted(matches, key=lambda app: (
-        FAVORITES.index(app.info.get_id()) if app.favorite else len(FAVORITES),
-        app.name_key,
-    ))
 
 
 class LauncherWindow(Gtk.ApplicationWindow):
@@ -152,15 +137,21 @@ class LauncherWindow(Gtk.ApplicationWindow):
             self.results.add(row)
             row.show_all()
             self.catalog[application] = row
+        self.index = SearchIndex(self.catalog, FAVORITES)
         self.update_results()
 
     def update_results(self, _entry=None):
         # Build the icon and accessibility tree only when installed apps change.
-        matches = search_applications(self.catalog, self.search.get_text())
+        matches = self.index.search(search_text(self.search.get_text()).split())
         self.rows = [self.catalog[app] for app in matches]
+        # Filtering alone preserves order when narrowing an existing list.
+        # Avoid GTK calling back into Python to compare every hidden row.
+        previous = [self.ranks.get(row, -1) for row in self.rows]
+        ordered = all(a < b for a, b in zip([-1] + previous, previous))
         self.ranks = {row: index for index, row in enumerate(self.rows)}
         self.results.unselect_all()
-        self.results.invalidate_sort()
+        if not ordered:
+            self.results.invalidate_sort()
         self.results.invalidate_filter()
         self.scroll.set_value(0)
         if self.rows:

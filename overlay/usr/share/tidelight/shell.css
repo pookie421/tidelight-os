@@ -30,23 +30,30 @@ window.tide-shell, window.tide-shell decoration {
   background: transparent;
   color: #f5f7fc;
   text-shadow: 0 1px 1px rgba(1,10,28,.46);
-  font: 500 10.5pt "Noto Sans";
+  font-weight: normal;
   transition: background-color 140ms ease-out;
 }
-.command-row button.front, .command-row button.time { font-weight: 700; font-feature-settings: "tnum"; }
+.command-row button.front > label { font-weight: bold; }
+.command-row button.time > label { font-feature-settings: "tnum"; }
 .command-row button.brand { padding: 0 5px 0 7px; }
-.command-row image, .command-row button, .command-row button label { color: white; }
-.light-plate .command-row image, .light-plate .command-row button, .light-plate .command-row button label { color: black; text-shadow: none; }
+.command-row button, .command-row button > image, .command-row button > label { color: white; }
+.light-plate .command-row button, .light-plate .command-row button > image,
+.light-plate .command-row button > label { color: #111d2c; text-shadow: none; }
 .light-plate .command-row separator { background: rgba(0,0,0,.26); }
 .command-row button:hover, .dock-row button:hover { background-color: rgba(227,242,255,.145); }
-.command-row button:active, .dock-row button:active { background-color: #415473; }
+.command-row button.open, .command-row button:active, .dock-row button:active {
+  background-color: rgba(222,236,255,.24);
+}
 .dock-row button {
   padding: 0;
   border-radius: 22px;
   -gtk-icon-shadow: 0 3px 2px rgba(0,7,20,.42);
 }
-.dock-row button image { margin: 2px 0 6px; transition: margin 150ms ease-out; }
-.dock-row button:hover image { margin: 0 0 8px; }
+.lightweight .dock-row button { -gtk-icon-shadow: none; }
+.lightweight:not(.tide-dim):not(.tide-contrast) .plate {
+  background-image: linear-gradient(to bottom, rgba(192,222,255,.08), transparent 65%);
+  box-shadow: inset 0 1px rgba(227,245,255,.22), inset 0 -1px rgba(197,223,255,.10);
+}
 .dock-row button.running {
   background-image: linear-gradient(#f4faff,#f4faff);
   background-position: center bottom;
@@ -58,54 +65,89 @@ window.tide-shell, window.tide-shell decoration {
   background-size: 13px 3px;
   background-position: center bottom;
 }
-.tide-still .dock-row button:hover image { margin: 2px 0 6px; }
+.tide-shell.tide-still button { transition: none; }
 .tide-shell.tide-dim image, .tide-shell.tide-dim button { -gtk-icon-shadow: none; text-shadow: none; }
 .command-row button.task { padding: 0 7px; }
 .command-row button.task.selected { background-color: #405474; }
-.light-plate .command-row button:hover { background-color: rgba(255,255,255,.36); }
+.tide-shell.light-plate .plate { background: #f1f6fc; box-shadow: inset 0 1px rgba(255,255,255,.9); }
+.tide-shell.lightweight.light-plate:not(.tide-dim) .plate {
+  background-image: linear-gradient(to bottom, rgba(255,255,255,.46), transparent);
+  box-shadow: inset 0 1px white, inset 0 -1px rgba(41,66,98,.14);
+}
+.light-plate .command-row button:hover, .light-plate .dock-row button:hover {
+  background-color: rgba(14,42,79,.10);
+}
+.light-plate .dock-row button.running { background-image: linear-gradient(#334b63,#334b63); }
+.light-plate .dock-row button.current { background-image: linear-gradient(#105cb5,#105cb5); }
+.light-plate .command-row button.open, .light-plate .dock-row button:active,
 .light-plate .command-row button:active, .light-plate .command-row button.task.selected {
-  background-color: rgba(255,255,255,.68);
+  background-color: rgba(14,42,79,.17);
 }
-menu.system-menu {
-  background: #1a2231;
-  border: 1px solid #475773;
-  border-radius: 14px;
-  padding: 5px;
+/* Menus are attached to buttons. Reset inherited type and shadows so
+   a bold application title cannot change the weight of its commands. */
+menu.system-menu, .drawer-body {
+  background: @theme_bg_color;
+  color: @theme_fg_color;
+  border: 1px solid alpha(@theme_fg_color,.18);
+  border-radius: 15px;
+  font-weight: normal;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
 }
-menu.system-menu menuitem { padding: 7px 13px; border-radius: 9px; }
-menu.system-menu menuitem:hover { background: #185fb4; color: white; }
-menu.system-menu separator { margin: 4px 9px; background: #384355; }
+menu.system-menu { padding: 6px; }
+menu.system-menu menuitem {
+  padding: 6px 11px;
+  border-radius: 9px;
+  min-height: 19px;
+  background: transparent;
+}
+menu.system-menu menuitem, menu.system-menu menuitem label {
+  font-weight: normal;
+  color: @theme_fg_color;
+}
+menu.system-menu menuitem image { color: mix(@theme_fg_color,@theme_selected_bg_color,.33); }
+menu.system-menu menuitem label.shortcut {
+  font-size: .9em;
+  color: alpha(@theme_fg_color,.75);
+}
+menu.system-menu menuitem:disabled label, menu.system-menu menuitem:disabled image {
+  color: alpha(@theme_fg_color,.68);
+}
+menu.system-menu menuitem:hover:not(:disabled) { background: @theme_selected_bg_color; }
+menu.system-menu menuitem:hover:not(:disabled) label,
+menu.system-menu menuitem:hover:not(:disabled) image { color: @theme_selected_fg_color; }
+menu.system-menu separator, .drawer-body separator {
+  background: alpha(@theme_fg_color,.16);
+  min-height: 1px;
+  border: none;
+}
+menu.system-menu separator { margin: 5px 10px; }
 window.drawer { background: transparent; }
 .drawer-body {
-  background: #18202f;
-  border-radius: 24px;
-  border: 1px solid #546681;
-  color: #f5f7fc;
+  border-radius: 20px;
   padding: 15px;
 }
-.drawer-body .heading { font-weight: bold; font-size: 13pt; margin: 0 4px 3px; }
+.drawer-body .heading { font-weight: bold; font-size: 1.18em; margin: 0 4px 3px; }
 .drawer-body button.tool {
-  background: #293345;
-  border-radius: 8px;
+  background: @theme_base_color;
+  color: @theme_fg_color;
+  border-radius: 11px;
   padding: 11px;
-  font-weight: 600;
+  font-weight: normal;
   box-shadow: none;
   border: none;
-  color: white;
+  text-shadow: none;
 }
-.drawer-body button.tool:hover { background: #395579; }
-.drawer-body button.tool image { color: #98daff; }
-.drawer-body calendar { padding: 5px; color: white; background-color: #18202f; }
-.drawer-body calendar:selected { background-color: #135eba; }
-
-window.day .drawer-body { background: #f0f5fc; border-color: #cfdeee; color: #12213a; }
-window.day .drawer-body button.tool { color: #12213a; background: white; }
-window.day .drawer-body button.tool:hover { background: #d5e6fc; }
-window.day .drawer-body button.tool image { color: #155da1; }
-window.day .drawer-body calendar { color: #12213a; background: white; }
-window.day .drawer-body calendar:selected { color: white; background: #185fb4; }
-menu.system-menu.day { background: #f0f5fc; border-color: #cfdeee; }
-menu.system-menu.day menuitem, menu.system-menu.day menuitem label { color: #12213a; }
-menu.system-menu.day menuitem:hover, menu.system-menu.day menuitem:hover label { color: white; }
-menu.system-menu.day menuitem:disabled, menu.system-menu.day menuitem:disabled label { color: #526179; }
-menu.system-menu.day separator { background: #cfdeee; }
+.drawer-body button.tool:hover { background: mix(@theme_base_color,@theme_selected_bg_color,.17); }
+.drawer-body button.tool:active { background: mix(@theme_base_color,@theme_selected_bg_color,.32); }
+.drawer-body button.tool image { color: mix(@theme_fg_color,@theme_selected_bg_color,.45); }
+.drawer-body calendar {
+  padding: 6px;
+  color: @theme_fg_color;
+  background: @theme_base_color;
+  border: none;
+  border-radius: 11px;
+}
+.drawer-body calendar.header { font-weight: 600; }
+.drawer-body calendar:indeterminate { color: alpha(@theme_fg_color,.55); }
+.drawer-body calendar:selected { color: @theme_selected_fg_color; background: @theme_selected_bg_color; }

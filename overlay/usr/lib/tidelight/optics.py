@@ -1,6 +1,7 @@
 """OpenGL 3.3 material shared by the live GTK surfaces and offscreen tests."""
 import ctypes as C
 from pathlib import Path
+from desktop_fast import light_plate
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 SHADER = Path("/usr/share/tidelight/glass.frag")
@@ -12,21 +13,6 @@ void main() {
 TEXTURE, RGB, RGBA, BYTE = 0x0DE1, 0x1907, 0x1908, 0x1401
 FRAMEBUFFER, COLOR = 0x8D40, 0x8CE0
 FLOAT = C.c_float
-
-
-def light_plate(pixels, rect, stride, was_light):
-    """Choose ink once per strip from a sparse BGRA grid, ignoring the guard band."""
-    x,y,w,h,_ = rect
-    total = count = 0
-    for line in (h//3,h//2,2*h//3):
-        start = ((y+line)*stride+x)*4
-        end = start+w*4
-        step = max(1,w//48)*4
-        green = pixels[start+1:end:step]
-        total += 54*sum(pixels[start+2:end:step])+183*sum(green)+19*sum(pixels[start:end:step])
-        count += len(green)
-    # A moving edge must cross the full deadband before reversing polarity.
-    return total > count * 256 * (120 if was_light else 151)
 
 
 def shader(gl, kind, source):
@@ -122,6 +108,34 @@ class Lens:
         self.uniform("inset",4*scale if screen else 0)
         self.gl.glViewport(0,0,w,h)
         self.gl.glDrawArrays(4,0,3)
+
+
+def software_renderer(window):
+    """Check once before adding a GLArea, which changes how GTK paints the window."""
+    # QEMU standard VGA has no render node. Avoid initializing LLVM in TCG.
+    if not any(Path("/dev/dri").glob("renderD*")):
+        try:
+            if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() == "QEMU":
+                return True
+        except OSError:
+            pass
+    previous = Gdk.GLContext.get_current()
+    try:
+        context = window.create_gl_context()
+        context.set_use_es(False)
+        context.realize()
+        context.make_current()
+        gl = C.CDLL("libGL.so.1")
+        gl.glGetString.restype = C.c_char_p
+        renderer = (gl.glGetString(0x1F01) or b"").lower()  # GL_RENDERER
+        return any(name in renderer for name in (b"llvmpipe", b"softpipe", b"swrast"))
+    except (GLib.Error, OSError):
+        return True
+    finally:
+        if previous:
+            previous.make_current()
+        else:
+            Gdk.GLContext.clear_current()
 
 
 class Material(Gtk.GLArea):

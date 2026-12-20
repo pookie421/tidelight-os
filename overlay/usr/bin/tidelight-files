@@ -21,6 +21,7 @@ class Files(Workspace):
         self.folder = self.request = self.monitor = self.transfer = None
         self.hidden = Gio.Settings.new("org.tidelight.files").get_boolean("show-hidden")
         self.pending_refresh = None
+        self.query = ""
         self.back_button = self.tool("Back", self.back, "go-previous")
         self.up_button = self.tool("Parent folder", self.up, "go-up")
         self.location = Gtk.Entry(width_chars=8, placeholder_text="Folder location")
@@ -61,7 +62,7 @@ class Files(Workspace):
         self.places.set_show_recent(False)
         self.places.connect("open-location", lambda _, file, flags: self.visit(file))
         row.pack_start(self.places, False, False, 0)
-        self.store = Gtk.ListStore(Gio.Icon, str, str, str, object, bool)
+        self.store = Gtk.ListStore(Gio.Icon, str, str, str, object, object)
         self.filtered = self.store.filter_new()
         self.filtered.set_visible_func(self.visible_item)
         self.listing = Gtk.TreeView(model=self.filtered, enable_search=False)
@@ -119,6 +120,9 @@ class Files(Workspace):
         self.status.set_text("Reading folder…")
         self.location.set_text(folder.get_parse_name())
 
+        # Keep insertion indices private to this cancellable enumeration.
+        keys = []
+
         def loaded(source, result):
             try:
                 stream = source.enumerate_children_finish(result)
@@ -142,6 +146,7 @@ class Files(Workspace):
             self.new.set_sensitive(not folder.has_uri_scheme("trash"))
             self.header.set_title("Trash" if folder.has_uri_scheme("trash") else folder.get_basename())
             self.store.clear()
+            self.query = self.search.get_text().casefold()
             try:
                 self.monitor = folder.monitor_directory(Gio.FileMonitorFlags.NONE, None)
                 self.monitor.connect("changed", self.changed)
@@ -161,27 +166,26 @@ class Files(Workspace):
             for info in entries:
                 directory = info.get_file_type() == Gio.FileType.DIRECTORY
                 stamp = info.get_modification_date_time()
-                self.store.append([info.get_icon(), info.get_display_name(),
+                name = info.get_display_name()
+                folded = name.casefold()
+                keys.append((not directory, folded))
+                self.store.append([info.get_icon(), name,
                                    "Folder" if directory else GLib.format_size(info.get_size()),
-                                   stamp.format("%b %e, %Y  %H:%M") if stamp else "", info, directory])
+                                   stamp.format("%b %e, %Y  %H:%M") if stamp else "", info,
+                                   (folded, info.get_is_hidden())])
             if entries:
                 stream.next_files_async(100, GLib.PRIORITY_DEFAULT, request, batch)
             else:
                 stream.close_async(GLib.PRIORITY_DEFAULT, None, None)
-                self.store.set_sort_func(1, self.compare)
-                self.store.set_sort_column_id(1, Gtk.SortType.ASCENDING)
-                self.filter_rows()
+                # Reorder once. Sorting the live model would also re-sort
+                # every insertion on all subsequent visits.
+                if len(keys) > 1:
+                    self.store.reorder(sorted(range(len(keys)), key=keys.__getitem__))
+                self.update_count()
 
         request = self.request
         folder.enumerate_children_async(FIELDS, Gio.FileQueryInfoFlags.NONE,
                                         GLib.PRIORITY_DEFAULT, request, loaded)
-
-    @staticmethod
-    def compare(model, a, b, *_):
-        def key(it):
-            return not model.get_value(it, 5), model.get_value(it, 1).casefold()
-        left, right = key(a), key(b)
-        return (left > right) - (left < right)
 
     def changed(self, monitor, *_):
         if self.pending_refresh:
@@ -206,11 +210,15 @@ class Files(Workspace):
             self.visit(self.folder.get_parent())
 
     def visible_item(self, model, it, *_):
-        return ((self.hidden or not model.get_value(it, 4).get_is_hidden()) and
-                self.search.get_text().casefold() in model.get_value(it, 1).casefold())
+        name, hidden = model.get_value(it, 5)
+        return (self.hidden or not hidden) and self.query in name
 
     def filter_rows(self):
+        self.query = self.search.get_text().casefold()
         self.filtered.refilter()
+        self.update_count()
+
+    def update_count(self):
         count = len(self.filtered)
         self.status.set_text(f"{count} item" + ("" if count == 1 else "s") +
                              ("   ·   Hidden files visible" if self.hidden else ""))

@@ -75,6 +75,30 @@ class ToolTests(unittest.TestCase):
         self.until(lambda: target.exists() and len(window.store) == 3)
         self.assertEqual(target.read_text(), "hello")
 
+    def test_folder_order(self):
+        for name in ("zz", "alpha"):
+            (self.folder / name).mkdir()
+        for i in range(101):
+            (self.folder / f"Wave {i:03}").touch()
+        (self.folder / "Straße").touch()
+        window = self.tool("Files")
+        window.start(str(self.folder))
+        self.until(lambda: window.status.get_text().startswith("104 items"))
+        expected = ["alpha", "zz", "Straße"] + [f"Wave {i:03}" for i in range(101)]
+        self.assertEqual([row[1] for row in window.filtered], expected)
+        window.search.set_text("STRASSE")
+        window.filter_rows()
+        self.assertEqual([row[1] for row in window.filtered], ["Straße"])
+        window.listing.get_selection().select_path(Gtk.TreePath.new_first())
+        self.assertEqual(window.selected()[0].get_basename(), "Straße")
+        window.refresh()
+        window.visit(Gio.File.new_for_path(str(self.folder / "zz")))
+        self.until(lambda: window.status.get_text().startswith("0 items"))
+        self.assertFalse(len(window.filtered))
+        window.back()
+        self.until(lambda: window.status.get_text().startswith("104 items"))
+        self.assertEqual([row[1] for row in window.filtered], expected)
+
     def test_editor(self):
         path = self.folder / "Tide.txt"
         path.write_text("One wave")
@@ -114,9 +138,21 @@ class ToolTests(unittest.TestCase):
         window.page(1)
         self.assertEqual(window.index, 1)
         window.load("/usr/share/backgrounds/tidelight/prism-light.jpg")
+        frame = cairo.ImageSurface(cairo.FORMAT_ARGB32, 64, 64)
+        window.viewer.paint(window.viewer.area, cairo.Context(frame))
+        first = window.viewer.surface
+        self.assertIsNone(first)  # The 24 MP wallpaper exceeds the cache budget.
+        window.image = window.image.new_subpixbuf(0, 0, 120, 100)
+        window.viewer.display(image=window.image)
+        window.viewer.paint(window.viewer.area, cairo.Context(frame))
+        first = window.viewer.surface
+        self.assertIsNotNone(first)
+        window.viewer.paint(window.viewer.area, cairo.Context(frame))
+        self.assertIs(window.viewer.surface, first)
         height = window.image.get_height()
         window.turn()
         self.assertEqual(window.image.get_width(), height)
+        self.assertIsNone(window.viewer.surface)
 
     def test_screenshot(self):
         window = self.tool("Screenshot")

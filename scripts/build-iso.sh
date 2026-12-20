@@ -46,10 +46,12 @@ done
 
 [[ "$(uname -s)/$(uname -m)" = Linux/x86_64 ]] || fail "Use an x86-64 Linux build host or VM."
 (( EUID == 0 )) || fail "Run this builder as root inside your Linux build environment."
-for command in debootstrap dpkg-deb grub-mkrescue grub-script-check mformat mksquashfs \
+for command in c++ debootstrap dpkg-deb grub-mkrescue grub-script-check mformat mksquashfs \
     unsquashfs mount umount mountpoint unshare xorriso python3; do
     command -v "$command" >/dev/null || fail "Required build tool is missing: $command"
 done
+python3 -c 'import gi; gi.require_version("GdkPixbuf", "2.0"); from gi.repository import GdkPixbuf' \
+    || fail "Install python3-gi and gir1.2-gdkpixbuf-2.0 on the build host."
 [[ -r "$keyring" ]] || fail "Install ubuntu-keyring before building."
 [[ -f /usr/share/debootstrap/scripts/$suite ]] || fail "This debootstrap does not support $suite."
 for target in i386-pc x86_64-efi; do
@@ -135,14 +137,24 @@ SOURCES
 rm -f "$root/etc/apt/sources.list" "$root/etc/apt/sources.list.d/ubuntu.sources"
 printf 'en_US.UTF-8 UTF-8\n' > "$root/etc/locale.gen"
 
+native="$work/desktop-fast.so"
+"$project_dir/scripts/build-native.sh" "$native"
+python3 "$prepare" package "$project_dir" "$work/tidelight-desktop" tidelight-desktop "$package_version" --native "$native"
+python3 "$prepare" package "$project_dir" "$work/tidelight-live" tidelight-live "$package_version"
 for package in tidelight-desktop tidelight-live; do
-    python3 "$prepare" package "$project_dir" "$work/$package" "$package" "$package_version"
     dpkg-deb --root-owner-group --build "$work/$package" "$root/tmp/$package.deb"
 done
 
 chroot_run apt-get update
 # Resolve and install the packages through the normal APT dependency solver.
 chroot_run apt-get -y --no-install-recommends install /tmp/tidelight-desktop.deb /tmp/tidelight-live.deb
+chroot_run python3 -I -B -c '
+import sys
+sys.path.insert(0, "/usr/lib/tidelight")
+import desktop_fast
+if desktop_fast.native is None:
+    raise SystemExit("Cannot load the packaged native desktop library")
+'
 # xfdesktop4-data can unpack before the Tidelight dpkg exclusions take effect.
 rm -f "$root"/usr/share/backgrounds/xfce/xfce-*
 chroot_run locale-gen en_US.UTF-8
@@ -159,7 +171,12 @@ chroot_run update-alternatives --install /usr/share/plymouth/themes/default.plym
     default.plymouth /usr/share/plymouth/themes/tidelight/tidelight.plymouth 90
 chroot_run update-alternatives --set default.plymouth /usr/share/plymouth/themes/tidelight/tidelight.plymouth
 sh "$project_dir/image/brand-live.sh" "$root"
+# initramfs-tools gives local scripts precedence. Keep the override out
+# of the installed root and leave the packaged Casper source untouched.
+python3 "$project_dir/image/live-root.py" "$root"
+sh -n "$root/etc/initramfs-tools/scripts/casper"
 chroot_run update-initramfs -u -k all
+rm -- "$root/etc/initramfs-tools/scripts/casper"
 dpkg_audit=$(chroot_run dpkg --audit)
 [[ -z "$dpkg_audit" ]] || fail "The image package database is incomplete: $dpkg_audit"
 chroot_run apt-get clean
@@ -178,7 +195,7 @@ kernels=("$root"/boot/vmlinuz-*)
     || fail "Expected one configured Linux kernel in the new root."
 kernel=${kernels[0]##*/}
 config="$root/boot/config-${kernel#vmlinuz-}"
-for option in PREEMPT_DYNAMIC ZRAM ZRAM_BACKEND_LZ4; do
+for option in PREEMPT_DYNAMIC ZRAM ZRAM_BACKEND_LZ4 SQUASHFS_DECOMP_MULTI SQUASHFS_CHOICE_DECOMP_BY_MOUNT; do
     grep -Eq "^CONFIG_${option}=(y|m)$" "$config" \
         || fail "The selected kernel lacks CONFIG_$option for the desktop profile."
 done
@@ -206,6 +223,7 @@ python3 "$prepare" media "$tree"
 printf 'Writing the hybrid BIOS and UEFI ISO.\n'
 grub-mkrescue -o "$work/image.iso" "$tree" -- -volid TIDELIGHT_OS -padding 0
 python3 "$prepare" verify "$work/image.iso" "$tree" "$work/verified"
-python3 "$project_dir/scripts/check-payload.py" "$work/verified/casper/filesystem.squashfs"
+python3 "$project_dir/scripts/check-payload.py" "$work/verified/casper/filesystem.squashfs" --native "$native" \
+    --display-wallpapers "$work/tidelight-desktop/usr/share/tidelight/hd"
 python3 "$prepare" publish "$work/image.iso" "$output"
 printf 'Built %s\nSHA-256: %s.sha256\n' "$output" "$output"

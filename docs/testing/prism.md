@@ -104,3 +104,99 @@ account and clock changes and installation remain untested on this image.
 A fresh diskless BIOS boot reached [Hub](../media/prism/settings-hub.png).
 **Super+I** launched Tidelight Settings and **Super+P** opened Displays
 in the same window.
+
+## Performance test image
+
+The local candidate `tidelight-os-2.6-beta2-performance-amd64.iso`
+(1,871,769,600 bytes) has SHA-256
+`75bf093a20e7b2fc9c2e25793c50ab97631597ec7ebd52f8e3c5f4f4c8caa578`.
+
+An offline amd64 packaging guest updated both Tidelight packages on the
+extracted Settings image, retained its generic kernel, regenerated the
+live initramfs and packed the filesystem with Zstandard level 3. The
+candidate reuses the earlier BIOS and EFI boot images. The library was
+cross-compiled with Clang for x86-64 Linux and linked with LLD. The
+[normal source build](../development/build.md) compiles on an amd64 Linux
+host and resolves fresh packages. That full build remains to be run.
+
+Package audit, native library loading, the generated Casper script comparison,
+GRUB syntax, BIOS and EFI metadata, hybrid GPT, embedded checksums, 290
+packaged files and the final SHA-256 check passed. QEMU 11.1.3 booted the
+ISO from its default entry on both legacy BIOS and UEFI with three virtual
+CPUs, 3 GiB of RAM, no network and no writable system disk. Both reached
+Hub. Searching for Files and pressing Enter opened the home directory on
+BIOS. On UEFI, Terminal showed `threads=6` for the SquashFS root.
+
+On a separate four-CPU development guest, eight app checks, six desktop
+checks, three Settings checks and three glass checks passed. A diagnostic
+boot with the parallel option omitted used `threads=single`. The development
+guests logged live-media unmount warnings at shutdown. The packaging guest
+also logged read errors after media ejection during shutdown, after export
+and sync. A separate full decompression of the exported SquashFS passed.
+Installation, physical hardware, clean shutdown, update performance
+and cold boots from physical media remain unqualified. See the
+[performance measurements and follow-up plan](../development/performance.md).
+
+## Motion test image
+
+The local candidate `tidelight-os-2.6-beta2-motion-amd64.iso`
+(1,871,773,696 bytes) has SHA-256
+`ed310919456bf2d375d11d0bc0001bf1d243cd816612dd0fd59449990f2bdb05`.
+
+An offline packaging guest mounted the performance image's SquashFS
+read-only, overlaid the revised panel, navigation, optics and two GTK
+stylesheets, and repacked the merged tree with Zstandard level 3.
+The kernel, initramfs, package database, package versions and boot
+images came from the performance image. This checks the live payload
+only. A fresh source build, package upgrade and installation remain
+untested. The image passed the 290-file payload comparison, boot
+metadata checks, embedded checksum checks and SHA-256 verification.
+
+The candidate booted to Hub under both BIOS and UEFI at 1280 × 800
+in QEMU 11.1.3 on Apple Silicon. On BIOS, **Super+E** opened Files.
+On UEFI, enabling **Reduce motion** kept the Applications icon fixed
+while the hover and pressed highlights still changed.
+
+In a separate instrumented 1280 × 800 guest, the Applications icon
+grew and lifted on hover, compressed on press, then returned to its
+original position on release outside the Dock. The Hub marker moved
+from Home to Help. Control Center opened from the menu bar. See the
+[Dock measurements](../development/performance.md#dock-response-in-qemu).
+
+## Appearance test image
+
+The local candidate `tidelight-os-2.6-beta2-appearance-amd64.iso`
+(1,872,285,696 bytes) has SHA-256
+`b1aae742de6628ce87430ae873ed6b7bed3300eba01f9f324cad6e69ba6e2699`.
+
+An offline packaging guest overlaid the updated panel, Appearance page,
+wallpaper selection script, shell stylesheet, app stylesheet and shared
+GTK stylesheet on the read-only motion image. It generated the two
+smaller wallpapers with the same GdkPixbuf function as the package
+builder. It repacked the merged filesystem with Zstandard level 3,
+retaining the kernel, initramfs, boot images and package database.
+The image passed the 292-file payload comparison, BIOS and UEFI metadata
+checks, embedded checksum checks and SHA-256 verification. The smaller
+wallpapers extracted from the ISO matched their hashes at generation.
+
+In a separate development guest, the GTK menu weight and palette test,
+stylesheet parsing and pinned navigation checks passed. The display tests
+cover default and custom wallpapers, moving between display sizes and
+falling back to the originals when smaller copies are unavailable.
+
+The ISO booted with BIOS to Hub at 1280 × 800 in QEMU 11.1.3 on Apple
+Silicon. In the diskless guest, switching themes from Control Center
+updated the open Appearance page and both panels. Switching back and
+forth from the Appearance cards updated the theme picker. Screenshots
+confirmed regular command text, bold active app names and space below
+the bar in both Desktop and Go. Window marked the active window and
+desktop, and Escape dismissed the menus.
+
+In one four-vCPU TCG run, QMP sampled the menu bar, Appearance page
+background and wallpaper every 280 ms plus capture time. From the
+start of pointer movement to the first sample showing all three in
+the new theme, Control Center took 4.4 s for light and 2.7 s for dark.
+The first light wallpaper followed the bar by about 0.9 s. The Appearance
+cards took about 2.4 s each. These are individual observations under
+cross-architecture emulation. A fresh source build, UEFI boot, package
+upgrade, installation and physical hardware remain untested for this image.

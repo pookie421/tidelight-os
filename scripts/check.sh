@@ -6,6 +6,9 @@ bash -n scripts/build-iso.sh
 sh -n image/brand-live.sh
 ./scripts/check-display.sh
 python3 -B scripts/check-apps.py
+python3 -B scripts/check-motion.py
+python3 -B scripts/check-performance.py
+python3 -B scripts/check-live-root.py
 # Verify the installed boot profile with and without an administrator override.
 (
     unset GRUB_CMDLINE_LINUX

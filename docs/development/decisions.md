@@ -81,6 +81,10 @@ restore the default. Compare application launch time, frame stalls and
 background throughput on the same device, under both idle and loaded
 conditions. VM functionality checks alone cannot establish a speedup.
 
+The [performance report](performance.md) covers parallel live reads,
+scheduled package work, application changes and the measurements needed
+to qualify those choices.
+
 ## 006. Limit live glass to the shell
 
 The shell samples the primary monitor behind its menu, status controls,

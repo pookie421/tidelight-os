@@ -11,10 +11,12 @@ try its actual display, Wi-Fi, sound, and input devices.
 
 ## Get the image
 
-The default source build uses `tidelight-os-2.6-beta2-amd64.iso` and its matching `tidelight-os-2.6-beta2-amd64.iso.sha256`.
-The source build writes both files into `dist/` by default. If you downloaded
-a packaged image, follow the download's instructions to obtain the complete
-ISO, then keep its checksum file alongside it. [Build from source](../../README.md#build-from-source)
+The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
+provides source archives and two files describing the tested image. To get
+a bootable ISO, [build from source](../../README.md#build-from-source).
+The builder writes `tidelight-os-2.6-beta2-amd64.iso` and the matching
+`.iso.sha256` file into `dist/`. Keep them together and use that generated
+checksum when verifying your own build.
 
 ## Check the image
 
@@ -81,7 +83,10 @@ until you shut it down. Save files separately if you need them after reboot.
 
 Use an **x86-64 emulated** VM. The `amd64` label means 64-bit Intel or AMD,
 so Apple Silicon Macs run this image through CPU emulation. Allow extra time
-for the boot and installer screens to load.
+for the boot and installer screens to load. With standard VGA, the
+[motion test image](../testing/prism.md#motion-test-image) uses lighter
+translucent panels automatically. On older images, try **Control Center
+→ Reduce transparency** if the Dock lags.
 
 For a graphical setup in UTM, choose **Emulate**, select Linux with the
 `x86_64` architecture, and attach the ISO as the boot drive. Allocate 4 GB
