@@ -14,6 +14,7 @@ gi.require_version("GdkX11", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk, Wnck
 
 from backdrop import Desktop, intersection
+from desktop_fast import bgra
 from glass_settings import settings
 from navigation import spring
 from optics import Material, light_plate
@@ -504,9 +505,7 @@ class Shell:
         ty = area.y*s+(area.height*s-h*zoom)/2-y
         crop = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB,True,8,tw,th)
         bitmap.scale(crop,0,0,tw,th,tx,ty,zoom,zoom,GdkPixbuf.InterpType.BILINEAR)
-        pixels = bytearray(crop.get_pixels())
-        pixels[0::4],pixels[2::4] = pixels[2::4],pixels[0::4]
-        return pixels
+        return bgra(bytearray(crop.get_pixels()))
 
     def workspace(self,*_):
         self.wallpaper = None
@@ -543,7 +542,11 @@ class Shell:
                 bar.geometry()
             layers = self.scene.stack([bar.tile for bar in bars])
             for bar in bars:
-                if any(intersection(bar.tile,box) for _,box in self.layers+layers):
+                # XDamage handles repaints. Only stack changes inside this
+                # tile require a new capture when another window moves.
+                before = [layer for layer in self.layers if intersection(bar.tile, layer[1])]
+                after = [layer for layer in layers if intersection(bar.tile, layer[1])]
+                if before != after:
                     bar.dirty = True
             self.layers = layers
         for bar in bars:

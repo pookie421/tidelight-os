@@ -1,6 +1,7 @@
 """OpenGL 3.3 material shared by the live GTK surfaces and offscreen tests."""
 import ctypes as C
 from pathlib import Path
+from desktop_fast import light_plate
 from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 SHADER = Path("/usr/share/tidelight/glass.frag")
@@ -12,21 +13,6 @@ void main() {
 TEXTURE, RGB, RGBA, BYTE = 0x0DE1, 0x1907, 0x1908, 0x1401
 FRAMEBUFFER, COLOR = 0x8D40, 0x8CE0
 FLOAT = C.c_float
-
-
-def light_plate(pixels, rect, stride, was_light):
-    """Choose ink once per strip from a sparse BGRA grid, ignoring the guard band."""
-    x,y,w,h,_ = rect
-    total = count = 0
-    for line in (h//3,h//2,2*h//3):
-        start = ((y+line)*stride+x)*4
-        end = start+w*4
-        step = max(1,w//48)*4
-        green = pixels[start+1:end:step]
-        total += 54*sum(pixels[start+2:end:step])+183*sum(green)+19*sum(pixels[start:end:step])
-        count += len(green)
-    # A moving edge must cross the full deadband before reversing polarity.
-    return total > count * 256 * (120 if was_light else 151)
 
 
 def shader(gl, kind, source):

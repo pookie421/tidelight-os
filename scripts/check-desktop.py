@@ -37,6 +37,10 @@ class DesktopTests(unittest.TestCase):
         for query, page in (("displays", "displays"), ("prism glass", "glass"), ("shortcuts", "shortcuts")):
             window.search.set_text(query)
             self.assertEqual(window.rows[0].application.page, page)
+        for query in ("a", "ap", "app", "a", "e", "t", "ter", "terminal"):
+            window.search.set_text(query)
+            self.assertEqual(window.rows, [row for row in window.results.get_children()
+                                           if row.get_child_visible()])
         window.search.set_text("fílÈs")
         self.assertEqual(window.rows[0].application.info.get_id(), "tidelight-files.desktop")
         self.assertIs(window.results.get_selected_row(), window.rows[0])

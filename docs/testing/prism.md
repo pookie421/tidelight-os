@@ -104,3 +104,35 @@ account and clock changes and installation remain untested on this image.
 A fresh diskless BIOS boot reached [Hub](../media/prism/settings-hub.png).
 **Super+I** launched Tidelight Settings and **Super+P** opened Displays
 in the same window.
+
+## Performance test image
+
+The local candidate `tidelight-os-2.6-beta2-performance-amd64.iso`
+(1,871,769,600 bytes) has SHA-256
+`75bf093a20e7b2fc9c2e25793c50ab97631597ec7ebd52f8e3c5f4f4c8caa578`.
+
+An offline amd64 packaging guest updated both Tidelight packages on the
+extracted Settings image, retained its generic kernel, regenerated the
+live initramfs and packed the filesystem with Zstandard level 3. The
+candidate reuses the earlier BIOS and EFI boot images. The library was
+cross-compiled with Clang for x86-64 Linux and linked with LLD. The
+[normal source build](../development/build.md) compiles on an amd64 Linux
+host and resolves fresh packages. That full build remains to be run.
+
+Package audit, native library loading, the generated Casper script comparison,
+GRUB syntax, BIOS and EFI metadata, hybrid GPT, embedded checksums, 290
+packaged files and the final SHA-256 check passed. QEMU 11.1.3 booted the
+ISO from its default entry on both legacy BIOS and UEFI with three virtual
+CPUs, 3 GiB of RAM, no network and no writable system disk. Both reached
+Hub. Searching for Files and pressing Enter opened the home directory on
+BIOS. On UEFI, Terminal showed `threads=6` for the SquashFS root.
+
+On a separate four-CPU development guest, eight app checks, six desktop
+checks, three Settings checks and three glass checks passed. A diagnostic
+boot with the parallel option omitted used `threads=single`. The development
+guests logged live-media unmount warnings at shutdown. The packaging guest
+also logged read errors after media ejection during shutdown, after export
+and sync. A separate full decompression of the exported SquashFS passed.
+Installation, physical hardware, clean shutdown, update performance
+and cold boots from physical media remain unqualified. See the
+[performance measurements and follow-up plan](../development/performance.md).

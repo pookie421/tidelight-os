@@ -24,7 +24,13 @@ class Preferences:
     def channel(self, name):
         if name not in self.cache:
             values = self.call("GetAllProperties", "(ss)", name, "/").get_child_value(0)
-            self.cache[name] = {key: values.lookup_value(key, None) for key in values.keys()}
+            # A variant dictionary is a sequence. Looking up each key again
+            # rescans the channel. Unbox each value once, preserving its type.
+            channel = {}
+            for i in range(values.n_children()):
+                entry = values.get_child_value(i)
+                channel[entry.get_child_value(0).get_string()] = entry.get_child_value(1).get_variant()
+            self.cache[name] = channel
         return self.cache[name]
 
     def get(self, name, key, fallback=None):

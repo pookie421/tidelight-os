@@ -11,6 +11,7 @@ boot, installation, and interactive desktop testing.
 | [Build the ISO](build.md) | Get the tools, run fast checks, and build an image. |
 | [Debug a change](debugging.md) | Inspect the failed image stage or desktop behavior. |
 | [Release operations](releasing.md) | Qualify an image and record evidence for distribution. |
+| [Performance work](performance.md) | Review the kernel settings, native code, measured results and follow-up tests. |
 | [Technical decisions](decisions.md) | Understand the image composition and desktop choices. |
 
 [Testing guide](../testing/README.md) · [Contributor guide](../contributing/README.md)

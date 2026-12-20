@@ -12,7 +12,7 @@ On an amd64 Ubuntu 26.04 build host, install the tools from the package manager.
 ```sh
 sudo apt update
 sudo apt install debootstrap ubuntu-keyring dpkg util-linux xorriso squashfs-tools \
-  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3
+  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3 g++
 ```
 
 The builder assembles an amd64 Ubuntu package filesystem, installs the
@@ -21,7 +21,10 @@ media. The [architecture notes](architecture.md) describe this flow.
 
 ## Check a source change
 
-Run the offline checks and review whitespace errors from the repository root.
+The offline checks require Python 3, Bash and a C++17 compiler named
+`c++` on Linux or macOS. They build the native library in a temporary
+directory, compare it to the Python fallback and exercise Casper's mount
+choices with a mock mount command. Run them from the repository root.
 
 ```sh
 ./scripts/check.sh
@@ -31,6 +34,13 @@ git diff --check
 On Linux, use `desktop-file-validate` from `desktop-file-utils` for desktop
 entries. Use a Tidelight guest for changes involving GTK, Xfce, PackageKit,
 or Calamares.
+
+The ISO builder compiles [desktop.cpp](../../native/desktop.cpp) on the
+amd64 build host, stages it with `image/prepare.py package --native` and
+tests loading it inside the image. The resulting desktop package targets
+amd64. The live package stays architecture independent. Omitting `--native`
+when staging a package manually gives a portable development payload.
+The compiler is a host dependency only.
 
 ## Regenerate window decorations
 
@@ -79,7 +89,7 @@ source revision, build date, and package versions from
 
 The builder also runs [check-payload.py](../../scripts/check-payload.py)
 on the filesystem extracted from the ISO. It checks the regular files in
-both overlays against the packaged contents and the executable bits.
+both overlays and the generated library against the packaged contents and the executable bits.
 A mismatch stops publication before checksums are written.
 
 Use your actual filename if you passed `--output`. Boot the exact candidate

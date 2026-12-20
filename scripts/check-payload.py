@@ -6,7 +6,7 @@ from subprocess import check_output, run
 from tempfile import TemporaryDirectory
 
 
-def verify_payload(squashfs):
+def verify_payload(squashfs, native=None):
     project = Path(__file__).resolve().parents[1]
     listing = check_output(["unsquashfs", "-ls", squashfs, "usr/share/backgrounds"], text=True)
     gallery = {name for name in listing.splitlines() if name.lower().endswith(
@@ -16,6 +16,8 @@ def verify_payload(squashfs):
     if gallery != expected:
         raise SystemExit(f"Unexpected wallpaper inventory: {gallery ^ expected}")
     files = {}
+    if native:
+        files[Path("usr/lib/tidelight/desktop-fast.so")] = native
     for directory in (project / "overlay", project / "image/live"):
         for path in directory.rglob("*"):
             if path.is_symlink() or not path.is_file():
@@ -39,4 +41,6 @@ def verify_payload(squashfs):
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("squashfs", type=Path)
-    verify_payload(parser.parse_args().squashfs)
+    parser.add_argument("--native", type=Path)
+    args = parser.parse_args()
+    verify_payload(args.squashfs, args.native)

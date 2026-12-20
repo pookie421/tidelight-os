@@ -21,7 +21,7 @@ Prism theme and accessibility settings as the desktop.
 [Desktop guide](docs/user/desktop-guide.md) · [Screenshots](docs/media/README.md#tidelight-apps) · [ISO and QEMU results](docs/testing/prism.md)
 
 The desktop uses Xfce and X11 with a Calamares installer.
-[Architecture](docs/development/architecture.md) · [Performance settings](docs/development/decisions.md#005-prioritize-interactive-work) · [Upstream notices](THIRD_PARTY.md)
+[Architecture](docs/development/architecture.md) · [Performance work and measurements](docs/development/performance.md) · [Upstream notices](THIRD_PARTY.md)
 
 ## Build from source
 
@@ -50,7 +50,7 @@ test matrix to report additional results against a specific ISO digest.
 
 ## Contribute
 
-Run the offline repository checks after editing the source.
+Run the offline repository checks after editing the source. They use Python 3, Bash and a C++17 compiler.
 
 ```sh
 ./scripts/check.sh
