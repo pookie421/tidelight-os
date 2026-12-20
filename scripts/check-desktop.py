@@ -26,6 +26,47 @@ class DesktopTests(unittest.TestCase):
                 css.load_from_path(str(Path("/usr/share") / name))
                 self.assertEqual(problems, [])
 
+    def test_shell_menu_type_and_theme(self):
+        panel = runpy.run_path("/usr/lib/tidelight/panel-glass", run_name="panel")
+        css = Gtk.CssProvider()
+        css.load_from_path("/usr/share/tidelight/shell.css")
+        screen = Gdk.Screen.get_default()
+        Gtk.StyleContext.add_provider_for_screen(screen, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.addCleanup(Gtk.StyleContext.remove_provider_for_screen, screen, css)
+        gtk = Gtk.Settings.get_default()
+        # Override only this test process. Never write to the user's Xfconf.
+        self.addCleanup(gtk.reset_property, "gtk-theme-name")
+        bar = Gtk.Window()
+        self.addCleanup(bar.destroy)
+        row = Gtk.Box()
+        row.get_style_context().add_class("command-row")
+        bar.add(row)
+        anchor = panel["button"]("Desktop", "Desktop", lambda *_: None, "front")
+        row.add(anchor)
+        bar.show_all()
+        menu = Gtk.Menu()
+        self.addCleanup(menu.destroy)
+        menu.get_style_context().add_class("system-menu")
+        menu.attach_to_widget(anchor, None)
+        activated = []
+        item = panel["menu_item"]("Home", lambda: activated.append(True), "user-home", "Super+E")
+        menu.append(item)
+        menu.show_all()
+        _, label, shortcut = item.get_child().get_children()
+        self.assertEqual(item.get_accessible().get_name(), "Home")
+
+        def weight(widget):
+            return widget.get_pango_context().get_font_description().get_weight()
+
+        for theme in ("Tidelight", "Tidelight-Light", "Tidelight"):
+            gtk.set_property("gtk-theme-name", theme)
+            self.assertGreater(weight(anchor.get_child()), weight(label))
+            self.assertEqual(weight(label), weight(shortcut))
+            ink = label.get_style_context().get_color(Gtk.StateFlags.NORMAL)
+            self.assertEqual(ink.red > .5, theme == "Tidelight")
+        item.activate()
+        self.assertEqual(activated, [True])
+
     def test_launcher_filter_and_keyboard(self):
         launcher = runpy.run_path("/usr/bin/tidelight-launcher", run_name="launcher")
         window = launcher["LauncherWindow"](None)

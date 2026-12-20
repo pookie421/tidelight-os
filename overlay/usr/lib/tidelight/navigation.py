@@ -1,4 +1,4 @@
-"""An interruptible selection indicator for the native GTK stack switcher."""
+"""Frame-clock springs for the Prism shell and GTK stack switcher."""
 
 from math import cos, exp, sin, sqrt, tau
 
@@ -17,46 +17,91 @@ def spring(x, velocity, goal, seconds, damping=0.82, response=0.31):
             fade * (velocity * c - (decay * velocity + omega**2 * offset) * s))
 
 
+class Spring:
+    """One interruptible value. Use frame timestamps in microseconds."""
+
+    def __init__(self, value, damping, response, tolerance=.003):
+        self.value = self.target = value
+        self.velocity = 0.
+        self.last = None
+        self.damping = damping
+        self.response = response
+        self.tolerance = tolerance
+
+    def snap(self, value):
+        self.value = self.target = value
+        self.velocity = 0.
+        self.last = None
+
+    def advance(self, now):
+        # Never integrate an idle interval on a new gesture. Once moving,
+        # the exact solution can safely catch up even after a dropped frame.
+        dt = 1/60 if self.last is None else max(0, now-self.last) / 1e6
+        self.last = now
+        self.value, self.velocity = spring(self.value, self.velocity, self.target,
+                                           dt, self.damping, self.response)
+        if abs(self.value-self.target) < self.tolerance and abs(self.velocity) < 15*self.tolerance:
+            self.snap(self.target)
+            return False
+        return True
+
+
 def navigation(stack, switcher):
-    from gi.repository import Gtk
+    import cairo
+    from gi.repository import Gdk, Gtk
     from glass_settings import settings
 
     prefs = settings()
     shell = Gtk.Overlay()
     shell.add(switcher)
-    indicator = Gtk.Box(halign=Gtk.Align.START, valign=Gtk.Align.END, margin_bottom=5)
-    indicator.get_style_context().add_class("position-mark")
-    shell.add_overlay(indicator)
-    shell.set_overlay_pass_through(indicator, True)
-    position, velocity, last, tick = None, 0, 0, None
+    mark = Spring(0, .68, .29, .12)
+    initialized = False
+    tick = None
+
+    def draw(_, cr):
+        if initialized:
+            # Paint in switcher coordinates, including RTL, without changing
+            # margins and requesting another layout on every frame.
+            color = switcher.get_style_context().get_color(switcher.get_state_flags())
+            Gdk.cairo_set_source_rgba(cr, color)
+            y = shell.get_allocated_height() - 6
+            cr.set_line_width(2)
+            cr.set_line_cap(cairo.LINE_CAP_ROUND)
+            cr.move_to(mark.value - 9, y)
+            cr.line_to(mark.value + 9, y)
+            cr.stroke()
+        return False
 
     def move(widget, clock):
-        nonlocal position, velocity, last, tick
-        active = next((b for b in switcher.get_children() if b.get_active()), None)
-        if not active or active.get_allocated_width() <= 1:
+        nonlocal tick
+        if prefs.get_boolean("still") or not widget.get_settings().get_property("gtk-enable-animations"):
+            mark.snap(mark.target)
+        running = mark.advance(clock.get_frame_time())
+        widget.queue_draw()
+        if not running:
             tick = None
-            return False
-        box = active.get_allocation()
-        target = box.x - switcher.get_allocation().x + (box.width - 20)/2
-        if widget.get_direction() == Gtk.TextDirection.RTL:
-            target = widget.get_allocated_width() - target - 20
-        now = clock.get_frame_time()
-        if position is None or prefs.get_boolean("still") or not Gtk.Settings.get_default().get_property("gtk-enable-animations"):
-            position, velocity = target, 0
-        else:
-            position, velocity = spring(position, velocity, target, min(0.05, (now-last)/1e6))
-        last = now
-        done = abs(position-target) < 0.15 and abs(velocity) < 2
-        if done:
-            position, velocity, tick = target, 0, None
-        indicator.set_margin_start(max(0, round(position)))
-        return not done
+        return running
 
     def retarget(*_args):
-        nonlocal tick
-        if tick is None:
-            tick = shell.add_tick_callback(move)
+        nonlocal initialized, tick
+        active = next((b for b in switcher.get_children() if b.get_active()), None)
+        if not active or active.get_allocated_width() <= 1:
+            return
+        point = active.translate_coordinates(shell, active.get_allocated_width()//2, 0)
+        if point is None:
+            return
+        target = point[0]
+        if not initialized:
+            mark.snap(target)
+            initialized = True
+            shell.queue_draw()
+        elif target != mark.target:
+            mark.target = target
+            if tick is None:
+                tick = shell.add_tick_callback(move)
 
+    shell.connect_after("draw", draw)
+    shell.connect("map", retarget)
     switcher.connect("size-allocate", retarget)
     stack.connect("notify::visible-child", retarget)
     return shell

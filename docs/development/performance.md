@@ -1,9 +1,61 @@
 # Tidelight performance work
 
-The clearest result is in Files. Refreshing 1,500 entries took **2.27 seconds
-less** in an emulated x86-64 guest. No whole-system percentage follows from
-this test. The separate live boot comparison below covers startup and
-first launch. Physical hardware and battery life still need measurements.
+In an emulated x86-64 guest, the updated Dock showed hover feedback in
+**97 ms** at the median. An earlier Files change cut the time to refresh
+1,500 entries by **2.27 seconds**. Each comparison measures a specific
+interaction. Physical hardware and battery life still need measurements.
+
+## Dock response in QEMU
+
+On an Apple M3, the x86-64 guest used QEMU 11.1.3 TCG and standard
+VGA. Mesa reported llvmpipe (LLVM 22.1.2). The CPU was both translating
+guest instructions and rendering Prism's refraction and pointer lighting.
+With standard VGA and no render node, Prism now skips OpenGL initialization
+on QEMU. It also checks the GL renderer for software rasterizers on other
+setups. Xfwm blends a tinted surface without window capture, texture uploads
+or lens shading. The tradeoff is no live blur, refraction or adaptive ink
+on this path.
+
+### Pointer sweep
+
+In separate development guests, a USB tablet received 360 pointer updates
+over six seconds across the Dock. A GTK draw handler recorded frame times
+and Python's process clock measured panel CPU time across all threads.
+Each sample lasted about 6.5 seconds, including a short delay before the
+sweep. A single run per configuration gives a diagnostic comparison.
+Draw callbacks can precede or outnumber frames that reach the display.
+
+| Panel | CPU seconds | Dock draw callbacks | Median gap | 95th percentile gap |
+| --- | ---: | ---: | ---: | ---: |
+| Previous live glass | 14.68 | 35 | 186 ms | 233 ms |
+| Updated translucent panel and springs | 2.05 | 169 | 18 ms | 119 ms |
+
+### Visible response
+
+Run the [live benchmark](../../scripts/benchmark-live.py) with a USB tablet
+to include hover timings. The default benchmark keeps its original devices.
+After opening Files, the test moves off the Dock for 700 ms before targeting
+each of the nine buttons before Trash. It polls the framebuffer with a
+15 ms delay between reads. Timing ends when the average red channel in
+the left padding rises by eight levels. This includes the cost of reading
+the screen. It measures the first visible highlight, before the spring settles.
+
+```sh
+python3 scripts/benchmark-live.py --dock --rounds 1 \
+  dist/tidelight-os-2.6-beta2-motion-amd64.iso \
+  dist/tidelight-os-2.6-beta2-performance-amd64.iso
+```
+
+Both images booted under BIOS at 1280 × 800 with four virtual CPUs,
+3,800 MiB of memory and no network. The [motion image](../testing/prism.md#motion-test-image)
+ran first. The median time to a visible highlight fell by **254 ms (72%)**.
+One boot per image is insufficient to draw conclusions about startup or
+application launch times.
+
+| Image | Hover samples in ms, Files through Settings | Median | Desktop | Files launch |
+| --- | --- | ---: | ---: | ---: |
+| Performance | 351, 380, 340, 339, 320, 396, 452, 319, 418 | 351 ms | 71.70 s | 5.45 s |
+| Motion | 97, 75, 97, 95, 112, 121, 101, 80, 79 | 97 ms | 69.76 s | 4.93 s |
 
 ## Files results
 

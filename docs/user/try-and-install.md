@@ -83,7 +83,10 @@ until you shut it down. Save files separately if you need them after reboot.
 
 Use an **x86-64 emulated** VM. The `amd64` label means 64-bit Intel or AMD,
 so Apple Silicon Macs run this image through CPU emulation. Allow extra time
-for the boot and installer screens to load.
+for the boot and installer screens to load. With standard VGA, the
+[motion test image](../testing/prism.md#motion-test-image) uses lighter
+translucent panels automatically. On older images, try **Control Center
+→ Reduce transparency** if the Dock lags.
 
 For a graphical setup in UTM, choose **Emulate**, select Linux with the
 `x86_64` architecture, and attach the ISO as the boot drive. Allocate 4 GB

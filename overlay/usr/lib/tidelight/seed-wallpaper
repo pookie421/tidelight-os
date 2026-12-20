@@ -2,13 +2,14 @@
 
 dark=/usr/share/backgrounds/tidelight/prism.jpg
 light=/usr/share/backgrounds/tidelight/prism-light.jpg
-wallpaper=$dark
+hd=/usr/share/tidelight/hd
+original=$dark
 if [ "$(xfconf-query -c xsettings -p /Net/ThemeName 2>/dev/null)" = Tidelight-Light ]; then
-    wallpaper=$light
+    original=$light
 fi
 channel=xfce4-desktop
 
-[ -r "$wallpaper" ] && [ -n "${DISPLAY:-}" ] || exit 0
+[ -r "$original" ] && [ -n "${DISPLAY:-}" ] || exit 0
 [ "${XDG_SESSION_TYPE:-x11}" = x11 ] || exit 0
 
 case "${DISPLAY##*:}" in
@@ -21,21 +22,31 @@ esac
 
 # Xfdesktop 4.20 uses XRandR monitor atoms as its per-display keys.
 monitors=$(LC_ALL=C xrandr --listactivemonitors 2>/dev/null |
-    awk '$1 ~ /^[0-9]+:$/ { sub(/^[+*]+/, "", $2); print $2 }')
+    awk '$1 ~ /^[0-9]+:$/ {
+        sub(/^[+*]+/, "", $2)
+        split($3, size, "x")
+        print $2, size[1]+0, size[2]+0
+    }')
 [ -n "$monitors" ] || exit 0
 
 printf '%s\n' "$monitors" |
-while IFS= read -r connector; do
+while read -r connector width height; do
     case "$connector" in
         ''|*[!A-Za-z0-9_-]*) continue ;;
     esac
     path="/backdrop/screen$screen/monitor$connector/workspace0"
+    wallpaper=$original
+    if [ "$width" -gt 0 ] && [ "$width" -le 1920 ] &&
+       [ "$height" -gt 0 ] && [ "$height" -le 1280 ] && [ -r "$hd/${original##*/}" ]; then
+        wallpaper=$hd/${original##*/}
+    fi
 
     if ! current=$(xfconf-query -c "$channel" -p "$path/last-image" 2>/dev/null); then
         xfconf-query -c "$channel" -p "$path/last-image" -n -t string -s "$wallpaper"
     elif [ "$current" != "$wallpaper" ]; then
         case "$current" in
-            "$dark"|"$light") xfconf-query -c "$channel" -p "$path/last-image" -s "$wallpaper" ;;
+            "$dark"|"$light"|"$hd/prism.jpg"|"$hd/prism-light.jpg")
+                xfconf-query -c "$channel" -p "$path/last-image" -s "$wallpaper" ;;
         esac
     fi
 done

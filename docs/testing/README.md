@@ -56,4 +56,22 @@ range for white and black text. It also tests switching thresholds, edge
 brightness and optical displacement. For a live check, run
 `python3 scripts/test-panel-window.py`. Press **Space** to repaint the
 window, **L** for the pale background, **M** to move it and **Esc** to exit.
+On QEMU standard VGA, verify that tint changes the panel opacity and
+that **Reduce transparency** makes the panels solid. With accelerated
+graphics, verify that the window refracts at the rim. Sweep across the
+Dock and reverse direction, then hold a button, drag off and release.
+Only the artwork should move. Check that the running dot and click
+target stay fixed. Switch Hub tabs quickly, open Control Center and
+Calendar, then repeat with **Reduce motion** enabled. The selection
+should still update and controls should respond without bouncing.
+
+With **Settings → Appearance** visible, switch modes twice in Control
+Center. Keep the drawer open while switching. Check its text, the
+selected card, sidebar, dropdowns and Dock indicators. Open the wave,
+active app, Go, Window and Help menus in both modes. Verify regular
+command text, clear hover highlights, visible shortcuts and a gap below
+the bar. Confirm that **Esc** clears the active highlight. The
+`test_shell_menu_type_and_theme` check exercises both palettes in one
+process without changing the user's desktop preferences.
+
 The [Prism report](prism.md) records the image checks and their limits.

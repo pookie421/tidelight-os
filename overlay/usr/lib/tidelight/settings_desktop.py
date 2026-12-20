@@ -10,6 +10,7 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 THEMES = {"Tidelight": ("Dark", "prism.jpg"), "Tidelight-Light": ("Light", "prism-light.jpg")}
 BACKGROUNDS = Path("/usr/share/backgrounds/tidelight")
+HD = Path("/usr/share/tidelight/hd")
 X = "xsettings"
 WM = "xfwm4"
 DESKTOP = "xfce4-desktop"
@@ -23,23 +24,52 @@ def installed(folder, marker):
 
 
 def appearance(p):
-    theme = p.prefs.get(X, "/Net/ThemeName", "Tidelight")
+    gtk = Gtk.Settings.get_default()
+    theme = gtk.get_property("gtk-theme-name")
+    choices = {}
+    syncing = False
+
+    def choose(value):
+        if syncing or not value:
+            return
+        if value == gtk.get_property("gtk-theme-name"):
+            # Clicking the selected card must not deselect the active theme.
+            sync_theme()
+        else:
+            p.apply(lambda: p.prefs.set(X, "/Net/ThemeName", value))
+
     cards = Gtk.Box(spacing=12, homogeneous=True)
     p.add(cards)
     for name, (caption, wallpaper) in THEMES.items():
         card = styled(Gtk.ToggleButton(active=name == theme), "theme-choice")
         layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        image = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(BACKGROUNDS / wallpaper), 188, 92, False)
+        preview = HD / wallpaper
+        if not preview.is_file():
+            preview = BACKGROUNDS / wallpaper
+        image = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(preview), 188, 92, False)
         layout.add(Gtk.Image.new_from_pixbuf(image))
         layout.add(Gtk.Label(label=caption))
         card.add(layout)
         card.get_accessible().set_name(caption + " mode")
-        card.connect("clicked", lambda _, value=name: p.apply(
-            lambda: p.prefs.set(X, "/Net/ThemeName", value), True))
+        choices[name] = card
+        card.connect("clicked", lambda _, value=name: choose(value))
         cards.add(card)
     p.section("Style")
-    p.choice("Application theme", installed("themes", "gtk-3.0/gtk.css"), theme,
-             lambda v: p.apply(lambda: p.prefs.set(X, "/Net/ThemeName", v), True))
+    picker = p.choice("Application theme", installed("themes", "gtk-3.0/gtk.css"), theme, choose)
+
+    def sync_theme(*_):
+        nonlocal syncing
+        syncing = True
+        try:
+            current = gtk.get_property("gtk-theme-name")
+            for name, card in choices.items():
+                card.set_active(name == current)
+            picker.set_active_id(current)
+        finally:
+            syncing = False
+
+    handler = gtk.connect("notify::gtk-theme-name", sync_theme)
+    p.connect("destroy", lambda *_: gtk.disconnect(handler))
     p.select("Icons", X, "/Net/IconThemeName", installed("icons", "index.theme"), "Tidelight")
     p.select("Window borders", WM, "/general/theme", installed("themes", "xfwm4/themerc"), "Tidelight")
     p.section("Text")

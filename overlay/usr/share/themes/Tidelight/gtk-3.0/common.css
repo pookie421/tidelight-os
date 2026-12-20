@@ -53,8 +53,9 @@ list > row:selected, menu > menuitem:hover {
   color: white;
 }
 
-menu { padding: 4px; }
-menu > menuitem { padding: 5px 9px; border-radius: 5px; }
+menu { padding: 5px; font-weight: normal; text-shadow: none; }
+menu > menuitem { padding: 6px 10px; border-radius: 8px; }
+menu > menuitem label { font-weight: normal; }
 
 entry {
   border-radius: 7px;
@@ -211,18 +212,18 @@ button.link, link, link:visited { color: @tide_glow; }
 }
 .xfce4-panel.background button:checked { background: @tide_tray_checked; }
 .drawer-body switch, window.tidelight-app switch {
-  background: #44536d;
-  border-color: #738399;
+  background: mix(@tide_muted,@tide_paper,.48);
+  border-color: @tide_border;
 }
-.drawer-body switch:checked, window.tidelight-app switch:checked { background: #146bcf; }
+.drawer-body switch:checked, window.tidelight-app switch:checked { background: @tide_accent; }
 .drawer-body switch slider, window.tidelight-app switch slider,
 .drawer-body scale slider, window.tidelight-app scale slider {
   background: linear-gradient(#ffffff,#dbe8fa);
   border: 1px solid #bbd4ef;
   box-shadow: 0 1px 3px rgba(0,12,32,.4);
 }
-.drawer-body scale trough, window.tidelight-app scale trough { background: #586681; }
-.drawer-body scale highlight, window.tidelight-app scale highlight { background: #4ebfff; }
+.drawer-body scale trough, window.tidelight-app scale trough { background: @tide_border; }
+.drawer-body scale highlight, window.tidelight-app scale highlight { background: @tide_glow; }
 #panel_window menubar > menuitem { color: @tide_ink; }
 #login_window, #unlock_dialog {
   background: @tide_sidebar;
@@ -234,6 +235,13 @@ button.link, link, link:visited { color: @tide_glow; }
 #login_window entry { border-radius: 12px; }
 #login_button { background: @tide_accent; color: white; border-radius: 999px; }
 #XfceNotifyWindow { background: @tide_sidebar; color: @tide_ink; border-radius: 16px; padding: 12px; }
+/* Keep foreground, field and row colors in sync on palette changes.
+   Motion of the switch, navigation mark and Dock uses the frame clock. */
+window.tidelight-app button, window.tidelight-app entry, window.tidelight-app row,
+window.tidelight-app list, window.tidelight-app headerbar, window.tidelight-launcher row,
+window.tidelight-launcher entry, window.drawer button, window.drawer switch {
+  transition: none;
+}
 window.tide-still * { transition: none; animation: none; }
 window.tide-contrast.background, window.tide-contrast list { background: black; color: white; }
 window.tide-contrast button, window.tide-contrast entry { box-shadow: inset 0 0 0 1px white; }

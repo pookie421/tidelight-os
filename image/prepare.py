@@ -34,6 +34,23 @@ def digest_file(path, digest):
     return digest.hexdigest()
 
 
+def display_wallpapers(destination):
+    """Precompute desktop-sized versions so xfdesktop needn't decode 36 MP per switch."""
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+
+    share = destination / "usr/share"
+    output = share / "tidelight/hd"
+    output.mkdir(exist_ok=True)
+    for name in ("prism.jpg", "prism-light.jpg"):
+        source = share / "backgrounds/tidelight" / name
+        bitmap = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(source), -1, 1280, True)
+        if bitmap.get_height() != 1280 or bitmap.get_width() < 1920:
+            raise ValueError(f"Unexpected wallpaper size for {name}")
+        bitmap.savev(str(output / name), "jpeg", ["quality"], ["95"])
+
+
 def package(project, destination, name, version, native=None):
     source, seed, description = PACKAGES[name]
     shutil.copytree(
@@ -53,6 +70,7 @@ def package(project, destination, name, version, native=None):
             raise ValueError("Expected an amd64 Linux shared object for tidelight-desktop")
         architecture = "amd64"
         shutil.copy2(native, destination / "usr/lib/tidelight/desktop-fast.so")
+        display_wallpapers(destination)
     control_dir = destination / "DEBIAN"
     control_dir.mkdir()
     scripts = project / "image/debian" / name

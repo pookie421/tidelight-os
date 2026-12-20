@@ -110,6 +110,34 @@ class Lens:
         self.gl.glDrawArrays(4,0,3)
 
 
+def software_renderer(window):
+    """Check once before adding a GLArea, which changes how GTK paints the window."""
+    # QEMU standard VGA has no render node. Avoid initializing LLVM in TCG.
+    if not any(Path("/dev/dri").glob("renderD*")):
+        try:
+            if Path("/sys/class/dmi/id/sys_vendor").read_text().strip() == "QEMU":
+                return True
+        except OSError:
+            pass
+    previous = Gdk.GLContext.get_current()
+    try:
+        context = window.create_gl_context()
+        context.set_use_es(False)
+        context.realize()
+        context.make_current()
+        gl = C.CDLL("libGL.so.1")
+        gl.glGetString.restype = C.c_char_p
+        renderer = (gl.glGetString(0x1F01) or b"").lower()  # GL_RENDERER
+        return any(name in renderer for name in (b"llvmpipe", b"softpipe", b"swrast"))
+    except (GLib.Error, OSError):
+        return True
+    finally:
+        if previous:
+            previous.make_current()
+        else:
+            Gdk.GLContext.clear_current()
+
+
 class Material(Gtk.GLArea):
     """Retain the small texture on the GPU between damage events."""
     def __init__(self, fallback):

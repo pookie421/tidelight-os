@@ -4,10 +4,12 @@
 
 - Press **Super+Space**, select the magnifying glass or choose **Applications**
   in the Dock to find and launch an app.
-- Use the wave menu to open **System Preferences**, check for updates,
+- Use the wave menu to open **System Settings**, check for updates,
   lock the screen or choose **Log Out or Shut Down**.
 - Select the active app name to minimize, maximize or close its window.
-  **Go** opens common folders. **Window** lists windows and desktops.
+  When no app is active, **Desktop** opens desktop, appearance and display
+  settings, or Files. **Go** opens common folders. **Window** marks the
+  current window and desktop with checkmarks.
   When there is enough space, a switcher appears between the menus and
   status controls as soon as you have two windows.
 - A dot below a Dock icon means the app is open. Select it to switch to
@@ -103,20 +105,26 @@ for layout changes so you have the timed recovery option.
 
 Choose **Control Center → Light mode** for light windows and the blue and
 orange wallpaper. Turn it off to return to the dark theme and black wallpaper.
-You can also select **Tidelight-Light** or **Tidelight** in Appearance.
+You can also select **Light** or **Dark** in **Settings → Appearance**.
+The selected card follows Control Center while Settings is open.
 A custom image selected under **Settings → Desktop** stays
 in place when you change modes.
 
-Each group in the top bar chooses white or black icons and text to suit
-what is behind it. The Dock keeps the full-color app icons. Clearer glass
-makes window content more visible. For privacy over sensitive windows,
-use **Reduce transparency**.
+With accelerated graphics, each group in the top bar chooses white or
+black icons and text to suit what is behind it. The Dock follows the
+selected theme and keeps its full-color icons. On QEMU standard VGA
+and software renderers such as llvmpipe, both the bar and Dock use
+translucent panels in the selected theme. This keeps the Dock
+responsive without running the refraction shader on the CPU.
+For privacy over sensitive windows, use **Reduce transparency**.
 
 Open **Settings → Prism glass**. Move the slider to
 change the tint of the top bar and Dock. Reduce transparency makes the
 panels solid. Increase contrast darkens them further and outlines controls
-in Tidelight apps. Reduce motion stops the sliding navigation mark.
-Reduce bright effects softens the edge lighting.
+in Tidelight apps. **Reduce motion** keeps Dock icons still, opens
+Control Center and Calendar immediately, and snaps the navigation
+mark into place in Hub and Software. Reduce bright effects softens
+the edge lighting.
 
 The sign-in screen and new profiles start at double scale if all active
 screens are at least 3200 × 1800. Tidelight preserves existing desktop

@@ -22,7 +22,7 @@ On an amd64 Ubuntu 26.04 build host, install the tools from the package manager.
 ```sh
 sudo apt update
 sudo apt install debootstrap ubuntu-keyring dpkg util-linux xorriso squashfs-tools \
-  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3 g++
+  grub-pc-bin grub-efi-amd64-bin mtools dosfstools python3 python3-gi gir1.2-gdkpixbuf-2.0 g++
 ```
 
 The builder assembles an amd64 Ubuntu package filesystem, installs the
@@ -50,7 +50,11 @@ amd64 build host, stages it with `image/prepare.py package --native` and
 tests loading it inside the image. The resulting desktop package targets
 amd64. The live package stays architecture independent. Omitting `--native`
 when staging a package manually gives a portable development payload.
-The compiler is a host dependency only.
+The compiler is a host dependency only. The amd64 package also uses
+GdkPixbuf on the build host to prepare smaller wallpaper copies under
+`/usr/share/tidelight/hd`. At login and on theme changes, displays up
+to 1920 × 1280 use these copies. Larger displays use the originals.
+The portable development package falls back to the originals.
 
 ## Regenerate window decorations
 

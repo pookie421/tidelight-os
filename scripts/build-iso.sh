@@ -50,6 +50,8 @@ for command in c++ debootstrap dpkg-deb grub-mkrescue grub-script-check mformat 
     unsquashfs mount umount mountpoint unshare xorriso python3; do
     command -v "$command" >/dev/null || fail "Required build tool is missing: $command"
 done
+python3 -c 'import gi; gi.require_version("GdkPixbuf", "2.0"); from gi.repository import GdkPixbuf' \
+    || fail "Install python3-gi and gir1.2-gdkpixbuf-2.0 on the build host."
 [[ -r "$keyring" ]] || fail "Install ubuntu-keyring before building."
 [[ -f /usr/share/debootstrap/scripts/$suite ]] || fail "This debootstrap does not support $suite."
 for target in i386-pc x86_64-efi; do
@@ -221,6 +223,7 @@ python3 "$prepare" media "$tree"
 printf 'Writing the hybrid BIOS and UEFI ISO.\n'
 grub-mkrescue -o "$work/image.iso" "$tree" -- -volid TIDELIGHT_OS -padding 0
 python3 "$prepare" verify "$work/image.iso" "$tree" "$work/verified"
-python3 "$project_dir/scripts/check-payload.py" "$work/verified/casper/filesystem.squashfs" --native "$native"
+python3 "$project_dir/scripts/check-payload.py" "$work/verified/casper/filesystem.squashfs" --native "$native" \
+    --display-wallpapers "$work/tidelight-desktop/usr/share/tidelight/hd"
 python3 "$prepare" publish "$work/image.iso" "$output"
 printf 'Built %s\nSHA-256: %s.sha256\n' "$output" "$output"
