@@ -5,6 +5,16 @@ access to the Ubuntu package archive. Allow about 15 GB of working space,
 plus space for any VM disks. On Apple Silicon, use an emulated x86-64 Linux
 VM to build the ISO.
 
+## Get the tagged source
+
+Use Git to check out the [2.6 Beta 2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
+or extract its source archive. Run the build commands from the repository root.
+
+```sh
+git clone --branch v2.6-beta2 --single-branch https://github.com/pookie421/tidelight-os.git
+cd tidelight-os
+```
+
 ## Install build tools
 
 On an amd64 Ubuntu 26.04 build host, install the tools from the package manager.
@@ -80,6 +90,16 @@ sudo ./scripts/build-iso.sh --output dist/tidelight-os-2.6-beta2-test.iso
 The archive can supply newer package revisions over time. Record the
 source revision, build date, and package versions from
 `/casper/filesystem.manifest` when you compare builds.
+
+To compare your package versions with the reference image, extract the
+manifest from your ISO after building it. A difference can reflect archive
+updates. The manifest lists binary package names and versions.
+
+```sh
+xorriso -osirrox on -indev dist/tidelight-os-2.6-beta2-amd64.iso \
+  -extract /casper/filesystem.manifest dist/local.manifest
+diff -u docs/releases/2.6-beta2-reference.manifest dist/local.manifest
+```
 
 ## Verify and boot
 

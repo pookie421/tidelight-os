@@ -10,7 +10,12 @@ Xfce session on X11.
 
 ## Try the beta
 
-Start with a virtual machine or a spare computer. The latest
+The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
+includes source code, a reference ISO checksum and a package manifest.
+[Build the bootable ISO locally](#build-from-source) to try it in a VM or
+on a spare computer.
+
+The latest
 [performance test image](docs/testing/prism.md#performance-test-image)
 reached the live desktop in both BIOS and UEFI virtual machines.
 Installation on that image and upgrades from 2.5 remain unverified.
@@ -68,7 +73,7 @@ connection and about 15 GB of free working space. Install Git and the
 including `g++`, then run the following commands.
 
 ```sh
-git clone --branch 2.6-beta-2 https://github.com/pookie421/tidelight-os.git
+git clone --branch v2.6-beta2 --single-branch https://github.com/pookie421/tidelight-os.git
 cd tidelight-os
 ./scripts/check.sh
 sudo ./scripts/build-iso.sh
@@ -76,6 +81,8 @@ sudo ./scripts/build-iso.sh
 ```
 
 The builder writes the ISO and its SHA-256 checksum to `dist/`.
+Use that checksum for your build. The release checksum identifies the
+specific image tested in QEMU, and package versions can change between builds.
 If an earlier build already exists, choose a [different output path](docs/development/build.md#produce-an-image)
 and verify the matching checksum file.
 

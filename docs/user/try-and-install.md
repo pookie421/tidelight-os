@@ -11,10 +11,12 @@ try its actual display, Wi-Fi, sound, and input devices.
 
 ## Get the image
 
-The default source build uses `tidelight-os-2.6-beta2-amd64.iso` and its matching `tidelight-os-2.6-beta2-amd64.iso.sha256`.
-The source build writes both files into `dist/` by default. If you downloaded
-a packaged image, follow the download's instructions to obtain the complete
-ISO, then keep its checksum file alongside it. [Build from source](../../README.md#build-from-source)
+The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
+provides source archives and two files describing the tested image. To get
+a bootable ISO, [build from source](../../README.md#build-from-source).
+The builder writes `tidelight-os-2.6-beta2-amd64.iso` and the matching
+`.iso.sha256` file into `dist/`. Keep them together and use that generated
+checksum when verifying your own build.
 
 ## Check the image
 
