@@ -38,12 +38,15 @@ void transfer(const Paths &files, string target, bool move) {
 }
 string fold(const string &s) { return take(g_utf8_casefold(s.c_str(), -1)); }
 enum Column { Name, Size, Modified, Uri, Folder, Hidden, Key, Bytes, Time, Icon, Origin };
+W backButton, forwardButton;
+vector<std::pair<string, Action>> contextItems;
 struct Browser {
-    W page, tree, loc, query;
+    W page, tree, loc, query, fields, places;
     GtkListStore *store;
     GtkTreeModel *filtered;
     string uri, needle;
-    Paths history;
+    Paths history, future;
+    string title;
     GCancellable *cancel = nullptr;
     GFileMonitor *monitor = nullptr;
     guint timer = 0;
@@ -80,7 +83,14 @@ struct Browser {
     }
     void count() {
         if (page == current())
-            say(std::to_string(gtk_tree_model_iter_n_children(filtered, nullptr)) + " items • " + uri);
+            say(gtk_tree_model_iter_n_children(filtered, nullptr) ? ""
+                : needle.empty()                                  ? "Empty folder"
+                                                                  : "No matching files");
+    }
+    void updateHeader() {
+        gtk_header_bar_set_title(GTK_HEADER_BAR(header), title.c_str());
+        gtk_widget_set_sensitive(backButton, !history.empty());
+        gtk_widget_set_sensitive(forwardButton, !future.empty());
     }
     void insert(GFile *dir, GFileInfo *info) {
         auto child = g_file_get_child(dir, g_file_info_get_name(info));
@@ -105,14 +115,22 @@ struct Browser {
         cancel = g_cancellable_new();
         auto dir = g_file_new_for_commandline_arg(path.c_str());
         auto next = take(g_file_get_uri(dir));
-        if (remember && !uri.empty() && uri != next)
+        if (remember && !uri.empty() && uri != next) {
             history.push_back(uri);
+            future.clear();
+        }
         if (next != uri)
             set(query, "");
         uri = next;
         set(loc, take(g_file_get_parse_name(dir)));
-        gtk_notebook_set_tab_label_text(GTK_NOTEBOOK(tabs), page,
-                                        take(g_file_get_basename(dir)).c_str());
+        auto name = take(g_file_get_basename(dir));
+        if (name.empty())
+            name = "/";
+        title = text(loc) == g_get_home_dir() ? "Home" : name;
+        gtk_places_sidebar_set_location(GTK_PLACES_SIDEBAR(places), dir);
+        tabTitle(page, title);
+        if (current() == page)
+            updateHeader();
         gtk_list_store_clear(store);
         say("Loading…");
         auto task = g_task_new(
@@ -283,10 +301,23 @@ void tab(string path) {
     g_object_set_data_full(
         G_OBJECT(b->page), "browser", b, +[](gpointer p) { delete static_cast<Browser *>(p); });
     W row = add(b->page, box());
+    b->fields = styled(row, "utility-strip");
+    gtk_widget_set_no_show_all(row, true);
     b->loc = entry(row, "Path or network URL");
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(b->loc), GTK_ENTRY_ICON_PRIMARY, "folder-symbolic");
     b->query = entry(row, "Filter");
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(b->query), GTK_ENTRY_ICON_PRIMARY, "edit-find-symbolic");
+    iconButton(row, "window-close-symbolic", "Hide location and filter", [b] {
+        set(b->query, "");
+        reveal(b->fields, false);
+        gtk_widget_grab_focus(b->tree);
+    });
     W layout = add(b->page, box(), true);
-    W places = add(layout, gtk_places_sidebar_new());
+    gtk_box_set_spacing(GTK_BOX(layout), 0);
+    W places = b->places = add(layout, gtk_places_sidebar_new());
+    gtk_widget_set_hexpand(places, false);
+    gtk_widget_set_size_request(places, 182, -1);
+    styled(places, "places");
     gtk_places_sidebar_set_show_trash(GTK_PLACES_SIDEBAR(places), true);
     gtk_places_sidebar_set_show_recent(GTK_PLACES_SIDEBAR(places), false);
     g_signal_connect(places, "open-location",
@@ -336,11 +367,15 @@ void tab(string path) {
         gtk_tree_view_column_set_title(c, i == 0 ? "Name" : i == 1 ? "Size" : "Modified");
         if (!i) {
             auto icon = gtk_cell_renderer_pixbuf_new();
+            g_object_set(icon, "xpad", 10, "stock-size", GTK_ICON_SIZE_LARGE_TOOLBAR, nullptr);
             gtk_tree_view_column_pack_start(c, icon, false);
             gtk_tree_view_column_add_attribute(c, icon, "gicon", Icon);
             gtk_tree_view_column_set_expand(c, true);
         }
         auto r = gtk_cell_renderer_text_new();
+        g_object_set(r, "ypad", 7, "xpad", 9, nullptr);
+        if (!i)
+            g_object_set(r, "ellipsize", PANGO_ELLIPSIZE_MIDDLE, nullptr);
         gtk_tree_view_column_pack_start(c, r, true);
         gtk_tree_view_column_add_attribute(c, r, "text", i);
         gtk_tree_view_append_column(tree, c);
@@ -359,7 +394,40 @@ void tab(string path) {
                          }),
                          GINT_TO_POINTER(sort));
     }
-    add(layout, scroll(b->tree), true);
+    add(layout, styled(scroll(b->tree), "canvas"), true);
+    g_signal_connect(
+        tree, "button-press-event",
+        G_CALLBACK(+[](GtkTreeView *tree, GdkEventButton *e, gpointer) -> gboolean {
+            if (e->button != 3)
+                return false;
+            GtkTreePath *path = nullptr;
+            if (gtk_tree_view_get_path_at_pos(tree, e->x, e->y, &path, nullptr, nullptr, nullptr)) {
+                auto selection = gtk_tree_view_get_selection(tree);
+                if (!gtk_tree_selection_path_is_selected(selection, path)) {
+                    gtk_tree_selection_unselect_all(selection);
+                    gtk_tree_selection_select_path(selection, path);
+                }
+                gtk_tree_path_free(path);
+            } else
+                gtk_tree_selection_unselect_all(gtk_tree_view_get_selection(tree));
+            auto menu = gtk_menu_new();
+            bool selected =
+                gtk_tree_selection_count_selected_rows(gtk_tree_view_get_selection(tree)) > 0;
+            for (auto &pair : contextItems) {
+                if (!selected && pair.first != "Paste" && pair.first != "New folder" &&
+                    pair.first != "Open in Terminal")
+                    continue;
+                auto option = gtk_menu_item_new_with_label(pair.first.c_str());
+                on(option, "activate", pair.second);
+                gtk_menu_shell_append(GTK_MENU_SHELL(menu), option);
+            }
+            gtk_menu_attach_to_widget(GTK_MENU(menu), GTK_WIDGET(tree), nullptr);
+            on(menu, "selection-done", [menu] { gtk_widget_destroy(menu); });
+            gtk_widget_show_all(menu);
+            gtk_menu_popup_at_pointer(GTK_MENU(menu), reinterpret_cast<GdkEvent *>(e));
+            return true;
+        }),
+        nullptr);
     g_signal_connect(tree, "row-activated",
                      G_CALLBACK(+[](GtkTreeView *, GtkTreePath *p, GtkTreeViewColumn *, Browser *b) {
                          b->activate(p);
@@ -382,6 +450,8 @@ void tab(string path) {
             g_object_unref(f);
         }
         b->visit(path);
+        reveal(b->fields, false);
+        gtk_widget_grab_focus(b->tree);
     });
     static GtkTargetEntry target = {const_cast<char *>("text/uri-list"), 0, 0};
     gtk_drag_source_set(b->tree, GDK_BUTTON1_MASK, &target, 1, GDK_ACTION_COPY);
@@ -431,35 +501,79 @@ int main(int argc, char **argv) {
     init("Files", "files", 1020, 610);
     prefs = g_settings_new("org.tidelight.files");
     notebook();
-    auto action = [](W row, string title, string key, Action fn) {
-        button(row, title, fn);
-        if (!key.empty())
-            bindKey(key, [=] {
-                auto focus = gtk_window_get_focus(GTK_WINDOW(window));
-                if (GTK_IS_EDITABLE(focus)) {
-                    if (key == "<Ctrl>c")
-                        return gtk_editable_copy_clipboard(GTK_EDITABLE(focus));
-                    if (key == "<Ctrl>x")
-                        return gtk_editable_cut_clipboard(GTK_EDITABLE(focus));
-                    if (key == "<Ctrl>v")
-                        return gtk_editable_paste_clipboard(GTK_EDITABLE(focus));
-                    if (key == "Delete") {
-                        g_signal_emit_by_name(focus, "delete-from-cursor", GTK_DELETE_CHARS, 1);
-                        return;
-                    }
-                }
-                fn();
-            });
-    };
-    action(tools, "Back", "<Alt>Left", [] {
+    W nav = cluster(tools);
+    auto fields = [](bool filter) {
         auto b = active();
-        if (!b->history.empty()) {
-            auto path = b->history.back();
-            b->history.pop_back();
-            b->visit(path, false);
+        reveal(b->fields, true);
+        gtk_widget_set_visible(b->loc, !filter);
+        gtk_widget_set_visible(b->query, filter);
+        if (!filter) {
+            set(b->query, "");
+            auto dir = g_file_new_for_uri(b->uri.c_str());
+            set(b->loc, take(g_file_get_parse_name(dir)));
+            g_object_unref(dir);
         }
+        auto w = filter ? b->query : b->loc;
+        gtk_widget_grab_focus(w);
+        gtk_editable_select_region(GTK_EDITABLE(w), 0, -1);
+    };
+    iconButton(trailing, "edit-find-symbolic", "Filter files", [=] { fields(true); });
+    W fileMenu = overflow(trailing, "File actions");
+    command("View", "Go to location…", [=] { fields(false); }, "<Ctrl>l");
+    command("View", "Filter files", [=] { fields(true); }, "<Ctrl>f");
+    item(fileMenu, "Go to location…", [=] { fields(false); });
+    auto action = [=](string group, string title, string key, Action fn) {
+        if (title == "Back")
+            backButton = iconButton(nav, "go-previous-symbolic", title, fn);
+        else if (title == "Forward")
+            forwardButton = iconButton(nav, "go-next-symbolic", title, fn);
+        else if (group == "View" || title == "New tab" || title == "New folder" ||
+                 title == "Connect to server…" || title == "Open in Terminal")
+            item(fileMenu, title, fn);
+        if (group == "Edit" || title == "Properties" || title == "New folder" ||
+            title == "Open in Terminal" || title == "Archive" || title == "Extract")
+            contextItems.emplace_back(title, fn);
+        Action invoke = [=] {
+            auto focus = gtk_window_get_focus(GTK_WINDOW(window));
+            if (GTK_IS_EDITABLE(focus)) {
+                if (key == "<Ctrl>c")
+                    return gtk_editable_copy_clipboard(GTK_EDITABLE(focus));
+                if (key == "<Ctrl>x")
+                    return gtk_editable_cut_clipboard(GTK_EDITABLE(focus));
+                if (key == "<Ctrl>v")
+                    return gtk_editable_paste_clipboard(GTK_EDITABLE(focus));
+                if (key == "Delete") {
+                    g_signal_emit_by_name(focus, "delete-from-cursor", GTK_DELETE_CHARS, 1);
+                    return;
+                }
+            }
+            fn();
+        };
+        if (!key.empty())
+            bindKey(key, invoke);
+        command(group.c_str(), title, invoke, key);
+    };
+    for (bool back : {true, false})
+        action("View", back ? "Back" : "Forward", back ? "<Alt>Left" : "<Alt>Right", [=] {
+            auto b = active();
+            auto &from = back ? b->history : b->future;
+            if (from.empty())
+                return;
+            auto path = from.back();
+            from.pop_back();
+            (back ? b->future : b->history).push_back(b->uri);
+            b->visit(path, false);
+        });
+    action("View", "Toggle sidebar", "F9", [] {
+        auto sidebar = active()->places;
+        gtk_widget_set_visible(sidebar, !gtk_widget_get_visible(sidebar));
     });
-    action(tools, "Up", "<Alt>Up", [] {
+    action("File", "New folder", "<Ctrl><Shift>n", [] {
+        service("CreateFile",
+                g_variant_new("(ssss)", active()->uri.c_str(), "inode/directory", display(), ""));
+    });
+    action("File", "New window", "<Ctrl>n", [] { launch({"tidelight-files", active()->uri}); });
+    action("View", "Parent folder", "<Alt>Up", [] {
         auto dir = g_file_new_for_uri(active()->uri.c_str());
         if (auto parent = g_file_get_parent(dir)) {
             active()->visit(take(g_file_get_uri(parent)));
@@ -467,15 +581,16 @@ int main(int argc, char **argv) {
         }
         g_object_unref(dir);
     });
-    action(tools, "Refresh", "F5", [] { active()->visit(active()->uri, false); });
-    action(tools, "+ Tab", "<Ctrl>t", [] { tab(active()->uri); });
-    action(tools, "Close", "<Ctrl>w", closeTab);
-    action(tools, "Network", "", [] {
+    action("View", "Refresh", "F5", [] { active()->visit(active()->uri, false); });
+    action("File", "New tab", "<Ctrl>t", [] { tab(active()->uri); });
+    action("File", "Close tab", "<Ctrl>w", closeTab);
+    divider(fileMenu);
+    action("File", "Connect to server…", "", [] {
         auto path = prompt("Network share URL", "smb://");
         if (!path.empty())
             active()->visit(path);
     });
-    action(tools, "Hidden", "<Ctrl>h", [] {
+    action("View", "Toggle hidden files", "<Ctrl>h", [] {
         g_settings_set_boolean(prefs, "show-hidden", !g_settings_get_boolean(prefs, "show-hidden"));
         for (int i = 0; W p = gtk_notebook_get_nth_page(GTK_NOTEBOOK(tabs), i); i++) {
             auto b = static_cast<Browser *>(g_object_get_data(G_OBJECT(p), "browser"));
@@ -483,52 +598,60 @@ int main(int argc, char **argv) {
             b->count();
         }
     });
-    action(tools, "Terminal", "<Ctrl><Shift>t", [] {
+    action("File", "Open in Terminal", "<Ctrl><Shift>t", [] {
         auto path = take(g_filename_from_uri(active()->uri.c_str(), nullptr, nullptr));
         if (!path.empty())
             launch({"tidelight-terminal", "--directory", path});
     });
-    action(tools, "Archive", "", [] {
+    action("File", "Archive", "", [] {
         Paths args = {"file-roller", "--add"};
         for (auto &p : active()->selected())
             args.push_back(p);
         if (args.size() > 2)
             launch(args);
     });
-    action(tools, "Extract", "", [] {
+    action("File", "Extract", "", [] {
         auto files = active()->selected();
         if (!files.empty())
             launch({"file-roller", "--extract", files.front()});
     });
-    W row = add(body, box());
-    action(row, "New folder", "<Ctrl><Shift>n", [] {
-        service("CreateFile",
-                g_variant_new("(ssss)", active()->uri.c_str(), "inode/directory", display(), ""));
-    });
     for (bool prop : {false, true})
-        action(row, prop ? "Properties" : "Rename", prop ? "<Alt>Return" : "F2", [=] {
+        action(prop ? "File" : "Edit", prop ? "Properties" : "Rename", prop ? "<Alt>Return" : "F2", [=] {
             auto files = active()->selected();
             if (!files.empty())
                 service(prop ? "DisplayFileProperties" : "RenameFile",
                         g_variant_new("(sss)", files.front().c_str(), display(), ""));
         });
-    action(row, "Copy", "<Ctrl>c", [] { active()->copy(false); });
-    action(row, "Cut", "<Ctrl>x", [] { active()->copy(true); });
-    action(row, "Paste", "<Ctrl>v", [] { active()->paste(); });
-    action(row, "Trash", "Delete", [] {
+    action("Edit", "Copy", "<Ctrl>c", [] { active()->copy(false); });
+    action("Edit", "Cut", "<Ctrl>x", [] { active()->copy(true); });
+    action("Edit", "Paste", "<Ctrl>v", [] { active()->paste(); });
+    action("Edit", "Trash", "Delete", [] {
         auto files = active()->selected();
         if (!files.empty() && ask("Move selected items to Trash?"))
             service("MoveToTrash", g_variant_new("(^asss)", pointers(files).data(), display(), ""),
                     "org.xfce.Trash");
     });
-    action(row, "Restore", "<Ctrl>r", [] {
+    action("Edit", "Restore", "<Ctrl>r", [] {
         auto origins = active()->selected(Origin), files = active()->selected();
         for (size_t i = 0; i < files.size(); i++)
             if (!origins[i].empty())
                 transfer({files[i]}, take(g_path_get_dirname(origins[i].c_str())), true);
     });
-    bindKey("<Ctrl>l", [] { gtk_widget_grab_focus(active()->loc); });
-    bindKey("<Ctrl>f", [] { gtk_widget_grab_focus(active()->query); });
+    bindKey("<Ctrl>l", [=] { fields(false); });
+    bindKey("<Ctrl>f", [=] { fields(true); });
+    bindKey("Escape", [] {
+        auto b = active();
+        set(b->query, "");
+        reveal(b->fields, false);
+        gtk_widget_grab_focus(b->tree);
+    });
+    g_signal_connect_after(tabs, "switch-page", G_CALLBACK(+[](GtkNotebook *, W w, guint, gpointer) {
+                               auto b =
+                                   static_cast<Browser *>(g_object_get_data(G_OBJECT(w), "browser"));
+                               b->updateHeader();
+                               b->count();
+                           }),
+                           nullptr);
     tab(argc > 1 ? argv[1] : g_get_home_dir());
     return run();
 }

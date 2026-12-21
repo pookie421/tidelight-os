@@ -27,8 +27,11 @@ namespace test {
 namespace fs = std::filesystem;
 W lookup(W w, GType type, string label = "") {
     if (g_type_is_a(G_OBJECT_TYPE(w), type) &&
-        (label.empty() || (GTK_IS_BUTTON(w) && gtk_button_get_label(GTK_BUTTON(w)) &&
-                           label == gtk_button_get_label(GTK_BUTTON(w)))))
+        (label.empty() ||
+         (GTK_IS_BUTTON(w) && atk_object_get_name(gtk_widget_get_accessible(w)) &&
+          label == atk_object_get_name(gtk_widget_get_accessible(w))) ||
+         (GTK_IS_BUTTON(w) && gtk_button_get_label(GTK_BUTTON(w)) &&
+          label == gtk_button_get_label(GTK_BUTTON(w)))))
         return w;
     if (!GTK_IS_CONTAINER(w))
         return nullptr;
@@ -41,6 +44,8 @@ W lookup(W w, GType type, string label = "") {
 }
 void click(string name) {
     auto w = lookup(window, GTK_TYPE_BUTTON, name);
+    if (!w)
+        w = lookup(header, GTK_TYPE_BUTTON, name);
     assert(w);
     gtk_button_clicked(GTK_BUTTON(w));
 }
@@ -52,6 +57,10 @@ gboolean verify(gpointer) {
     if (stage == 0) {
         if (gtk_tree_model_iter_n_children(model, nullptr) != 1502)
             return true;
+        assert(!gtk_notebook_get_show_tabs(GTK_NOTEBOOK(tabs)));
+        assert(!gtk_widget_get_visible(b->fields));
+        click("Filter files");
+        assert(gtk_widget_get_visible(b->query) && !gtk_widget_get_visible(b->loc));
         GtkTreeIter iter;
         assert(gtk_tree_model_get_iter_first(model, &iter));
         assert(b->value(iter, Name) == "Nested");
@@ -68,6 +77,7 @@ gboolean verify(gpointer) {
         b->copy(false);
         tab(fs::absolute("target").string());
         assert(gtk_notebook_get_n_pages(GTK_NOTEBOOK(tabs)) == 2);
+        assert(gtk_notebook_get_show_tabs(GTK_NOTEBOOK(tabs)));
         active()->paste();
         stage++;
         return true;
@@ -79,7 +89,8 @@ gboolean verify(gpointer) {
     auto d = doc();
     assert(d->contents() == "One wave");
     assert(gtk_source_buffer_get_language(GTK_SOURCE_BUFFER(d->buffer)));
-    auto q = lookup(window, GTK_TYPE_ENTRY);
+    click("Find and replace");
+    auto q = lookup(body, GTK_TYPE_ENTRY);
     set(q, "wave");
     click("Find next");
     assert(gtk_text_buffer_get_has_selection(d->buffer));
@@ -103,7 +114,7 @@ gboolean verify(gpointer) {
     assert(webkit_web_context_is_ephemeral(context) == ephemeral);
     assert(text(address).find("test.html") != string::npos);
     if (!ephemeral) {
-        click("☆");
+        click("Add bookmark");
         assert(readState(state("Bookmarks")).find("test.html") != string::npos);
         assert(!readState(state("History")).empty());
     }
@@ -152,6 +163,7 @@ gboolean verify(gpointer) {
     click("=");
     assert(text(input) == "7");
 #endif
+    assert(g_menu_model_get_n_items(G_MENU_MODEL(commands)) > 0);
     puts("PASS");
     gtk_main_quit();
     return false;

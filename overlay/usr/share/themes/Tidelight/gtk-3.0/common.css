@@ -14,7 +14,7 @@ headerbar, .titlebar:not(headerbar) {
   min-height: 44px;
   padding: 0 7px;
   background-image: linear-gradient(@tide_header_start, @tide_header_end);
-  border-color: @tide_border;
+  border-color: alpha(@tide_border,.55);
   border-radius: 15px 15px 0 0;
   box-shadow: inset 0 1px @tide_shine;
   color: @tide_ink;
@@ -53,12 +53,12 @@ list > row:selected, menu > menuitem:hover {
   color: white;
 }
 
-menu { padding: 5px; font-weight: normal; text-shadow: none; }
-menu > menuitem { padding: 6px 10px; border-radius: 8px; }
+menu { padding: 7px; font-weight: normal; text-shadow: none; }
+menu > menuitem { padding: 7px 12px; border-radius: 10px; }
 menu > menuitem label { font-weight: normal; }
 
 entry {
-  border-radius: 7px;
+  border-radius: 11px;
   border-color: @tide_border;
   box-shadow: inset 0 1px 2px rgba(19, 50, 92, 0.1);
 }
@@ -247,3 +247,13 @@ window.tide-contrast.background, window.tide-contrast list { background: black; 
 window.tide-contrast button, window.tide-contrast entry { box-shadow: inset 0 0 0 1px white; }
 window.tide-contrast .dim-label { color: white; }
 window.tide-dim headerbar { box-shadow: none; background: @tide_sidebar; }
+
+/* Consistent grouping in Hub, Software, Settings and system dialogs. */
+window.tidelight-app:not(.workspace) headerbar, window.tidelight-launcher headerbar {
+  background: linear-gradient(to bottom, mix(@tide_surface,@tide_header_start,.48), @tide_sidebar);
+  border-bottom: 1px solid alpha(@tide_border,.4);
+}
+window.tidelight-app .action-card, window.tidelight-launcher row { border-radius: 14px; }
+dialog.background .dialog-action-area { padding: 8px; }
+dialog.background .dialog-action-area button { min-width: 72px; border-radius: 12px; }
+window.tide-dim.tidelight-app headerbar { background: @tide_sidebar; box-shadow: none; }

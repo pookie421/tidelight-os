@@ -8,7 +8,7 @@ namespace fs = std::filesystem;
 const vector<string> encodings = {"UTF-8", "ISO-8859-1", "WINDOWS-1252", "UTF-16LE", "UTF-16BE"};
 constexpr size_t limit = 16 * 1024 * 1024, chunk = 512 * 1024;
 struct Document {
-    W view, page, encoding;
+    W view, page, encoding, options, blocks;
     GtkTextBuffer *buffer;
     string path, etag, draft;
     size_t offset = 0, size = 0;
@@ -41,7 +41,9 @@ struct Document {
             label += " (read only • " + std::to_string(offset / 1024) + " KiB)";
         if (gtk_text_buffer_get_modified(buffer))
             label = "• " + label;
-        gtk_notebook_set_tab_label_text(GTK_NOTEBOOK(tabs), page, label.c_str());
+        tabTitle(page, label);
+        if (page == current())
+            gtk_header_bar_set_title(GTK_HEADER_BAR(header), label.c_str());
     }
     void highlight() {
         auto lang = path.empty() || size > 1024 * 1024
@@ -177,14 +179,17 @@ void openDoc(string path = "", string recovery = "") {
     d->page = box(true);
     g_object_set_data_full(
         G_OBJECT(d->page), "document", d, +[](gpointer p) { delete static_cast<Document *>(p); });
-    W row = add(d->page, box());
+    W row = d->options = add(d->page, styled(box(), "utility-strip"));
+    gtk_widget_set_no_show_all(row, true);
+    add(row, gtk_label_new("Encoding"));
     d->encoding = combo(row, encodings);
     button(row, "Reload", [d] {
         if (!gtk_text_buffer_get_modified(d->buffer) || ask("Discard current changes and reload?"))
             d->load();
     });
+    d->blocks = add(row, box());
     for (int step : {-1, 1})
-        button(row, step < 0 ? "Previous block" : "Next block", [=] {
+        button(d->blocks, step < 0 ? "Previous block" : "Next block", [=] {
             if (!d->large)
                 return;
             if (step < 0 && d->offset >= chunk)
@@ -193,8 +198,27 @@ void openDoc(string path = "", string recovery = "") {
                 d->offset += chunk;
             d->load();
         });
+    iconButton(row, "window-close-symbolic", "Hide document options",
+               [d] { reveal(d->options, false); });
     d->view = gtk_source_view_new();
+    gtk_text_view_set_top_margin(GTK_TEXT_VIEW(d->view), 16);
+    gtk_text_view_set_left_margin(GTK_TEXT_VIEW(d->view), 12);
+    gtk_text_view_set_right_margin(GTK_TEXT_VIEW(d->view), 12);
+    gtk_text_view_set_bottom_margin(GTK_TEXT_VIEW(d->view), 16);
+    gtk_text_view_set_pixels_below_lines(GTK_TEXT_VIEW(d->view), 3);
     d->buffer = gtk_text_view_get_buffer(GTK_TEXT_VIEW(d->view));
+    auto scheme = +[](GtkSettings *settings, GParamSpec *, GtkSourceBuffer *buf) {
+        char *name = nullptr;
+        g_object_get(settings, "gtk-theme-name", &name, nullptr);
+        auto theme = take(name);
+        auto manager = gtk_source_style_scheme_manager_get_default();
+        gtk_source_buffer_set_style_scheme(buf,
+                                           gtk_source_style_scheme_manager_get_scheme(
+                                               manager, theme == "Tidelight" ? "oblivion" : "classic"));
+    };
+    scheme(gtk_settings_get_default(), nullptr, GTK_SOURCE_BUFFER(d->buffer));
+    g_signal_connect_object(gtk_settings_get_default(), "notify::gtk-theme-name", G_CALLBACK(scheme),
+                            d->buffer, G_CONNECT_DEFAULT);
     gtk_text_view_set_monospace(GTK_TEXT_VIEW(d->view), true);
     gtk_source_view_set_show_line_numbers(GTK_SOURCE_VIEW(d->view), true);
     add(d->page, scroll(d->view), true);
@@ -209,6 +233,9 @@ void openDoc(string path = "", string recovery = "") {
         say("Recovered draft • Save as a new file");
     } else
         d->load();
+    d->title();
+    if (d->large)
+        reveal(d->options, true);
     gtk_widget_grab_focus(d->view);
 }
 int main(int argc, char **argv) {
@@ -231,17 +258,17 @@ int main(int argc, char **argv) {
             closeTab();
         }
     };
-    button(tools, "New", create);
-    button(tools, "Open", open);
-    button(tools, "Save", save);
-    button(tools, "Save as", [] { doc()->save(true); });
-    button(tools, "Close", close);
-    button(tools, "Undo", [] {
+    closePage = close;
+    auto group = cluster(tools);
+    iconButton(group, "document-new-symbolic", "New document", create);
+    iconButton(group, "document-open-symbolic", "Open", open);
+    auto edits = cluster(tools);
+    iconButton(edits, "edit-undo-symbolic", "Undo", [] {
         auto b = GTK_SOURCE_BUFFER(doc()->buffer);
         if (!doc()->large && gtk_source_buffer_can_undo(b))
             gtk_source_buffer_undo(b);
     });
-    button(tools, "Redo", [] {
+    iconButton(edits, "edit-redo-symbolic", "Redo", [] {
         auto b = GTK_SOURCE_BUFFER(doc()->buffer);
         if (!doc()->large && gtk_source_buffer_can_redo(b))
             gtk_source_buffer_redo(b);
@@ -251,7 +278,7 @@ int main(int argc, char **argv) {
     bindKey("<Ctrl>o", open);
     bindKey("<Ctrl>s", save);
     bindKey("<Ctrl>w", close);
-    W row = add(body, box()), query = entry(row, "Find"), replacement = entry(row, "Replace with");
+    W row = panel(), query = entry(row, "Find"), replacement = entry(row, "Replace with");
     auto find = [=](bool replace, bool all) {
         auto d = doc();
         auto b = d->buffer;
@@ -297,7 +324,28 @@ int main(int argc, char **argv) {
     button(row, "Find next", next);
     button(row, "Replace", [=] { find(true, false); });
     button(row, "Replace all", [=] { find(true, true); });
-    bindKey("<Ctrl>f", [=] { gtk_widget_grab_focus(query); });
+    auto search = [=] {
+        reveal(row, true);
+        gtk_widget_grab_focus(query);
+    };
+    bindKey("<Ctrl>f", search);
+    iconButton(row, "window-close-symbolic", "Dismiss search", [=] {
+        reveal(row, false);
+        gtk_widget_grab_focus(doc()->view);
+    });
+    iconButton(trailing, "edit-find-symbolic", "Find and replace", search);
+    styled(button(trailing, "Save", save), "suggested-action");
+    W more = overflow(trailing, "Document menu");
+    item(more, "Save as…", [] { doc()->save(true); });
+    item(more, "Encoding and reload…", [] {
+        auto d = doc();
+        reveal(d->options, true);
+        gtk_widget_set_visible(d->blocks, d->large);
+    });
+    item(more, "Close document", close);
+    g_signal_connect_after(
+        tabs, "switch-page",
+        G_CALLBACK(+[](GtkNotebook *, W page, guint, gpointer) { doc(page)->title(); }), nullptr);
     std::error_code ec;
     for (auto &p : fs::directory_iterator(state(""), ec))
         if (p.path().filename().string().rfind("draft-", 0) == 0 && p.path().extension().empty() &&
@@ -329,5 +377,12 @@ int main(int argc, char **argv) {
                          return false;
                      }),
                      nullptr);
+    command("File", "New document", create, "<Ctrl>n");
+    command("File", "Open…", open, "<Ctrl>o");
+    command("File", "Save", save, "<Ctrl>s");
+    command("File", "Save as…", [] { doc()->save(true); }, "<Ctrl><Shift>s");
+    command("File", "Close document", close, "<Ctrl>w");
+    command("Edit", "Find and replace", search, "<Ctrl>f");
+    command("Edit", "Find next", next, "F3");
     return run();
 }

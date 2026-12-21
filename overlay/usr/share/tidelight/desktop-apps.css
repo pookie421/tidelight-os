@@ -78,45 +78,116 @@ window.tide-contrast .action-card, window.tide-contrast .app-tabs button:checked
 .tidelight-app .app-banner button.suggested-action:hover { background: #9ffbed; }
 .tidelight-app .session-action { color: @tide_glow; font-weight: 600; }
 
-/* The same command strip, inset work surface and status line in every tool. */
-.workspace .tools {
-  background: @tide_sidebar;
-  border-radius: 14px;
-  padding: 5px;
+/* A single control plane. The desktop compositor owns the optical effects. */
+window.workspace headerbar {
+  min-height: 48px;
+  padding: 3px 10px;
+  border-bottom: 1px solid alpha(@tide_border,.36);
+  background: linear-gradient(to bottom, mix(@tide_surface,@tide_header_start,.48), @tide_sidebar);
+  box-shadow: inset 0 1px alpha(@tide_shine,.58);
 }
-.workspace .tools button.flat, .workspace .places button.flat {
-  border-radius: 10px;
-  color: @tide_ink;
-  min-width: 24px;
-  min-height: 26px;
+window.workspace headerbar:backdrop { background: @tide_paper; color: @tide_muted; }
+window.workspace headerbar .title { font-size: 11pt; }
+.workspace .tools { background: transparent; padding: 0; }
+.workspace .tool-group {
+  background: alpha(@tide_button,.52);
+  box-shadow: inset 0 0 0 1px alpha(@tide_border,.25);
+  padding: 2px;
+  border-radius: 20px;
 }
-.workspace .tools button.flat:disabled { color: @tide_muted; opacity: .5; }
-.workspace button.flat:hover { background: @tide_hover; }
-.workspace .canvas {
-  background: @tide_surface;
-  border-radius: 12px;
-  padding: 5px;
-}
-.workspace .canvas viewport, .workspace .canvas treeview.view:not(:selected),
-.workspace .canvas textview, .workspace .canvas textview text {
-  background-color: @tide_surface;
-  color: @tide_ink;
-}
-.workspace .places { background: @tide_sidebar; border-radius: 12px; padding: 6px; }
-.workspace .places button { padding: 5px 10px; }
-.workspace .places button.here { background: @tide_accent; color: white; }
-.workspace .readout { font-size: 23pt; font-weight: 600; }
-.workspace .keypad button { font-size: 14pt; font-weight: normal; min-height: 34px; }
-.workspace .keypad button.operation { font-weight: 600; background: @tide_hover; color: @tide_glow; }
-window.workspace.tide-contrast .tools, window.workspace.tide-contrast .canvas,
-window.workspace.tide-contrast .places { box-shadow: inset 0 0 0 1px @tide_ink; }
-.workspace placessidebar row.sidebar-row { border-radius: 9px; margin: 2px; }
-.workspace treeview header button {
-  background: @tide_surface;
+.workspace .tools button.flat, .workspace .utility-strip button.flat,
+.workspace notebook tab button, .prism-menu button.flat, .workspace .start-page button.flat {
+  background: transparent;
+  box-shadow: none;
   border: none;
-  border-bottom: 1px solid @tide_border;
-  color: @tide_muted;
+  color: @tide_ink;
+  text-shadow: none;
+  border-radius: 999px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 2px;
 }
+.workspace .tools button.flat:hover, .workspace .tools button.flat:checked,
+.workspace .utility-strip button.flat:hover, .workspace notebook tab button:hover,
+.prism-menu button.flat:hover, .workspace .start-page button.flat:hover { background: @tide_hover; }
+.workspace .tools button.flat:disabled { color: @tide_muted; opacity: .48; }
+.workspace .tools button.flat:active { background: @tide_border; }
+.workspace headerbar entry, .workspace .utility-strip entry, .workspace .start-search {
+  min-height: 34px;
+  border-radius: 999px;
+  background: mix(@tide_surface,@tide_field,.55);
+  border: 1px solid alpha(@tide_border,.46);
+  padding: 0 13px;
+  box-shadow: inset 0 1px 2px alpha(@tide_field,.2);
+  color: @tide_ink;
+}
+.workspace entry image { color: @tide_muted; margin-right: 5px; }
+.workspace entry:focus, .workspace headerbar entry:focus, .workspace .utility-strip entry:focus {
+  border-color: @tide_glow;
+  box-shadow: 0 0 0 2px alpha(@tide_glow,.26);
+}
+.workspace entry progress { background: transparent; box-shadow: none; min-width: 0; border: none; }
+.workspace entry.loading progress { box-shadow: inset 0 -2px @tide_glow; }
+.workspace .utility-strip { padding: 8px 12px; background: @tide_sidebar; }
+.workspace .status-line {
+  color: @tide_muted; font-size: 9.5pt; padding: 6px 16px;
+  border-top: 1px solid alpha(@tide_border,.3);
+}
+.workspace notebook, .workspace notebook > stack { border: none; background: @tide_paper; }
+.workspace notebook > header { background: @tide_sidebar; border: none; padding: 4px 9px 7px; }
+.workspace notebook > header tab {
+  border: 0; border-radius: 10px; box-shadow: none; padding: 3px 7px 3px 12px;
+  margin: 0 3px; min-height: 26px; color: @tide_muted;
+}
+.workspace notebook > header tab:hover { background: @tide_hover; }
+.workspace notebook > header tab:checked {
+  background: @tide_surface; color: @tide_ink;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12), inset 0 0 0 1px alpha(@tide_border,.36);
+}
+.workspace notebook tab button { min-height: 22px; min-width: 22px; padding: 0; }
+.workspace .start-page button.flat { padding: 2px 14px; background: @tide_surface; }
+.workspace .start-page .start-search { min-height: 44px; padding: 0 18px; font-size: 12pt; }
+.workspace .empty-state { padding: 32px; }
+.workspace .empty-state label { margin: 5px 0 14px; }
+.workspace .terminal-screen { padding: 12px; }
+.workspace .canvas { background: @tide_surface; padding: 0; }
+.workspace .canvas treeview.view:not(:selected) { background: @tide_surface; color: @tide_ink; }
+.workspace .canvas treeview.view:hover:not(:selected) { background: @tide_hover; }
+.workspace treeview header button {
+  background: @tide_surface; border: none; border-radius: 0;
+  border-bottom: 1px solid alpha(@tide_border,.56); color: @tide_muted; padding: 7px 12px;
+}
+.workspace .places, .workspace .thumbnails { background: @tide_sidebar; padding: 8px; }
+.workspace placessidebar row.sidebar-row { border-radius: 9px; margin: 1px; padding: 0 6px; }
+.workspace .thumbnails button { background: transparent; border: 0; box-shadow: none; }
+.workspace .thumbnails button.current-page { background: @tide_hover; box-shadow: inset 0 0 0 2px @tide_glow; }
+.workspace .record { color: @tide_ink; }
+.workspace.calculator .tools button.text-button { padding: 0 12px; }
+.workspace.calculator .readout {
+  font-size: 28pt; font-weight: 500; padding: 8px 12px; border: 0;
+  background: transparent; color: @tide_ink; box-shadow: none;
+}
+.workspace.calculator .readout:focus { box-shadow: inset 0 -2px alpha(@tide_glow,.55); }
+.workspace .keypad button {
+  background: @tide_surface; color: @tide_ink; font-size: 15pt; font-weight: normal;
+  min-height: 34px; border: 0; border-radius: 18px; box-shadow: none; text-shadow: none;
+}
+.workspace .keypad button.operation { font-weight: 600; background: @tide_sidebar; color: @tide_glow; }
+.workspace .keypad button:hover { background: @tide_hover; }
+.workspace .keypad button:active { background: @tide_border; }
+.workspace .keypad button.suggested-action { background: @tide_accent; color: white; }
+.workspace .keypad button.suggested-action:hover { background: @tide_deep; }
+.prism-menu { background: @tide_surface; color: @tide_ink; border-radius: 16px; }
+.prism-menu button.flat { padding: 1px 12px; min-width: 172px; border-radius: 9px; }
+.prism-menu separator { margin: 4px 6px; background: alpha(@tide_border,.6); }
+.prism-menu .section-title { padding: 6px; font-weight: 600; }
+.workspace button.flat:focus, .prism-menu button.flat:focus {
+  outline: 2px solid @tide_glow; outline-offset: -2px; -gtk-outline-radius: 14px;
+}
+window.workspace.tide-dim headerbar { background: @tide_sidebar; box-shadow: none; }
+window.workspace.tide-contrast .tool-group, window.workspace.tide-contrast button,
+window.workspace.tide-contrast entry { box-shadow: inset 0 0 0 1px @tide_ink; }
+window.tidelight-app.tide-contrast .muted { color: @tide_ink; }
 
 .settings-window .settings-nav {
   background: @tide_sidebar;

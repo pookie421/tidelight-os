@@ -113,7 +113,7 @@ void record() {
         unlink(output.c_str());
         return;
     }
-    gtk_button_set_label(GTK_BUTTON(recordButton), "Stop recording");
+    gtk_button_set_label(GTK_BUTTON(recordButton), "Stop");
     say("Recording all displays • restore this window to stop");
     gtk_window_iconify(GTK_WINDOW(window));
     g_subprocess_wait_async(
@@ -127,7 +127,7 @@ void record() {
                        : "Recording failed. Choose a new filename and check X11 capture.");
             }
             g_clear_object(&recorder);
-            gtk_button_set_label(GTK_BUTTON(recordButton), "Record screen");
+            gtk_button_set_label(GTK_BUTTON(recordButton), "Record");
             gtk_widget_set_sensitive(recordButton, true);
             gtk_window_present(GTK_WINDOW(window));
         },
@@ -135,20 +135,26 @@ void record() {
 }
 int main(int argc, char **argv) {
     init("Screenshot", "screenshot", 910, 550);
+    W captureGroup = cluster(tools);
     for (string s : {"screen", "window", "area"})
-        button(tools,
-               s == "screen"   ? "All displays"
-               : s == "window" ? "Window"
-                               : "Area",
-               [=] { schedule(s); });
+        iconButton(captureGroup,
+                   s == "screen"   ? "video-display-symbolic"
+                   : s == "window" ? "window-new-symbolic"
+                                   : "edit-select-all-symbolic",
+                   s == "screen"   ? "All displays"
+                   : s == "window" ? "Window"
+                                   : "Area",
+                   [=] { schedule(s); });
     vector<string> names;
     for (int i = 0; i < gdk_display_get_n_monitors(gdk_display_get_default()); i++)
         names.push_back("Display " + std::to_string(i + 1));
-    monitors = combo(tools, names);
-    button(tools, "Capture", [] { schedule("monitor"); });
-    add(tools, gtk_label_new("Delay (s)"));
-    delay = add(tools, gtk_spin_button_new_with_range(0, 60, 1));
-    W row = add(body, box());
+    W options = overflow(tools, "Display and delay", "preferences-system-symbolic");
+    monitors = combo(options, names);
+    item(options, "Capture selected display", [] { schedule("monitor"); });
+    divider(options);
+    add(options, gtk_label_new("Capture delay in seconds"));
+    delay = add(options, gtk_spin_button_new_with_range(0, 60, 1));
+    W row = trailing;
     mode = combo(row, {"Crop", "Rectangle", "Line"});
     auto copy = [] {
         if (shot) {
@@ -169,12 +175,14 @@ int main(int argc, char **argv) {
         if (!failed(e))
             say("Saved " + path);
     };
-    button(row, "Copy", copy);
-    button(row, "Save PNG", save);
+    iconButton(row, "edit-copy-symbolic", "Copy screenshot", copy);
+    styled(button(row, "Save PNG", save), "suggested-action");
     bindKey("<Ctrl>c", copy);
     bindKey("<Ctrl>s", save);
-    recordButton = button(row, "Record screen", record);
-    canvas = add(body, gtk_drawing_area_new(), true);
+    recordButton = styled(button(tools, "Record", record), "record");
+    canvas = add(body, styled(gtk_drawing_area_new(), "capture"), true);
+    gtk_widget_set_margin_top(canvas, 12);
+    gtk_widget_set_margin_bottom(canvas, 12);
     gtk_widget_add_events(canvas,
                           GDK_BUTTON_PRESS_MASK | GDK_BUTTON_RELEASE_MASK | GDK_POINTER_MOTION_MASK);
     g_signal_connect(canvas, "draw", G_CALLBACK(+[](W w, cairo_t *cr, gpointer) -> gboolean {
@@ -232,5 +240,10 @@ int main(int argc, char **argv) {
                      }),
                      nullptr);
     capture(argc > 1 ? argv[1] : "screen");
+    command("File", "Capture all displays", [] { schedule("screen"); });
+    command("File", "Capture window", [] { schedule("window"); });
+    command("File", "Capture area", [] { schedule("area"); });
+    command("File", "Save PNG…", save, "<Ctrl>s");
+    command("Edit", "Copy screenshot", copy, "<Ctrl>c");
     return run();
 }

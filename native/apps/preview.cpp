@@ -2,7 +2,7 @@
 #include <poppler.h>
 PopplerDocument *pdf = nullptr;
 GdkPixbuf *image = nullptr;
-W canvas, viewport, strip, query;
+W canvas, viewport, strip, query, side, empty, previousButton, nextButton, rotateButton;
 int page = 0, count = 0, group = -1;
 double zoom = 0;
 string previous;
@@ -51,6 +51,15 @@ void showPage(int n) {
     if (!count)
         return;
     page = std::clamp(n, 0, count - 1);
+    gtk_widget_hide(empty);
+    gtk_widget_show(viewport);
+    gtk_widget_set_visible(side, pdf != nullptr);
+    gtk_widget_set_visible(query, pdf != nullptr);
+    gtk_widget_set_visible(previousButton, pdf != nullptr);
+    gtk_widget_set_visible(nextButton, pdf != nullptr);
+    gtk_widget_set_sensitive(previousButton, page > 0);
+    gtk_widget_set_sensitive(nextButton, page + 1 < count);
+    gtk_widget_set_visible(rotateButton, image != nullptr);
     hits.clear();
     gtk_widget_set_size_request(canvas, zoom ? int(gtk_widget_get_allocated_width(viewport) * zoom) : -1,
                                 zoom ? int(gtk_widget_get_allocated_height(viewport) * zoom) : -1);
@@ -74,8 +83,19 @@ void showPage(int n) {
         }
         gtk_widget_show_all(strip);
     }
+    auto rows = gtk_container_get_children(GTK_CONTAINER(strip));
+    int i = 0;
+    for (auto r = rows; r; r = r->next, ++i) {
+        auto c = gtk_widget_get_style_context(GTK_WIDGET(r->data));
+        if (i == page % 10)
+            gtk_style_context_add_class(c, "current-page");
+        else
+            gtk_style_context_remove_class(c, "current-page");
+    }
+    g_list_free(rows);
     say(pdf ? "Page " + std::to_string(page + 1) + " of " + std::to_string(count)
-            : "Image • decoded at up to 4096 px per side");
+            : std::to_string(gdk_pixbuf_get_width(image)) + " × " +
+                  std::to_string(gdk_pixbuf_get_height(image)) + " px");
 }
 void load(string path) {
     if (path.empty())
@@ -111,6 +131,7 @@ void load(string path) {
     image = pix;
     count = pdf ? poppler_document_get_n_pages(pdf) : 1;
     zoom = 0;
+    gtk_header_bar_set_title(GTK_HEADER_BAR(header), take(g_path_get_basename(path.c_str())).c_str());
     group = -1;
     lastHit = -1;
     showPage(0);
@@ -161,29 +182,35 @@ void printDocument() {
 int main(int argc, char **argv) {
     init("Preview", "preview");
     auto open = [] { load(choose()); };
-    button(tools, "Open", open);
+    iconButton(tools, "document-open-symbolic", "Open", open);
     bindKey("<Ctrl>o", open);
-    button(tools, "Print", printDocument);
+    iconButton(trailing, "document-print-symbolic", "Print", printDocument);
     bindKey("<Ctrl>p", printDocument);
     for (int d : {-1, 1}) {
         auto f = [=] { showPage(page + d); };
-        button(tools, d < 0 ? "Previous" : "Next", f);
+        (d < 0 ? previousButton : nextButton) =
+            iconButton(tools, d < 0 ? "go-previous-symbolic" : "go-next-symbolic",
+                       d < 0 ? "Previous page" : "Next page", f);
         bindKey(d < 0 ? "Page_Up" : "Page_Down", f);
     }
-    query = entry(tools, "Search PDF");
+    query = entry(trailing, "Find in PDF", false);
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(query), GTK_ENTRY_ICON_PRIMARY, "edit-find-symbolic");
     on(query, "activate", find);
-    button(tools, "Find", find);
+    auto zoomGroup = cluster(tools);
     bindKey("<Ctrl>f", [] { gtk_widget_grab_focus(query); });
     for (double factor : {.8, 0., 1.25})
-        button(tools,
-               factor == 0  ? "Fit"
-               : factor < 1 ? "−"
-                            : "+",
-               [=] {
-                   zoom = factor ? std::clamp((zoom ? zoom : 1) * factor, 1., 8.) : 0;
-                   showPage(page);
-               });
-    button(tools, "Rotate", [] {
+        iconButton(zoomGroup,
+                   factor == 0  ? "zoom-fit-best-symbolic"
+                   : factor < 1 ? "zoom-out-symbolic"
+                                : "zoom-in-symbolic",
+                   factor == 0  ? "Fit"
+                   : factor < 1 ? "Zoom out"
+                                : "Zoom in",
+                   [=] {
+                       zoom = factor ? std::clamp((zoom ? zoom : 1) * factor, 1., 8.) : 0;
+                       showPage(page);
+                   });
+    rotateButton = iconButton(trailing, "object-rotate-right-symbolic", "Rotate", [] {
         if (image) {
             auto p = gdk_pixbuf_rotate_simple(image, GDK_PIXBUF_ROTATE_CLOCKWISE);
             if (p) {
@@ -207,7 +234,7 @@ int main(int argc, char **argv) {
     });
     W row = add(body, box(), true);
     strip = box(true);
-    W side = add(row, scroll(strip));
+    side = styled(add(row, scroll(strip)), "thumbnails");
     gtk_widget_set_size_request(side, 145, -1);
     canvas = gtk_drawing_area_new();
     viewport = add(row, scroll(canvas), true);
@@ -217,7 +244,42 @@ int main(int argc, char **argv) {
                          return true;
                      }),
                      nullptr);
+    empty = add(row, styled(box(true), "empty-state"), true);
+    gtk_widget_set_halign(empty, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(empty, GTK_ALIGN_CENTER);
+    auto mark = add(empty, glyph("tidelight-preview"));
+    gtk_image_set_pixel_size(GTK_IMAGE(mark), 80);
+    add(empty, styled(gtk_label_new("Open a picture or PDF"), "app-title"));
+    styled(button(empty, "Choose file…", open), "suggested-action");
+    gtk_widget_show_all(window);
+    for (W w : {side, viewport, query, previousButton, nextButton, rotateButton, empty})
+        gtk_widget_set_no_show_all(w, true);
+    for (W w : {side, viewport, query, previousButton, nextButton, rotateButton})
+        gtk_widget_hide(w);
     if (argc > 1)
         load(argv[1]);
+    command("File", "Open…", open, "<Ctrl>o");
+    command("File", "Print…", printDocument, "<Ctrl>p");
+    command(
+        "View", "Fit to window",
+        [] {
+            zoom = 0;
+            showPage(page);
+        },
+        "<Ctrl>0");
+    command(
+        "View", "Zoom in",
+        [] {
+            zoom = std::min(8., (zoom ? zoom : 1) * 1.25);
+            showPage(page);
+        },
+        "<Ctrl>equal");
+    command(
+        "View", "Zoom out",
+        [] {
+            zoom = std::max(1., zoom * .8);
+            showPage(page);
+        },
+        "<Ctrl>minus");
     return run();
 }

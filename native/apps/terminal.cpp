@@ -1,7 +1,7 @@
 #include "ui.hpp"
 #include <vte/vte.h>
 GKeyFile *config = g_key_file_new();
-W profiles, searchBox;
+W profiles, searchBox, searchPanel, preferences;
 string profile() { return take(gtk_combo_box_text_get_active_text(GTK_COMBO_BOX_TEXT(profiles))); }
 string setting(string group, string key, string fallback) {
     auto value = take(g_key_file_get_string(config, group.c_str(), key.c_str(), nullptr));
@@ -20,6 +20,18 @@ void font(VteTerminal *t, string spec) {
 void session(char **command = nullptr, const char *dir = g_get_home_dir()) {
     W row = box(), widget = add(row, vte_terminal_new(), true);
     auto t = VTE_TERMINAL(widget);
+    styled(widget, "terminal-screen");
+    auto colors = [=] {
+        auto c = gtk_widget_get_style_context(widget);
+        GdkRGBA ink{}, paper{};
+        if (gtk_style_context_lookup_color(c, "tide_ink", &ink) &&
+            gtk_style_context_lookup_color(c, "tide_field", &paper))
+            vte_terminal_set_colors(t, &ink, &paper, nullptr, 0);
+        else
+            vte_terminal_set_default_colors(t);
+    };
+    on(widget, "style-updated", colors);
+    colors();
     g_object_set_data(G_OBJECT(row), "term", t);
     add(row,
         gtk_scrollbar_new(GTK_ORIENTATION_VERTICAL, gtk_scrollable_get_vadjustment(GTK_SCROLLABLE(t))));
@@ -32,8 +44,8 @@ void session(char **command = nullptr, const char *dir = g_get_home_dir()) {
     on(widget, "window-title-changed", [=] {
         auto title = vte_terminal_get_window_title(t);
         if (title && gtk_notebook_page_num(GTK_NOTEBOOK(tabs), row) >= 0)
-            gtk_notebook_set_tab_label_text(
-                GTK_NOTEBOOK(tabs), row,
+            tabTitle(
+                row,
                 take(g_utf8_substring(title, 0, std::min<glong>(30, g_utf8_strlen(title, -1)))).c_str());
     });
     g_signal_connect(widget, "child-exited", G_CALLBACK(+[](W w, int code, gpointer) {
@@ -60,7 +72,11 @@ void shortcuts(bool edit) {
         {"New", [] { session(); }},
         {"Copy", [] { vte_terminal_copy_clipboard_format(term(), VTE_FORMAT_TEXT); }},
         {"Paste", [] { vte_terminal_paste_clipboard(term()); }},
-        {"Find", [] { gtk_widget_grab_focus(searchBox); }},
+        {"Find",
+         [] {
+             reveal(searchPanel, true);
+             gtk_widget_grab_focus(searchBox);
+         }},
         {"Close",
          [] {
              if (gtk_notebook_get_n_pages(GTK_NOTEBOOK(tabs)) == 1 ||
@@ -69,7 +85,9 @@ void shortcuts(bool edit) {
                  closeTab();
          }},
         {"Window", [] { launch({"tidelight-terminal"}); }}};
-    keys.clear();
+    static const auto shortcutStart = keys.size();
+    if (edit)
+        keys.resize(shortcutStart);
     int i = 0;
     for (auto &[name, action] : commands) {
         string key = setting("Keys", name, string("<Ctrl><Shift>") + "tcvfwn"[i++]);
@@ -83,8 +101,24 @@ void shortcuts(bool edit) {
                 key = spec;
             } else if (!spec.empty())
                 say("Invalid shortcut for " + name);
+        } else if (name == "New")
+            iconButton(tools, "list-add-symbolic", "New tab", action);
+        else if (name == "Find")
+            iconButton(trailing, "edit-find-symbolic", "Search scrollback", action);
+        else if (name == "Copy" || name == "Paste")
+            item(preferences, name, action);
+        else if (name == "Close") {
+            closePage = action;
+            item(preferences, "Close tab", action);
         } else
-            button(tools, name, action);
+            item(preferences, "New window", action);
+        if (!edit)
+            command(name == "Copy" || name == "Paste" || name == "Find" ? "Edit" : "File",
+                    name == "New"      ? "New tab"
+                    : name == "Window" ? "New window"
+                    : name == "Close"  ? "Close tab"
+                                       : name,
+                    action);
         bindKey(key, action);
     }
 }
@@ -92,14 +126,15 @@ int main(int argc, char **argv) {
     init("Terminal", "terminal");
     notebook();
     g_key_file_load_from_file(config, state("terminal.ini").c_str(), G_KEY_FILE_NONE, nullptr);
-    W row = add(body, box());
+    W row = preferences = overflow(trailing, "Terminal options");
+    add(row, styled(gtk_label_new("Profile for new tabs"), "section-title"));
     profiles = combo(row, {"Default"});
     auto groups = g_key_file_get_groups(config, nullptr);
     for (int i = 0; groups[i]; i++)
         if (string(groups[i]) != "Keys" && string(groups[i]) != "Default")
             gtk_combo_box_text_append_text(GTK_COMBO_BOX_TEXT(profiles), groups[i]);
     g_strfreev(groups);
-    button(row, "Add profile", [] {
+    item(row, "Add profile…", [] {
         string name = prompt("Profile name");
         if (name.empty() || name == "Keys" || name.find_first_of("[]\r\n") != string::npos ||
             g_key_file_has_group(config, name.c_str()) || name == "Default")
@@ -118,7 +153,7 @@ int main(int argc, char **argv) {
                 1);
         session();
     });
-    button(row, "Font", [] {
+    item(row, "Choose font…", [] {
         W d = gtk_font_chooser_dialog_new("Terminal font", GTK_WINDOW(window));
         if (gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_OK) {
             auto value = take(gtk_font_chooser_get_font(GTK_FONT_CHOOSER(d)));
@@ -127,8 +162,9 @@ int main(int argc, char **argv) {
         }
         gtk_widget_destroy(d);
     });
+    auto zoom = cluster(row);
     for (int delta : {-1, 0, 1})
-        button(row,
+        button(zoom,
                delta < 0 ? "−"
                : delta   ? "+"
                          : "100%",
@@ -138,7 +174,9 @@ int main(int argc, char **argv) {
                                    ? std::clamp(vte_terminal_get_font_scale(term()) + delta * .1, .5, 3.)
                                    : 1.);
                });
-    searchBox = entry(row, "Search scrollback");
+    divider(row);
+    searchPanel = panel();
+    searchBox = entry(searchPanel, "Search scrollback");
     auto find = [] {
         auto pattern = take(g_regex_escape_string(text(searchBox).c_str(), -1));
         if (pattern.empty())
@@ -154,9 +192,13 @@ int main(int argc, char **argv) {
             say("No match");
     };
     on(searchBox, "activate", find);
-    button(row, "Next", find);
+    button(searchPanel, "Next", find);
+    iconButton(searchPanel, "window-close-symbolic", "Dismiss search", [] {
+        reveal(searchPanel, false);
+        gtk_widget_grab_focus(GTK_WIDGET(term()));
+    });
     shortcuts(false);
-    button(tools, "Shortcuts", [] { shortcuts(true); });
+    item(row, "Keyboard shortcuts…", [] { shortcuts(true); });
     g_signal_connect(
         window, "delete-event", G_CALLBACK(+[](W, GdkEvent *, gpointer) -> gboolean {
             for (int i = 0; W page = gtk_notebook_get_nth_page(GTK_NOTEBOOK(tabs), i); i++)
@@ -171,6 +213,6 @@ int main(int argc, char **argv) {
         session(argv + 2);
     else
         session();
-    say("Choose a profile, then New • Ctrl+Shift+T opens a tab");
+
     return run();
 }

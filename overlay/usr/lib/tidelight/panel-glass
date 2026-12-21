@@ -87,7 +87,8 @@ def menu_item(title, action, icon, shortcut=None):
     item = Gtk.MenuItem()
     item.get_accessible().set_name(title)
     line = Gtk.Box(spacing=10)
-    line.add(Gtk.Image.new_from_icon_name(icon + "-symbolic", Gtk.IconSize.MENU))
+    if icon:
+        line.add(Gtk.Image.new_from_icon_name(icon + "-symbolic", Gtk.IconSize.MENU))
     label = Gtk.Label(label=title, xalign=0, max_width_chars=36,
                       ellipsize=Pango.EllipsizeMode.END, single_line_mode=True)
     line.pack_start(label, True, True, 0)
@@ -704,22 +705,65 @@ class Shell:
         self.active = active if active in windows else None
         key,name = identify(self.active)
         self.title.get_child().set_text(name if not self.small else "Menu")
-        bar = self.strips[0]
-        width = bar.content.get_preferred_width()[1]
-        if bar.layer.get_size_request()[0] != width:
-            bar.layer.set_size_request(width,48)
-            bar.resize(width,48)
-        self.tasks(windows)
+        pid = self.active.get_pid() if self.active and self.active.get_window_type() == Wnck.WindowType.NORMAL else 0
+        if key not in ("files","web","notes","terminal","calculator","screenshot","preview"):
+            pid = 0
+        if self.menu_pid != pid:
+            self.menu_pid = pid
+            if self.menu_watch:
+                Gio.bus_unwatch_name(self.menu_watch)
+                self.menu_watch = None
+            self.clear_commands()
+            if pid:
+                self.menu_watch = Gio.bus_watch_name(Gio.BusType.SESSION, f"org.tidelight.Menu.p{pid}",
+                    Gio.BusNameWatcherFlags.NONE, self.load_commands, self.clear_commands)
+        self.layout_commands()
         running = {identify(win)[0] for win in windows}
         for app, item in self.icons.items():
             context = item.get_style_context()
             for state,enabled in (("running",app in running),("current",app==key)):
                 (context.add_class if enabled else context.remove_class)(state)
 
+    def clear_commands(self, *_):
+        if self.model is not None:
+            self.model.disconnect(self.menu_handler)
+        self.model = self.actions = None
+        self.layout_commands()
+
+    def load_commands(self, bus, name, owner):
+        self.clear_commands()
+        self.actions = Gio.DBusActionGroup.get(bus, owner, "/Actions")
+        self.actions.list_actions()
+        self.model = Gio.DBusMenuModel.get(bus, owner, "/Menu")
+        self.menu_handler = self.model.connect("items-changed", self.layout_commands)
+        self.layout_commands()
+
+    def layout_commands(self, *_):
+        self.commands = {}
+        for i in range(self.model.get_n_items() if self.model else 0):
+            def attr(key):
+                value = self.model.get_item_attribute_value(i, key, GLib.VariantType.new("s"))
+                return value.get_string() if value else ""
+            group, title, action = attr("group"), attr("label"), attr("action")
+            if title and action:
+                def activate(a=action, actions=self.actions):
+                    if actions is self.actions:
+                        actions.activate_action(a, None)
+                self.commands.setdefault(group, []).append((title, activate, None, attr("shortcut")))
+        for group, control in self.command_buttons.items():
+            control.set_visible(group in self.commands)
+        bar = self.strips[0]
+        width = bar.content.get_preferred_width()[1]
+        if bar.layer.get_size_request()[0] != width:
+            bar.layer.set_size_request(width,48)
+            bar.resize(width,48)
+        self.tasks(active_windows(self.screen))
+
     def tasks(self, windows):
         # Only put an app switcher in the gap when it has a second target.
         # Preserve launch order while focus changes the stacking order.
-        count = min(7, (self.area.width-800)//46)
+        occupied = max(strip.layer.get_size_request()[0] for strip in self.strips[:2])
+        count = min(7, (self.area.width-2*max(occupied+28,400))//46)
         ordered = sorted(windows,key=lambda w:w.get_sort_order())
         items = ordered[:count] if count >= 2 and len(windows)>1 else []
         key = tuple(w.get_xid() for w in items)
@@ -795,6 +839,20 @@ class Shell:
         self.title.get_child().set_ellipsize(Pango.EllipsizeMode.END)
         row.add(self.title)
         row.add(separator())
+        if getattr(self, "menu_watch", None):
+            Gio.bus_unwatch_name(self.menu_watch)
+        if getattr(self, "model", None) is not None:
+            self.model.disconnect(self.menu_handler)
+        self.menu_watch = self.model = self.actions = None
+        self.menu_pid = -1
+        self.commands = {}
+        self.command_buttons = {}
+        if self.area.width >= 940:
+            for group in ("File", "Edit", "View"):
+                control = button(group, group, lambda b, g=group: popup(b, self.commands[g]))
+                control.set_no_show_all(True)
+                self.command_buttons[group] = control
+                row.add(control)
         if not self.small:
             row.add(button("Go","Go",self.places))
         row.add(button("Window","Window",self.windows))
@@ -829,7 +887,11 @@ class Shell:
             return
         maximize = (("Restore", w.unmaximize, "window-restore") if w.is_maximized()
                     else ("Maximize", w.maximize, "window-maximize"))
-        popup(b, [(w.get_name(), None, "focus-windows"), None,
+        extra = []
+        if not self.command_buttons:
+            for rows in self.commands.values():
+                extra.extend(rows + [None])
+        popup(b, [(w.get_name(), None, "focus-windows"), None, *extra,
                   ("Minimize", w.minimize, "window-minimize"), maximize,
                   ("Close Window", lambda: w.close(Gtk.get_current_event_time()), "window-close")])
 

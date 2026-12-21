@@ -5,7 +5,11 @@
 WebKitWebContext *context;
 W address, downloads, downloadRows, cookies, tracking;
 bool ephemeral = false;
-WebKitWebView *view() { return WEBKIT_WEB_VIEW(current()); }
+W backButton, forwardButton, reloadButton, star;
+WebKitWebView *browser(W page) {
+    return WEBKIT_WEB_VIEW(gtk_stack_get_child_by_name(GTK_STACK(page), "view"));
+}
+WebKitWebView *view() { return browser(current()); }
 bool allowed(string uri) {
     return uri.rfind("https://", 0) == 0 || uri.rfind("http://", 0) == 0 ||
            uri.rfind("file:///", 0) == 0 || uri == "about:blank";
@@ -43,29 +47,101 @@ void library(string file) {
         });
         gtk_label_set_ellipsize(GTK_LABEL(gtk_bin_get_child(GTK_BIN(b))), PANGO_ELLIPSIZE_END);
     }
+    if (entries.empty())
+        add(list, styled(gtk_label_new(("No " + file + " yet").c_str()), "muted"));
     gtk_widget_show_all(dialog);
     int result = gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
     if (result == GTK_RESPONSE_REJECT && ask("Clear " + file + "?"))
         store(state(file), "");
 }
+void refreshBar(WebKitWebView *v, bool updateURL) {
+    auto raw = webkit_web_view_get_uri(v);
+    string uri = raw ? raw : "";
+    bool start = uri.empty() || uri == "about:blank";
+    bool loading = webkit_web_view_is_loading(v);
+    if (updateURL)
+        set(address, start ? "" : uri);
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(address), GTK_ENTRY_ICON_PRIMARY,
+                                      ephemeral                       ? "user-not-tracked-symbolic"
+                                      : uri.rfind("https://", 0) == 0 ? "channel-secure-symbolic"
+                                                                      : "edit-find-symbolic");
+    auto style = gtk_widget_get_style_context(address);
+    if (loading)
+        gtk_style_context_add_class(style, "loading");
+    else
+        gtk_style_context_remove_class(style, "loading");
+    gtk_entry_set_progress_fraction(GTK_ENTRY(address),
+                                    loading ? webkit_web_view_get_estimated_load_progress(v) : 0);
+    gtk_widget_set_sensitive(backButton, webkit_web_view_can_go_back(v));
+    gtk_widget_set_sensitive(forwardButton, webkit_web_view_can_go_forward(v));
+    gtk_widget_set_sensitive(reloadButton, !start || loading);
+    gtk_image_set_from_icon_name(GTK_IMAGE(gtk_button_get_image(GTK_BUTTON(reloadButton))),
+                                 loading ? "process-stop-symbolic" : "view-refresh-symbolic",
+                                 GTK_ICON_SIZE_BUTTON);
+    describe(reloadButton, loading ? "Stop loading" : "Reload");
+    if (star)
+        gtk_widget_set_sensitive(star, !start);
+}
 void syncAddress(WebKitWebView *v) {
-    if (GTK_WIDGET(v) != current())
+    auto page = gtk_widget_get_parent(GTK_WIDGET(v));
+    if (!page)
         return;
-    auto uri = webkit_web_view_get_uri(v);
-    if (uri)
-        set(address, string(uri) == "about:blank" ? "" : uri);
+    auto raw = webkit_web_view_get_uri(v);
+    if (raw && string(raw) != "about:blank")
+        gtk_stack_set_visible_child_name(GTK_STACK(page), "view");
+    if (page == current())
+        refreshBar(v, true);
+}
+W startPage(W &search) {
+    W pane = styled(box(true), "start-page");
+    gtk_widget_set_valign(pane, GTK_ALIGN_CENTER);
+    gtk_widget_set_halign(pane, GTK_ALIGN_CENTER);
+    gtk_box_set_spacing(GTK_BOX(pane), 16);
+    W mark = add(pane, glyph("tidelight-web"));
+    gtk_image_set_pixel_size(GTK_IMAGE(mark), 84);
+    add(pane, styled(gtk_label_new(ephemeral ? "Private Browsing" : "Tidelight Web"), "app-title"));
+    search = styled(entry(pane, "Search DuckDuckGo or enter a website"), "start-search");
+    gtk_entry_set_width_chars(GTK_ENTRY(search), 40);
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(search), GTK_ENTRY_ICON_PRIMARY, "edit-find-symbolic");
+    on(search, "activate", [=] {
+        set(address, text(search));
+        g_signal_emit_by_name(address, "activate");
+    });
+    if (ephemeral)
+        add(pane, styled(gtk_label_new("History stays off. Downloads remain on this device."), "muted"));
+    else {
+        W links = add(pane, box());
+        gtk_widget_set_halign(links, GTK_ALIGN_CENTER);
+        for (string name : {"Bookmarks", "History"})
+            styled(button(links, name, [=] { library(name); }), "flat");
+        styled(button(links, "Downloads", [] { gtk_widget_show_all(downloads); }), "flat");
+    }
+    return pane;
 }
 void newTab(string uri = "about:blank") {
     W w = webkit_web_view_new_with_context(context);
     auto v = WEBKIT_WEB_VIEW(w);
-    append(w, "New tab");
+    W page = gtk_stack_new(), search = nullptr;
+    gtk_stack_add_named(GTK_STACK(page), w, "view");
+    if (uri == "about:blank") {
+        gtk_stack_add_named(GTK_STACK(page), startPage(search), "start");
+    }
+    append(page, "New tab");
+    if (uri == "about:blank")
+        gtk_stack_set_visible_child_name(GTK_STACK(page), "start");
+    for (auto property : {"notify::is-loading", "notify::estimated-load-progress"})
+        g_signal_connect(v, property, G_CALLBACK(+[](WebKitWebView *v, GParamSpec *, gpointer) {
+                             if (gtk_widget_get_parent(GTK_WIDGET(v)) == current())
+                                 refreshBar(v, false);
+                         }),
+                         nullptr);
     g_signal_connect(
         v, "notify::title", G_CALLBACK(+[](WebKitWebView *v, GParamSpec *, gpointer) {
             auto s = webkit_web_view_get_title(v);
-            if (s)
-                gtk_notebook_set_tab_label_text(
-                    GTK_NOTEBOOK(tabs), GTK_WIDGET(v),
+            if (s && gtk_widget_get_parent(GTK_WIDGET(v)))
+                tabTitle(
+                    gtk_widget_get_parent(GTK_WIDGET(v)),
                     take(g_utf8_substring(s, 0, std::min<glong>(24, g_utf8_strlen(s, -1)))).c_str());
         }),
         nullptr);
@@ -80,57 +156,57 @@ void newTab(string uri = "about:blank") {
     g_signal_connect(v, "notify::uri",
                      G_CALLBACK(+[](WebKitWebView *v, GParamSpec *, gpointer) { syncAddress(v); }),
                      nullptr);
-    g_signal_connect(
-        v, "permission-request",
-        G_CALLBACK(+[](WebKitWebView *v, WebKitPermissionRequest *r, gpointer) -> gboolean {
-            auto uri = webkit_web_view_get_uri(v);
-            string origin = uri ? uri : "";
-            string type;
-            if (WEBKIT_IS_GEOLOCATION_PERMISSION_REQUEST(r))
-                type = "location";
-            if (WEBKIT_IS_NOTIFICATION_PERMISSION_REQUEST(r))
-                type = "notifications";
-            if (WEBKIT_IS_USER_MEDIA_PERMISSION_REQUEST(r)) {
-                auto media = WEBKIT_USER_MEDIA_PERMISSION_REQUEST(r);
-                if (webkit_user_media_permission_is_for_audio_device(media))
-                    type += " microphone";
-                if (webkit_user_media_permission_is_for_video_device(media))
-                    type += " camera";
-                if (webkit_user_media_permission_is_for_display_device(media))
-                    type.clear();
-            }
-            // Some requests lack a frame origin. Explicitly cover embedded content.
-            bool allow = false;
-            if (!type.empty() && origin.rfind("https://", 0) == 0 && GTK_WIDGET(v) == current()) {
-                auto parsed = g_uri_parse(origin.c_str(), G_URI_FLAGS_NONE, nullptr);
-                if (parsed && g_uri_get_host(parsed)) {
-                    string host = g_uri_get_host(parsed);
-                    if (g_uri_get_port(parsed) > 0)
-                        host += ":" + std::to_string(g_uri_get_port(parsed));
-                    g_object_ref(v);
-                    g_object_ref(r);
-                    allow = ask("Allow " + type + " for this request on " + host +
-                                    "? Embedded content on this page may be requesting access.",
-                                "Allow once");
-                    allow = allow && GTK_WIDGET(v) == current() && webkit_web_view_get_uri(v) &&
-                            origin == webkit_web_view_get_uri(v);
-                    if (allow)
-                        webkit_permission_request_allow(r);
-                    else
-                        webkit_permission_request_deny(r);
-                    g_object_unref(r);
-                    g_object_unref(v);
-                    g_uri_unref(parsed);
-                    return true;
-                }
-                if (parsed)
-                    g_uri_unref(parsed);
-            }
-            webkit_permission_request_deny(r);
-            say(string("Blocked site permission • ") + G_OBJECT_TYPE_NAME(r));
-            return true;
-        }),
-        nullptr);
+    g_signal_connect(v, "permission-request",
+                     G_CALLBACK(+[](WebKitWebView *v, WebKitPermissionRequest *r, gpointer) -> gboolean {
+                         auto uri = webkit_web_view_get_uri(v);
+                         string origin = uri ? uri : "";
+                         string type;
+                         if (WEBKIT_IS_GEOLOCATION_PERMISSION_REQUEST(r))
+                             type = "location";
+                         if (WEBKIT_IS_NOTIFICATION_PERMISSION_REQUEST(r))
+                             type = "notifications";
+                         if (WEBKIT_IS_USER_MEDIA_PERMISSION_REQUEST(r)) {
+                             auto media = WEBKIT_USER_MEDIA_PERMISSION_REQUEST(r);
+                             if (webkit_user_media_permission_is_for_audio_device(media))
+                                 type += " microphone";
+                             if (webkit_user_media_permission_is_for_video_device(media))
+                                 type += " camera";
+                             if (webkit_user_media_permission_is_for_display_device(media))
+                                 type.clear();
+                         }
+                         // Some requests lack a frame origin. Explicitly cover embedded content.
+                         bool allow = false;
+                         if (!type.empty() && origin.rfind("https://", 0) == 0 && v == view()) {
+                             auto parsed = g_uri_parse(origin.c_str(), G_URI_FLAGS_NONE, nullptr);
+                             if (parsed && g_uri_get_host(parsed)) {
+                                 string host = g_uri_get_host(parsed);
+                                 if (g_uri_get_port(parsed) > 0)
+                                     host += ":" + std::to_string(g_uri_get_port(parsed));
+                                 g_object_ref(v);
+                                 g_object_ref(r);
+                                 allow =
+                                     ask("Allow " + type + " for this request on " + host +
+                                             "? Embedded content on this page may be requesting access.",
+                                         "Allow once");
+                                 allow = allow && v == view() && webkit_web_view_get_uri(v) &&
+                                         origin == webkit_web_view_get_uri(v);
+                                 if (allow)
+                                     webkit_permission_request_allow(r);
+                                 else
+                                     webkit_permission_request_deny(r);
+                                 g_object_unref(r);
+                                 g_object_unref(v);
+                                 g_uri_unref(parsed);
+                                 return true;
+                             }
+                             if (parsed)
+                                 g_uri_unref(parsed);
+                         }
+                         webkit_permission_request_deny(r);
+                         say(string("Blocked site permission • ") + G_OBJECT_TYPE_NAME(r));
+                         return true;
+                     }),
+                     nullptr);
     g_signal_connect(
         v, "load-failed-with-tls-errors",
         G_CALLBACK(+[](WebKitWebView *v, const char *uri, GTlsCertificate *, GTlsCertificateFlags,
@@ -166,11 +242,13 @@ void newTab(string uri = "about:blank") {
                          return false;
                      }),
                      nullptr);
-    if (allowed(uri))
+    if (uri == "about:blank")
+        refreshBar(v, true);
+    else if (allowed(uri))
         webkit_web_view_load_uri(v, uri.c_str());
     else
         say("Use an HTTP, HTTPS or local file URL");
-    gtk_widget_grab_focus(address);
+    gtk_widget_grab_focus(search ? search : address);
 }
 void download(WebKitWebContext *, WebKitDownload *d, gpointer) {
     g_signal_connect(
@@ -185,6 +263,10 @@ void download(WebKitWebContext *, WebKitDownload *d, gpointer) {
             auto uri = take(g_filename_to_uri(path.c_str(), nullptr, nullptr));
             webkit_download_set_allow_overwrite(d, true);
             webkit_download_set_destination(d, uri.c_str());
+            auto children = gtk_container_get_children(GTK_CONTAINER(downloadRows));
+            if (children && GTK_IS_LABEL(children->data))
+                gtk_widget_destroy(GTK_WIDGET(children->data));
+            g_list_free(children);
             W row = add(downloadRows, box());
             W label = add(row, gtk_label_new(path.c_str()), true);
             gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_MIDDLE);
@@ -229,18 +311,27 @@ int main(int argc, char **argv) {
     downloads = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(downloads), "Downloads");
     gtk_window_set_default_size(GTK_WINDOW(downloads), 620, 260);
+    gtk_window_set_transient_for(GTK_WINDOW(downloads), GTK_WINDOW(window));
+    gtk_container_set_border_width(GTK_CONTAINER(downloads), 16);
     downloadRows = box(true);
+    add(downloadRows, styled(gtk_label_new("No downloads yet"), "muted"));
     gtk_container_add(GTK_CONTAINER(downloads), scroll(downloadRows));
     g_signal_connect(downloads, "delete-event", G_CALLBACK(gtk_widget_hide_on_delete), nullptr);
     g_signal_connect(context, "download-started", G_CALLBACK(download), nullptr);
     auto back = [] { webkit_web_view_go_back(view()); };
     auto forward = [] { webkit_web_view_go_forward(view()); };
     auto reload = [] { webkit_web_view_reload(view()); };
-    button(tools, "Back", back);
-    button(tools, "Forward", forward);
-    button(tools, "Reload", reload);
-    button(tools, "Stop", [] { webkit_web_view_stop_loading(view()); });
-    address = entry(tools, "Search or enter an address");
+    W nav = cluster(tools);
+    backButton = iconButton(nav, "go-previous-symbolic", "Back", back);
+    forwardButton = iconButton(nav, "go-next-symbolic", "Forward", forward);
+    reloadButton = iconButton(tools, "view-refresh-symbolic", "Reload", [=] {
+        if (webkit_web_view_is_loading(view()))
+            webkit_web_view_stop_loading(view());
+        else
+            reload();
+    });
+    address = titleField(ephemeral ? "Private search or address" : "Search or enter an address",
+                         "edit-find-symbolic", 60);
     auto go = [] {
         auto value = text(address);
         if (value.empty())
@@ -252,31 +343,33 @@ int main(int argc, char **argv) {
                         : "https://duckduckgo.com/?q=" +
                               take(g_uri_escape_string(value.c_str(), nullptr, false));
         webkit_web_view_load_uri(view(), value.c_str());
-        gtk_widget_grab_focus(current());
+        gtk_widget_grab_focus(GTK_WIDGET(view()));
     };
     on(address, "activate", go);
-    button(tools, "Go", go);
     auto create = [] { newTab(); };
-    button(tools, "+ Tab", create);
-    button(tools, "Close", closeTab);
-    button(tools, "Private", [] { launch({"tidelight-web", "--private"}); });
-    W row = add(body, box());
-    if (!ephemeral) {
-        button(row, "☆", [] {
+    W actions = cluster(trailing);
+    if (!ephemeral)
+        star = iconButton(actions, "non-starred-symbolic", "Add bookmark", [] {
             remember("Bookmarks", webkit_web_view_get_uri(view()));
             say("Bookmark saved");
         });
+    iconButton(actions, "folder-download-symbolic", "Downloads", [] { gtk_widget_show_all(downloads); });
+    iconButton(trailing, "list-add-symbolic", "New tab", create);
+    W row = overflow(trailing, "Web menu");
+    item(row, "New private window", [] { launch({"tidelight-web", "--private"}); });
+    item(row, "Close tab", closeTab);
+    if (!ephemeral)
         for (string name : {"Bookmarks", "History"})
-            button(row, name, [=] { library(name); });
-    }
-    button(row, "Downloads", [] { gtk_widget_show_all(downloads); });
+            item(row, name, [=] { library(name); });
+    divider(row);
+    add(row, styled(gtk_label_new("Site privacy"), "section-title"));
     cookies = combo(row, {"Block third-party cookies", "Block all cookies", "Allow cookies"});
     tracking = add(row, gtk_check_button_new_with_label("Block tracking"));
     gtk_toggle_button_set_active(GTK_TOGGLE_BUTTON(tracking), true);
     on(cookies, "changed", privacy);
     on(tracking, "toggled", privacy);
     privacy();
-    button(row, "Clear data", [] {
+    item(row, "Clear website data…", [] {
         if (ask("Clear website data and cookies?"))
             webkit_website_data_manager_clear(webkit_web_context_get_website_data_manager(context),
                                               WEBKIT_WEBSITE_DATA_ALL, 0, nullptr, nullptr, nullptr);
@@ -295,13 +388,23 @@ int main(int argc, char **argv) {
     bindKey("<Ctrl>r", reload);
     bindKey("F5", reload);
     g_signal_connect(tabs, "switch-page", G_CALLBACK(+[](GtkNotebook *, W w, guint, gpointer) {
-                         auto url = webkit_web_view_get_uri(WEBKIT_WEB_VIEW(w));
-                         set(address, url ? url : "");
+                         say("");
+                         refreshBar(browser(w), true);
                      }),
                      nullptr);
     string url = argc > 1 && !ephemeral ? argv[1] : "about:blank";
     if (g_path_is_absolute(url.c_str()))
         url = take(g_filename_to_uri(url.c_str(), nullptr, nullptr));
     newTab(url);
+    command("File", "New tab", create, "<Ctrl>t");
+    command("File", "New private window", [] { launch({"tidelight-web", "--private"}); });
+    command("File", "Close tab", closeTab, "<Ctrl>w");
+    command("View", "Back", back, "<Alt>Left");
+    command("View", "Forward", forward, "<Alt>Right");
+    command("View", "Reload", reload, "<Ctrl>r");
+    command("View", "Downloads", [] { gtk_widget_show_all(downloads); });
+    if (!ephemeral)
+        for (string name : {"Bookmarks", "History"})
+            command("View", name, [=] { library(name); });
     return run();
 }
