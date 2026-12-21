@@ -84,7 +84,7 @@ class GlassTests(unittest.TestCase):
         minimum = 21
         for step in range(101):
             frames = list(draw(gl, backdrop, (384,96), bounds, 1, step/100, 1,
-                               (.098,.139,.215), dock_indices=(1,)))
+                               (.133,.133,.133), dock_indices=(1,)))
             self.assertEqual(len(frames), 2)
             for frame in frames:
                 row = frame.get_height()//2 * frame.get_rowstride()
@@ -114,7 +114,7 @@ class GlassTests(unittest.TestCase):
         self.assertLess(red(38), 10)
         # Near-black wallpaper should show a faint upper glint, no bright outline.
         strip,dock = draw(gl, backdrop, (384,96), [(96,0,96,40,20)]*2, 1, .38, 1,
-                          (.098,.139,.215), dock_indices=(1,))
+                          (.133,.133,.133), dock_indices=(1,))
         def peak(frame):
             return max(frame.get_pixels()[4*24:4*72:4])
         self.assertLess(peak(strip), 52)
@@ -122,7 +122,7 @@ class GlassTests(unittest.TestCase):
         minimum = 21
         for step in range(101):
             panel, = draw(gl, backdrop, (384,96), bounds[:1], 1, step/100, 1,
-                          (.098,.139,.215), light=True)
+                          (.133,.133,.133), light=True)
             row = panel.get_rowstride()*20
             pixels = panel.get_pixels()
             for x in range(5,379,3):

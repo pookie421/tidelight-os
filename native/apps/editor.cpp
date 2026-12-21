@@ -214,7 +214,7 @@ void openDoc(string path = "", string recovery = "") {
         auto manager = gtk_source_style_scheme_manager_get_default();
         gtk_source_buffer_set_style_scheme(buf,
                                            gtk_source_style_scheme_manager_get_scheme(
-                                               manager, theme == "Tidelight" ? "oblivion" : "classic"));
+                                               manager, theme == "Tidelight" ? "tidelight-dark" : "classic"));
     };
     scheme(gtk_settings_get_default(), nullptr, GTK_SOURCE_BUFFER(d->buffer));
     g_signal_connect_object(gtk_settings_get_default(), "notify::gtk-theme-name", G_CALLBACK(scheme),

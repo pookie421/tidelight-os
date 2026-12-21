@@ -28,7 +28,7 @@ def desktop(pixels):
 
 def files(pixels):
     # Files has a larger continuous work surface than Hub and a blue Places row.
-    return (pixels.count(bytes.fromhex("232a36")) > 235000 and
+    return (pixels.count(bytes.fromhex("262626")) > 235000 and
             pixels.count(bytes.fromhex("165eb7")) > 1000)
 
 

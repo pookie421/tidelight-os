@@ -150,9 +150,10 @@ window.workspace headerbar .title { font-size: 11pt; }
 .workspace .empty-state { padding: 32px; }
 .workspace .empty-state label { margin: 5px 0 14px; }
 .workspace .terminal-screen { padding: 12px; }
-.workspace .canvas { background: @tide_surface; padding: 0; }
+.workspace .canvas { border-left: 1px solid alpha(@tide_border,.38); background: @tide_surface; padding: 0; }
 .workspace .canvas treeview.view:not(:selected) { background: @tide_surface; color: @tide_ink; }
 .workspace .canvas treeview.view:hover:not(:selected) { background: @tide_hover; }
+.workspace treeview header button:hover { background: @tide_hover; color: @tide_ink; }
 .workspace treeview header button {
   background: @tide_surface; border: none; border-radius: 0;
   border-bottom: 1px solid alpha(@tide_border,.56); color: @tide_muted; padding: 7px 12px;
@@ -196,7 +197,7 @@ window.tidelight-app.tide-contrast .muted { color: @tide_ink; }
 }
 .settings-window .settings-nav list { background: transparent; color: @tide_ink; }
 .settings-window .settings-nav row:not(:selected) { color: @tide_ink; background: transparent; }
-.settings-window .settings-nav row:not(:selected) image { color: @tide_glow; }
+.settings-window .settings-nav row:not(:selected) image { color: @tide_muted; }
 .settings-window .settings-nav row {
   min-height: 33px;
   padding: 3px 12px;

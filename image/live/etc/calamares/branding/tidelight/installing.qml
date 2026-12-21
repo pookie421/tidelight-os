@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 
 Rectangle {
-    color: "#171b24"
+    color: "#191919"
 
     function onActivate() {}
     function onLeave() {}
@@ -25,7 +25,7 @@ Rectangle {
             text: qsTr("Installing Tidelight OS")
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            color: "#f5f7fb"
+            color: "#f5f5f5"
             font.pointSize: 21
             font.bold: true
         }
@@ -34,7 +34,7 @@ Rectangle {
             text: qsTr("Keep the installation media connected until setup is complete.")
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            color: "#c4cdda"
+            color: "#c2c2c2"
             font.pointSize: 12
         }
     }

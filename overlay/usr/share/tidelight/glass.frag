@@ -58,8 +58,8 @@ void main() {
     float transmission = mix(.925,.13,tint) * (1.0 - .54*glare) * (1.0 - .57*density);
     float v = clamp((pos.y-inset) / (panel.y-2.*inset), 0., 1.);
     vec3 body = mix(surface, raw, transmission);
-    body += bright * mix(.38,.82,dock) * vec3(.081,.105,.145) * (pow(1.-v,3.) + .32*pow(v,5.));
-    body += bright * vec3(.064,.108,.145) * focus;
+    body += bright * mix(.38,.82,dock) * vec3(.105) * (pow(1.-v,3.) + .32*pow(v,5.));
+    body += bright * vec3(.108) * focus;
     float power = dot(body*body,vec3(.2126,.7152,.0722));
     body *= min(1.,sqrt(.13/max(power,.00001)));
     if (lightPlate > .5) {
@@ -78,7 +78,7 @@ void main() {
     float gleam = .50 + .50*cos(8.2*pos.x/panel.x + 4.*v);
     // Keep the upper strips quiet. Preserve displacement independently of shine.
     float edge = mix(.085*spec + .04*focus, .07+.29*spec+.10*gleam+.16*focus, dock);
-    body += bright * (rim*edge + mix(.008,.052,dock)*pow(x,3.)*vec3(.55,.84,1.));
+    body += bright * (rim*edge + mix(.008,.052,dock)*pow(x,3.)*mix(vec3(.84),vec3(.55,.84,1.),lightPlate));
     float coverage = 1.-smoothstep(-.55,.55,d);
     float shade = (.26 + .15*min(detail,1.))*exp(-max(0.,sdf(p-vec2(0,2.*scale)))/(2.5*scale));
     float alpha = coverage + (1.-coverage)*shade*screenPass;

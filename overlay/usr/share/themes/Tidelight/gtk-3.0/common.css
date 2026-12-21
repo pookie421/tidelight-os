@@ -60,7 +60,7 @@ menu > menuitem label { font-weight: normal; }
 entry {
   border-radius: 11px;
   border-color: @tide_border;
-  box-shadow: inset 0 1px 2px rgba(19, 50, 92, 0.1);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 entry.search { border-radius: 999px; padding: 4px 12px; }
@@ -151,7 +151,7 @@ scale highlight, progressbar progress {
 }
 .titlebar button.titlebutton:not(:disabled):hover, .titlebar button.titlebutton:not(:disabled):focus {
   color: transparent;
-  background-color: #435873;
+  background-color: @tide_button_hover;
   border-radius: 9px;
 }
 .titlebar button.titlebutton.close:not(:disabled):hover { background-color: #742941; }
@@ -218,9 +218,9 @@ button.link, link, link:visited { color: @tide_glow; }
 .drawer-body switch:checked, window.tidelight-app switch:checked { background: @tide_accent; }
 .drawer-body switch slider, window.tidelight-app switch slider,
 .drawer-body scale slider, window.tidelight-app scale slider {
-  background: linear-gradient(#ffffff,#dbe8fa);
-  border: 1px solid #bbd4ef;
-  box-shadow: 0 1px 3px rgba(0,12,32,.4);
+  background: linear-gradient(#ffffff,#e6e6e6);
+  border: 1px solid #cccccc;
+  box-shadow: 0 1px 3px rgba(0,0,0,.4);
 }
 .drawer-body scale trough, window.tidelight-app scale trough { background: @tide_border; }
 .drawer-body scale highlight, window.tidelight-app scale highlight { background: @tide_glow; }

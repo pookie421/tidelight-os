@@ -113,8 +113,8 @@ def palette(highlight, middle, bottom, outline):
 
 
 TITLE_PALETTES = {
-    "active": palette("303744", "282e3a", "262c37", "505969"),
-    "inactive": palette("232933", "202631", "1e232d", "393f4b"),
+    "active": palette("323232", "292929", "242424", "565656"),
+    "inactive": palette("262626", "202020", "212121", "404040"),
 }
 
 
@@ -124,7 +124,7 @@ def title_pixel(state, y):
         return mix(outline, stops[-1][1], 0.32)
     paint = gradient(stops, y / (TITLE_HEIGHT - 1))
     if y < 1:
-        return mix(paint, color("d4e7ff"), 0.18)
+        return mix(paint, color("ffffff"), 0.18)
     return paint
 
 
@@ -137,7 +137,7 @@ def top_corner_pixel(state, x, y):
 
 def border_pixel(state, depth):
     _, outline = TITLE_PALETTES[state]
-    inner = color("1b2b41") if state == "active" else color("172338")
+    inner = color("202020") if state == "active" else color("191919")
     return mix(outline, inner, min(1.0, depth * 0.57))
 
 
@@ -162,15 +162,15 @@ def button_pixel(action, toggled, state, x, y, transparent=False):
                  for segment in SYMBOLS[name])
     mask = coverage((stroke - .68) * 1.22)
     close = action == "close"
-    ink = color("ff9b92" if close else "d5e6f7")
+    ink = color("ff9b92" if close else "e6e6e6")
     if state == "inactive":
-        ink = color("94a3b6")
+        ink = color("a3a3a3")
     if transparent:
         return (*ink,round(mask * 255))
     if state in ("prelight", "pressed"):
-        face = color("b13c57" if close else "435873")
+        face = color("b13c57" if close else "484848")
         if state == "pressed":
-            face = mix(face, color("112035"), .3)
+            face = mix(face, color("151515"), .3)
         ground = mix(ground,face,coverage(math.hypot(dx,dy)-9.5))
         ink = color("ffffff")
     return (*mix(ground, ink, mask),255)

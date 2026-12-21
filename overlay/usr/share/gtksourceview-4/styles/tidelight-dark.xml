@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<style-scheme id="tidelight-dark" name="Tidelight Dark" version="1.0" parent-scheme="oblivion">
+  <style name="text" foreground="#f5f5f5" background="#191919"/>
+  <style name="cursor" foreground="#f5f5f5"/>
+  <style name="line-numbers" foreground="#bcbcbc" background="#202020"/>
+  <style name="current-line" background="#292929"/>
+  <style name="current-line-number" foreground="#ffffff" background="#393939"/>
+  <style name="selection" foreground="#ffffff" background="#165eb7"/>
+  <style name="def:comment" foreground="#acacac" italic="true"/>
+  <style name="def:keyword" foreground="#e4acf9" bold="true"/>
+  <style name="def:string" foreground="#afe2ae"/>
+  <style name="def:number" foreground="#ffc18c"/>
+</style-scheme>

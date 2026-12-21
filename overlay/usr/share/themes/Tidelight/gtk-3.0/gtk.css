@@ -1,26 +1,52 @@
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css");
 
-@define-color tide_ink #f5f7fc;
-@define-color tide_muted #c1c9d7;
-@define-color tide_paper #171b24;
-@define-color tide_sidebar #202631;
-@define-color tide_surface #232a36;
-@define-color tide_border #4b5669;
+@define-color tide_ink #f5f5f5;
+@define-color tide_muted #c2c2c2;
+@define-color tide_paper #191919;
+@define-color tide_sidebar #202020;
+@define-color tide_surface #262626;
+@define-color tide_border #565656;
 @define-color tide_accent #165eb7;
 @define-color tide_deep #124987;
-@define-color tide_hover #34455b;
-@define-color tide_glow #97d8ff;
-@define-color tide_header_start #303744;
-@define-color tide_header_end #262c37;
-@define-color tide_shine #535e71;
-@define-color tide_inactive_top #232933;
-@define-color tide_inactive_end #1e232d;
-@define-color tide_button #333e50;
-@define-color tide_button_hover #40526a;
-@define-color tide_field #12161e;
-@define-color tide_tray #171f30;
-@define-color tide_tray_border #455575;
-@define-color tide_tray_hover #364862;
-@define-color tide_tray_checked #435470;
+@define-color tide_hover #393939;
+@define-color tide_glow #91caff;
+@define-color tide_header_start #323232;
+@define-color tide_header_end #242424;
+@define-color tide_shine #505050;
+@define-color tide_inactive_top #262626;
+@define-color tide_inactive_end #212121;
+@define-color tide_button #383838;
+@define-color tide_button_hover #484848;
+@define-color tide_field #151515;
+@define-color tide_tray #222222;
+@define-color tide_tray_border #494949;
+@define-color tide_tray_hover #3a3a3a;
+@define-color tide_tray_checked #505050;
 
 @import url("common.css");
+
+/* Keep inactive and secondary controls on the same neutral scale as the
+   content. Selected rows, primary actions and keyboard focus keep the accent. */
+entry placeholder { color: @tide_muted; }
+entry:disabled, spinbutton:disabled, button:disabled:not(.flat):not(.titlebutton) {
+  background: @tide_sidebar;
+  border-color: alpha(@tide_border,.65);
+  color: #a0a0a0;
+  text-shadow: none;
+  box-shadow: none;
+}
+combobox button.combo:not(:disabled), button.font:not(:disabled),
+spinbutton:not(:disabled) > button:not(:disabled) {
+  background: @tide_button;
+  color: @tide_ink;
+  border-color: @tide_border;
+  text-shadow: none;
+  box-shadow: none;
+}
+combobox button.combo:not(:disabled):hover, button.font:not(:disabled):hover,
+spinbutton:not(:disabled) > button:not(:disabled):hover { background: @tide_button_hover; }
+scrollbar, scrollbar trough { background: transparent; border: none; }
+scrollbar slider { background: alpha(white,.32); border: none; border-radius: 99px; }
+scrollbar slider:hover { background: alpha(white,.52); }
+scrollbar slider:active { background: alpha(white,.66); }
+tooltip.background { background: @tide_button; color: @tide_ink; border: 1px solid @tide_border; }

@@ -453,7 +453,7 @@ class Strip(Gtk.Window):
         prefs = self.shell.prefs
         glow = .25 if prefs.get_boolean("dim") else 1.
         self.material.args = (self.rect,self.shell.scale,prefs.get_int("tint")/100,
-            glow,(.098,.139,.215),True,self.pointer,
+            glow,(.133,.133,.133),True,self.pointer,
             max(0, min(1.1, self.focus_spring.value + abs(self.focus_spring.velocity)*.018))
             if self.can_glow() else 0,
             self.role=="dock",self.light)

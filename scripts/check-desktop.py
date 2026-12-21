@@ -26,6 +26,23 @@ class DesktopTests(unittest.TestCase):
                 css.load_from_path(str(Path("/usr/share") / name))
                 self.assertEqual(problems, [])
 
+    def test_dark_surfaces(self):
+        gtk = Gtk.Settings.get_default()
+        self.addCleanup(gtk.reset_property, "gtk-theme-name")
+        gtk.set_property("gtk-theme-name", "Tidelight")
+        window = Gtk.Window()
+        self.addCleanup(window.destroy)
+        context = window.get_style_context()
+        for role in ("paper", "sidebar", "surface", "field", "border", "header_start",
+                     "header_end", "button", "button_hover", "hover", "tray", "tray_hover"):
+            with self.subTest(role=role):
+                found, color = context.lookup_color("tide_" + role)
+                self.assertTrue(found)
+                self.assertAlmostEqual(color.red, color.green)
+                self.assertAlmostEqual(color.green, color.blue)
+        _, accent = context.lookup_color("tide_accent")
+        self.assertGreater(accent.blue, accent.red)
+
     def test_shell_menu_type_and_theme(self):
         panel = runpy.run_path("/usr/lib/tidelight/panel-glass", run_name="panel")
         css = Gtk.CssProvider()
