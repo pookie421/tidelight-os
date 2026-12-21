@@ -16,6 +16,6 @@ export XFCE_PANEL_MIGRATE_DEFAULT=1
 if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] &&
     dbus-update-activation-environment --systemd XDG_CONFIG_DIRS; then
     /usr/lib/tidelight/seed-display
-    /usr/lib/tidelight/seed-wallpaper
+    /usr/lib/tidelight/seed-wallpaper && export TIDELIGHT_WALLPAPER_SEEDED=1
 fi
 exec startxfce4 "$@"

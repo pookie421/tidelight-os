@@ -54,8 +54,9 @@ gboolean verify(gpointer) {
     static int stage = 0;
     auto b = active();
     auto model = b->filtered;
+    static Paths selected;
     if (stage == 0) {
-        if (gtk_tree_model_iter_n_children(model, nullptr) != 1502)
+        if (b->busy || gtk_tree_model_iter_n_children(model, nullptr) != 1502)
             return true;
         assert(!gtk_notebook_get_show_tabs(GTK_NOTEBOOK(tabs)));
         assert(!gtk_widget_get_visible(b->fields));
@@ -74,6 +75,21 @@ gboolean verify(gpointer) {
         }
         set(b->query, "Nested");
         gtk_tree_selection_select_all(gtk_tree_view_get_selection(GTK_TREE_VIEW(b->tree)));
+        selected = b->selected();
+        assert(selected.size() == 1);
+        std::ofstream("source/added") << "test";
+        ++stage;
+        return true;
+    }
+    if (stage == 1 || stage == 2) {
+        assert(b->selected() == selected);
+        if (b->busy || b->rows.size() != (stage == 1 ? 1504 : 1503))
+            return true;
+        if (stage == 1) {
+            fs::remove("source/added");
+            ++stage;
+            return true;
+        }
         b->copy(false);
         tab(fs::absolute("target").string());
         assert(gtk_notebook_get_n_pages(GTK_NOTEBOOK(tabs)) == 2);
@@ -87,22 +103,27 @@ gboolean verify(gpointer) {
     assert(readState("target/Nested/sub/item") == "recursive");
 #elif defined(TEST_editor)
     auto d = doc();
-    assert(d->contents() == "One wave");
-    assert(gtk_source_buffer_get_language(GTK_SOURCE_BUFFER(d->buffer)));
-    click("Find and replace");
-    auto q = lookup(body, GTK_TYPE_ENTRY);
-    set(q, "wave");
-    click("Find next");
-    assert(gtk_text_buffer_get_has_selection(d->buffer));
-    click("Replace");
-    assert(d->contents() == "One ");
-    assert(d->save(false));
-    assert(readState("test.cpp") == "One ");
-    gtk_text_buffer_insert_at_cursor(d->buffer, "unsaved", -1);
-    std::ofstream("test.cpp") << "external";
-    assert(!d->save(false));
-    assert(readState("test.cpp") == "external");
-    openDoc("large.txt");
+    if (d->loading)
+        return true;
+    if (d->path == "test.cpp") {
+        assert(d->contents() == "One wave");
+        assert(gtk_source_buffer_get_language(GTK_SOURCE_BUFFER(d->buffer)));
+        click("Find and replace");
+        auto q = lookup(body, GTK_TYPE_ENTRY);
+        set(q, "wave");
+        click("Find next");
+        assert(gtk_text_buffer_get_has_selection(d->buffer));
+        click("Replace");
+        assert(d->contents() == "One ");
+        assert(d->save(false));
+        assert(readState("test.cpp") == "One ");
+        gtk_text_buffer_insert_at_cursor(d->buffer, "unsaved", -1);
+        std::ofstream("test.cpp") << "external";
+        assert(!d->save(false));
+        assert(readState("test.cpp") == "external");
+        openDoc("large.txt");
+        return true;
+    }
     assert(doc()->large && !gtk_text_view_get_editable(GTK_TEXT_VIEW(doc()->view)));
     assert(doc()->contents().size() == chunk);
     assert(gtk_notebook_get_n_pages(GTK_NOTEBOOK(tabs)) == 2);
@@ -121,18 +142,28 @@ gboolean verify(gpointer) {
     newTab();
     assert(gtk_notebook_get_n_pages(GTK_NOTEBOOK(tabs)) == 2);
 #elif defined(TEST_preview)
-    assert(pdf && count == 2);
-    set(query, "needle");
-    find();
-    assert(page == 1 && !hits.empty());
-    auto surface = cairo_image_surface_create(CAIRO_FORMAT_RGB24, 120, 120);
-    auto cr = cairo_create(surface);
-    paint(cr, page, 120, 120, true);
-    assert(cairo_status(cr) == CAIRO_STATUS_SUCCESS);
-    cairo_destroy(cr);
-    cairo_surface_write_to_png(surface, "image.png");
-    cairo_surface_destroy(surface);
-    load("image.png");
+    static bool opened = false;
+    if (!opened && !pdf)
+        return true;
+    if (!opened) {
+        assert(pdf && count == 2);
+        set(query, "needle");
+        find();
+        assert(page == 1 && !hits.empty());
+        auto surface = cairo_image_surface_create(CAIRO_FORMAT_RGB24, 120, 120);
+        auto cr = cairo_create(surface);
+        paint(cr, page, 120, 120, true);
+        assert(cairo_status(cr) == CAIRO_STATUS_SUCCESS);
+        cairo_destroy(cr);
+        cairo_surface_write_to_png(surface, "image.png");
+        cairo_surface_destroy(surface);
+        opened = true;
+        load("image.png");
+        return true;
+    }
+    if (!image)
+        return true;
+    assert(cache.empty());
     assert(image && gdk_pixbuf_get_width(image) == 120);
     click("Rotate");
 #elif defined(TEST_terminal)

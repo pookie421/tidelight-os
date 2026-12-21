@@ -11,6 +11,7 @@ python3 -B scripts/check-build-source.py
 ./scripts/check-display.sh
 python3 -B scripts/check-apps.py
 python3 -B scripts/check-motion.py
+python3 -B scripts/check-panel-session.py
 python3 -B scripts/check-performance.py
 python3 -B scripts/check-live-root.py
 # Verify the installed boot profile with and without an administrator override.
@@ -188,6 +189,11 @@ if version is None:
     errors.append("The packaged OS release identity has no version")
 else:
     package_version = version[1] + ("~" + build[1] if build else "")
+    revision = re.search(r'^TIDELIGHT_REVISION="([0-9]+)"$', release.read_text(), re.MULTILINE)
+    if revision is None:
+        errors.append("The packaged OS release identity has no package revision")
+    else:
+        package_version += "-" + revision[1]
     pretty = re.search(r'^PRETTY_NAME="(.+)"$', release.read_text(), re.MULTILINE)[1]
     for label in ("image/grub.cfg", "image/live/etc/calamares/branding/tidelight/branding.desc",
                   "overlay/etc/issue", "overlay/etc/issue.net", "overlay/etc/lsb-release"):

@@ -40,8 +40,8 @@ bash build.sh
 ## Find the result
 
 Open `dist/` in the original folder. Attach
-`tidelight-os-2.6-beta2-amd64.iso` to a VM as a virtual DVD. Keep
-`tidelight-os-2.6-beta2-amd64.iso.sha256` beside it.
+`tidelight-os-2.6-beta3-amd64.iso` to a VM as a virtual DVD. Keep
+`tidelight-os-2.6-beta3-amd64.iso.sha256` beside it.
 [Try the live desktop](../user/try-and-install.md)
 
 - **Missing launcher** — The original [v2.6-beta2 release](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
@@ -139,11 +139,11 @@ verify both sets against the generator.
 sudo ./scripts/build-iso.sh
 ```
 
-The default output is `dist/tidelight-os-2.6-beta2-amd64.iso` with a `.sha256`
+The default output is `dist/tidelight-os-2.6-beta3-amd64.iso` with a `.sha256`
 sidecar. Use a separate output path to preserve an earlier candidate.
 
 ```sh
-sudo ./scripts/build-iso.sh --output dist/tidelight-os-2.6-beta2-test.iso
+sudo ./scripts/build-iso.sh --output dist/tidelight-os-2.6-beta3-test.iso
 ```
 
 The archive can supply newer package revisions over time. Record the
@@ -155,15 +155,15 @@ manifest from your ISO after building it. A difference can reflect archive
 updates. The manifest lists binary package names and versions.
 
 ```sh
-xorriso -osirrox on -indev dist/tidelight-os-2.6-beta2-amd64.iso \
+xorriso -osirrox on -indev dist/tidelight-os-2.6-beta3-amd64.iso \
   -extract /casper/filesystem.manifest dist/local.manifest
-diff -u docs/releases/2.6-beta2-reference.manifest dist/local.manifest
+diff -u docs/releases/2.6-beta3-reference.manifest dist/local.manifest
 ```
 
 ## Verify and boot
 
 ```sh
-(cd dist && sha256sum -c tidelight-os-2.6-beta2-amd64.iso.sha256)
+(cd dist && sha256sum -c tidelight-os-2.6-beta3-amd64.iso.sha256)
 ```
 
 The builder also runs [check-payload.py](../../scripts/check-payload.py)

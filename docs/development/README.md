@@ -1,6 +1,6 @@
 # Develop Tidelight
 
-2.6 Beta 2 composes a live image and installable Tidelight desktop from Ubuntu
+2.6 Beta 3 composes a live image and installable Tidelight desktop from Ubuntu
 26.04 LTS packages. A root-capable x86-64 Ubuntu 26.04 host builds the image. You can
 edit and check most source files on other hosts. Use an x86-64 guest for
 boot, installation, and interactive desktop testing.

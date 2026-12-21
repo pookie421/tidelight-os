@@ -41,7 +41,7 @@ the left padding rises by eight levels. This includes the cost of reading
 the screen. It measures the first visible highlight, before the spring settles.
 
 ```sh
-python3 scripts/benchmark-live.py --dock --rounds 1 \
+python3 scripts/benchmark-live.py --legacy-colors --dock --rounds 1 \
   dist/tidelight-os-2.6-beta2-motion-amd64.iso \
   dist/tidelight-os-2.6-beta2-performance-amd64.iso
 ```
@@ -80,12 +80,21 @@ These times exclude GTK's typing delay and final screen presentation.
 The results describe this guest and workload. File contents, cold media,
 network directories and the time to first paint need separate testing.
 
-Run in a graphical Tidelight session with a fresh profile. Use
-`--program /path/to/tidelight-files` to compare another executable.
+The current native fixture verifies selection across a creation and deletion,
+then copies a nested folder. It reports three filter times. Run it in a
+graphical Tidelight session with a fresh profile and the build dependencies.
 
 ```sh
 python3 scripts/benchmark-files.py
 ```
+
+## Beta 3 live checks
+
+The default 1280 × 800 benchmark detects the Hub banner, Dock, Places row,
+folder icons and Files canvas using sampled contrast and uniformity. The
+Files check waits for folder icons. Keep `--legacy-colors` for previous
+desktop layouts or when repeating historical measurements. Avoid comparing
+results collected with different detectors.
 
 ## Live desktop and first launch
 
@@ -125,7 +134,7 @@ of complete live images under emulation. The images differ in more than
 the SquashFS option, so this test cannot isolate the kernel change.
 
 ```sh
-python3 scripts/benchmark-live.py --rounds 3 \
+python3 scripts/benchmark-live.py --legacy-colors --rounds 3 \
   dist/tidelight-os-2.6-beta2-settings-amd64.iso \
   dist/tidelight-os-2.6-beta2-performance-amd64.iso
 ```

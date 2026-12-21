@@ -1,5 +1,7 @@
 # Release operations
 
+Increment `TIDELIGHT_REVISION` in `overlay/usr/lib/os-release` for each new package build of the same release. Reset it to 1 when changing the upstream version or beta number. Both desktop and live packages must use the same revision.
+
 Use this checklist to qualify an image and decide which support claims go
 in its notes. A SHA-256 sidecar verifies the image against the recorded
 digest. Keep a trusted copy of the sidecar alongside the candidate.

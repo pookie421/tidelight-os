@@ -9,10 +9,10 @@ welcomeExpandingLogo: false
 strings:
   productName: Tidelight OS
   shortProductName: Tidelight
-  version: "2.6 Beta 2"
+  version: "2.6 Beta 3"
   shortVersion: "2.6"
-  versionedName: Tidelight OS 2.6 Beta 2
-  shortVersionedName: Tidelight 2.6 Beta 2
+  versionedName: Tidelight OS 2.6 Beta 3
+  shortVersionedName: Tidelight 2.6 Beta 3
   bootloaderEntryName: Tidelight OS
 images:
   productIcon: tidelight-os.svg

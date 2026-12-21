@@ -3,7 +3,7 @@
 The [MIT license](LICENSE) applies to the original Tidelight code,
 documentation, and artwork in this repository.
 
-2.6 Beta 2 is composed from the Ubuntu 26.04 LTS package archive. The image
+2.6 Beta 3 is composed from the Ubuntu 26.04 LTS package archive. The image
 includes Linux, GNU and Debian-derived system tools, Xfce, GTK, LightDM,
 Calamares, and PackageKit. Each upstream component retains its own license.
 Package copyright notices are available in the live or installed system at

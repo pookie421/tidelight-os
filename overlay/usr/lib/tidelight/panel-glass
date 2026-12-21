@@ -2,8 +2,10 @@
 """Tidelight's native X11 menu strip and application Dock."""
 from datetime import datetime
 from pathlib import Path
-from threading import Thread
+import os
 import subprocess
+from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor
 import sys
 
 import gi
@@ -388,7 +390,7 @@ class Strip(Gtk.Window):
 
     def appearance(self):
         prefs = self.shell.prefs
-        solid_mode = (self.failed or prefs.get_boolean("opaque") or
+        solid_mode = (self.failed or self.shell.saving or os.getenv("TIDELIGHT_SOLID") == "1" or prefs.get_boolean("opaque") or
                       prefs.get_boolean("contrast") or not self.get_screen().is_composited())
         for key in ("contrast","dim","still"):
             ctx = self.get_style_context()
@@ -482,6 +484,8 @@ class Shell:
         self.scene = Desktop(self.screen,self.damaged)
         self.strips = []
         self.pending = self.rebuild = 0
+        self.decoder = ThreadPoolExecutor(max_workers=1)
+        self.decode_job = None
         self.wallpaper = None
         self.loading = None
         self.layers = []
@@ -509,6 +513,7 @@ class Shell:
         self.network = Gio.NetworkMonitor.get_default()
         self.network.connect("network-changed",self.network_changed)
         self.battery = None
+        self.saving = False
         try:
             self.power = Gio.DBusProxy.new_for_bus_sync(
                 Gio.BusType.SYSTEM,Gio.DBusProxyFlags.DO_NOT_AUTO_START,None,
@@ -521,15 +526,20 @@ class Shell:
         self.layout()
         Gtk.Settings.get_default().connect("notify::gtk-theme-name",self.theme_changed)
         Gtk.Settings.get_default().connect("notify::gtk-enable-animations", self.appearance)
-        self.theme_changed()
-        GLib.timeout_add_seconds(10,self.clock)
+        self.theme_changed(initial=True)
+        def minute():
+            self.clock()
+            GLib.timeout_add_seconds(60 - datetime.now().second, minute)
+            return False
+        minute()
 
-    def theme_changed(self,*_):
+    def theme_changed(self,*_,initial=False):
         theme = on("gtk-theme-name")
         self.appearance()
         if theme in ("Tidelight","Tidelight-Light"):
             self.interface.set_string("color-scheme","prefer-light" if theme=="Tidelight-Light" else "prefer-dark")
-            launch("/usr/lib/tidelight/seed-wallpaper")
+            if not initial:
+                launch("/usr/lib/tidelight/seed-wallpaper")
 
     def observe(self, _, window):
         if window.get_window_type() in (Wnck.WindowType.NORMAL,Wnck.WindowType.DIALOG,Wnck.WindowType.UTILITY):
@@ -582,11 +592,10 @@ class Shell:
         self.apps()
         self.invalidate()
 
-    def wallpaper_path(self):
-        space = self.screen.get_active_workspace()
-        index = space.get_number() if space else 0
+    @staticmethod
+    def wallpaper_path(model,index):
         for n in dict.fromkeys((index,0)):
-            key = f"/backdrop/screen0/monitor{self.monitor.get_model()}/workspace{n}/last-image"
+            key = f"/backdrop/screen0/monitor{model}/workspace{n}/last-image"
             try:
                 path = subprocess.run(["xfconf-query","-c","xfce4-desktop","-p",key],
                     capture_output=True,text=True,timeout=2).stdout.strip()
@@ -597,7 +606,8 @@ class Shell:
         return DEFAULT
 
     @staticmethod
-    def load_wallpaper(path,width,height):
+    @lru_cache(maxsize=2)
+    def load_wallpaper(path,width,height,mtime=0):
         # Decode large JPEGs near display resolution, keeping the cover crop.
         info,w,h = GdkPixbuf.Pixbuf.get_file_info(path)
         if info and w > 0 and h > 0:
@@ -608,7 +618,11 @@ class Shell:
         return GdkPixbuf.Pixbuf.new_from_file(path)
 
     def request_wallpaper(self):
-        path = self.wallpaper_path()
+        space = self.screen.get_active_workspace()
+        index = space.get_number() if space else 0
+        model = self.monitor.get_model()
+        if self.decode_job:
+            self.decode_job.cancel()
         size = self.area.width*self.scale,self.area.height*self.scale
         token = self.loading = object()
         def ready(bitmap):
@@ -621,11 +635,15 @@ class Shell:
             return False
         def decode():
             try:
-                bitmap = self.load_wallpaper(path,*size)
-            except GLib.Error:
-                return
+                path = self.wallpaper_path(model,index)
+                bitmap = self.load_wallpaper(path,*size,Path(path).stat().st_mtime_ns)
+            except (OSError,GLib.Error):
+                try:
+                    bitmap = self.load_wallpaper(DEFAULT,*size)
+                except GLib.Error:
+                    return
             GLib.idle_add(ready,bitmap)
-        Thread(target=decode,daemon=True).start()
+        self.decode_job = self.decoder.submit(decode)
 
     def background(self,tile):
         if self.wallpaper is None:
@@ -812,6 +830,11 @@ class Shell:
             return value.unpack() if value is not None else None
         percentage = prop("Percentage")
         present = prop("IsPresent") and percentage is not None and prop("Type") in (2,3)
+        saving = bool(present and prop("State") == 2 and percentage <= 20)
+        if saving != self.saving:
+            self.saving = saving
+            if self.strips:
+                self.appearance()
         previous = self.battery
         self.battery = f"{round(percentage)}%" if present else None
         if not self.strips or self.compact:

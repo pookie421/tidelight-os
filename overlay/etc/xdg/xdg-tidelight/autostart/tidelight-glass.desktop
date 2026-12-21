@@ -2,7 +2,7 @@
 Type=Application
 Name=Tidelight Glass
 Comment=Adapt the top bar and Dock to your desktop and accessibility settings
-Exec=/usr/lib/tidelight/panel-glass
+Exec=/usr/lib/tidelight/panel-session
 OnlyShowIn=XFCE;
 NoDisplay=true
 Terminal=false

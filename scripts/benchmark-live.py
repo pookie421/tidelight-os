@@ -20,16 +20,46 @@ def command(vm, name, **arguments):
     raise RuntimeError("QEMU stopped before the measurement completed")
 
 
-def desktop(pixels):
+def legacy_desktop(pixels):
     # The live Hub install button and the purple Applications icon in the Dock.
     return (pixels.count(bytes.fromhex("e8fdff")) > 1500 and
             pixels[-100 * 1280 * 3:].count(bytes.fromhex("aa6aff")) > 40)
 
 
-def files(pixels):
+def legacy_files(pixels):
     # Files has a larger continuous work surface than Hub and a blue Places row.
     return (pixels.count(bytes.fromhex("262626")) > 235000 and
             pixels.count(bytes.fromhex("165eb7")) > 1000)
+
+
+def region(frame, left, top, width, height, step=6):
+    """Sample RGB triples in a 1280 × 800 QEMU PPM without decoding the full image."""
+    offset = len(frame) - 1280 * 800 * 3
+    for y in range(top, top + height, step):
+        for x in range(left, left + width, step):
+            i = offset + (1280 * y + x) * 3
+            yield frame[i:i+3]
+
+
+def colorful(samples):
+    return sum(max(rgb) - min(rgb) > 65 for rgb in samples)
+
+
+def desktop(pixels):
+    # Require a visible banner and icons across the Dock. A blank display,
+    # splash logo, wallpaper or the Files window alone cannot satisfy both.
+    return (colorful(region(pixels, 265, 145, 735, 90)) > 400 and
+            colorful(region(pixels, 340, 730, 585, 42)) > 110)
+
+
+def files(pixels):
+    # The selected Places row, folder icons and large flat empty canvas are
+    # stable across accent and theme changes. Avoid pinning exact RGB values.
+    if colorful(region(pixels, 145, 174, 150, 30)) < 45:
+        return False
+    canvas = list(region(pixels, 410, 470, 640, 120, 12))
+    return (colorful(region(pixels, 316, 160, 45, 280, 4)) > 60 and
+            canvas.count(canvas[0]) > len(canvas) * .90)
 
 
 def wait_for(vm, path, visible, timeout, interval):
@@ -79,7 +109,7 @@ def hover_times(vm, frame):
     return samples
 
 
-def measure(iso, frame, dock=False):
+def measure(iso, frame, dock=False, legacy=False):
     args = ["qemu-system-x86_64", "-machine", "q35", "-accel", "tcg,thread=multi",
             "-cpu", "max", "-smp", "4", "-m", "3800", "-nic", "none", "-vga", "std",
             "-display", "none", "-monitor", "none", "-serial", "none", "-qmp", "stdio",
@@ -90,13 +120,13 @@ def measure(iso, frame, dock=False):
     with Popen(args, stdin=PIPE, stdout=PIPE, text=True) as vm:
         try:
             command(vm, "qmp_capabilities")
-            wait_for(vm, frame, desktop, 240, .5)
+            wait_for(vm, frame, legacy_desktop if legacy else desktop, 240, .5)
             boot = monotonic() - start
             print(f"{iso.name}  Hub + Dock {boot:.2f} s", flush=True)
             sleep(5)
             start = monotonic()
             command(vm, "send-key", keys=[{"type": "qcode", "data": key} for key in ("meta_l", "e")])
-            wait_for(vm, frame, files, 45, .1)
+            wait_for(vm, frame, legacy_files if legacy else files, 45, .1)
             launch = monotonic() - start
             print(f"{iso.name}  Files {launch:.2f} s", flush=True)
             if dock:
@@ -115,6 +145,8 @@ def main():
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--dock", action="store_true",
                         help="Add a USB tablet and measure visible Dock hover response after Files")
+    parser.add_argument("--legacy-colors", action="store_true",
+                        help="Use the original exact-color checks for older images and comparisons")
     args = parser.parse_args()
     if args.rounds < 1 or any(not iso.is_file() for iso in args.images):
         parser.error("Provide existing ISOs and at least one round")
@@ -122,7 +154,7 @@ def main():
     with TemporaryDirectory() as tmp:
         for i in range(args.rounds):
             for iso in (args.images if i % 2 == 0 else reversed(args.images)):
-                results[iso].append(measure(iso, Path(tmp) / "frame.ppm", args.dock))
+                results[iso].append(measure(iso, Path(tmp) / "frame.ppm", args.dock, args.legacy_colors))
     for iso, runs in results.items():
         boot, launch = map(median, zip(*runs))
         print(f"{iso.name}  medians: Hub + Dock {boot:.2f} s, Files {launch:.2f} s")

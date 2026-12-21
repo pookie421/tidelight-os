@@ -53,6 +53,10 @@ workspaces. The saved positions last for the current shell session.
 - Use the network applet in the system tray to join Wi-Fi. Open **Network
   Connections** from the app launcher to edit saved connections. A VM
   usually connects through a virtual wired link supplied by the host.
+- On a PC with a Bluetooth adapter, run `bluetoothctl` in Terminal. Use
+  `power on`, `agent on` and `scan on` to discover nearby devices. Check
+  the device name and address before running `pair ADDRESS` and confirming
+  the pairing request. Run `connect ADDRESS`, then `scan off` and `quit`.
 - Open **Tidelight Software → Browse** to search by package name and
   install a package. Use **Refresh Catalog** with a working internet
   connection to fetch current package information.
@@ -116,6 +120,9 @@ selected theme and keeps its full-color icons. On QEMU standard VGA
 and software renderers such as llvmpipe, both the bar and Dock use
 translucent panels in the selected theme. This keeps the Dock
 responsive without running the refraction shader on the CPU.
+While discharging at 20% battery or less, Prism uses solid panels.
+Charging restores the previous appearance. If Prism crashes twice in quick
+succession, it also switches to solid panels until the next session.
 For privacy over sensitive windows, use **Reduce transparency**.
 
 Open **Settings → Prism glass**. Move the slider to

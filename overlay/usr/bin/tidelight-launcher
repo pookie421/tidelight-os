@@ -89,6 +89,9 @@ class LauncherWindow(Gtk.ApplicationWindow):
         self.scroll = scroller.get_vadjustment()
         body.pack_start(scroller, True, True, 0)
 
+        self.fill_source = self.expiry = 0
+        self.connect("delete-event", self.dismiss)
+        self.connect("destroy", self.cleanup)
         self.ranks = {}
         self.results.set_filter_func(lambda row: row in self.ranks)
         self.results.set_sort_func(lambda a, b: self.ranks.get(a, -1) - self.ranks.get(b, -1))
@@ -112,7 +115,41 @@ class LauncherWindow(Gtk.ApplicationWindow):
                 pages[page].search_key += " " + Application(info).search_key
             elif info.should_show():
                 apps.append(Application(info))
-        for application in [*apps, *pages.values()]:
+        self.index = SearchIndex([*apps, *pages.values()], FAVORITES)
+        self.update_results()
+
+    def cleanup(self, *_):
+        for source in (self.expiry, self.fill_source):
+            if source:
+                GLib.source_remove(source)
+
+    def dismiss(self, *_):
+        self.hide()
+        self.search.set_text("")
+        if not self.expiry:
+            self.expiry = GLib.timeout_add_seconds(90, self.expire)
+        return True
+
+    def expire(self):
+        self.expiry = 0
+        self.destroy()
+        return False
+
+    def reopen(self):
+        if self.expiry:
+            GLib.source_remove(self.expiry)
+            self.expiry = 0
+        self.update_results()
+        self.present()
+        self.search.grab_focus()
+
+    def fill(self):
+        # Prioritize visible results, then build the rest in idle slices.
+        start = len(self.rows)
+        for application in self.matches[start:start + 12]:
+            if application in self.catalog:
+                self.rows.append(self.catalog[application])
+                continue
             row = Gtk.ListBoxRow()
             row.application = application
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12, margin=8)
@@ -137,25 +174,35 @@ class LauncherWindow(Gtk.ApplicationWindow):
             self.results.add(row)
             row.show_all()
             self.catalog[application] = row
-        self.index = SearchIndex(self.catalog, FAVORITES)
-        self.update_results()
+            self.rows.append(row)
+        self.rank_rows()
+        if len(self.rows) < len(self.matches):
+            return True
+        self.fill_source = 0
+        return False
 
     def update_results(self, _entry=None):
-        # Build the icon and accessibility tree only when installed apps change.
-        matches = self.index.search(search_text(self.search.get_text()).split())
-        self.rows = [self.catalog[app] for app in matches]
+        if self.fill_source:
+            GLib.source_remove(self.fill_source)
+            self.fill_source = 0
+        self.matches = self.index.search(search_text(self.search.get_text()).split())
+        self.rows = []
+        self.results.unselect_all()
+        if self.fill():
+            self.fill_source = GLib.idle_add(self.fill)
+        self.scroll.set_value(0)
+        if self.rows:
+            self.results.select_row(self.rows[0])
+
+    def rank_rows(self):
         # Filtering alone preserves order when narrowing an existing list.
         # Avoid GTK calling back into Python to compare every hidden row.
         previous = [self.ranks.get(row, -1) for row in self.rows]
         ordered = all(a < b for a, b in zip([-1] + previous, previous))
         self.ranks = {row: index for index, row in enumerate(self.rows)}
-        self.results.unselect_all()
         if not ordered:
             self.results.invalidate_sort()
         self.results.invalidate_filter()
-        self.scroll.set_value(0)
-        if self.rows:
-            self.results.select_row(self.rows[0])
 
     def move_selection(self, _entry, event):
         if event.keyval not in (Gdk.KEY_Up, Gdk.KEY_Down) or not self.rows:
@@ -209,9 +256,11 @@ class Launcher(Gtk.Application):
         super().__init__(application_id="org.tidelight.Launcher")
 
     def do_activate(self):
-        window = self.get_active_window() or LauncherWindow(self)
-        window.present()
-        window.search.grab_focus()
+        windows = self.get_windows()
+        if windows:
+            windows[0].reopen()
+        else:
+            LauncherWindow(self).present()
 
 
 if __name__ == "__main__":

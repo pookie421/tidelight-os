@@ -7,7 +7,9 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 release=$(sed -n 's/^VERSION_ID="\([0-9][0-9.]*\)"$/\1/p' "$project_dir/overlay/usr/lib/os-release")
 [[ -n "$release" ]] || { echo "Could not read the Tidelight version." >&2; exit 1; }
 build_id=$(sed -n 's/^BUILD_ID="\([a-z0-9]*\)"$/\1/p' "$project_dir/overlay/usr/lib/os-release")
-package_version="${release}${build_id:+~$build_id}"
+revision=$(sed -n 's/^TIDELIGHT_REVISION="\([0-9]*\)"$/\1/p' "$project_dir/overlay/usr/lib/os-release")
+[[ -n "$revision" ]] || { echo "Missing package revision." >&2; exit 1; }
+package_version="${release}${build_id:+~$build_id}-$revision"
 output="$project_dir/dist/tidelight-os-$release${build_id:+-$build_id}-amd64.iso"
 keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 suite=resolute
@@ -19,7 +21,7 @@ Usage: scripts/build-iso.sh [--output PATH] | --print-name
 
 Build a Tidelight OS live and installation ISO from signed Ubuntu archive
 packages. Run as root on an x86-64 Ubuntu 26.04 Linux build host or VM.
-The default output is dist/tidelight-os-2.6-beta2-amd64.iso with a SHA-256 sidecar.
+The default output is dist/tidelight-os-2.6-beta3-amd64.iso with a SHA-256 sidecar.
 HELP
 }
 

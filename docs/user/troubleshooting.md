@@ -19,7 +19,7 @@ easier to identify what helped.
 
 ## The screen goes black or unreadable after the boot menu
 
-1. Restart and select **Try or install Tidelight OS 2.6 Beta 2 (safe graphics)**. It starts with basic
+1. Restart and select **Try or install Tidelight OS 2.6 Beta 3 (safe graphics)**. It starts with basic
    display settings and prints startup messages while booting.
 2. Wait for the live desktop to start. An emulated PC on Apple
    Silicon can take longer. If the display stays black, note how long you

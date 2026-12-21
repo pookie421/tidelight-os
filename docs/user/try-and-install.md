@@ -15,7 +15,7 @@ Download the [current source ZIP](https://github.com/pookie421/tidelight-os/arch
 and [build the ISO](../../README.md#build-from-source). The earlier
 [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
 predates the Windows and Ubuntu build launchers.
-The builder writes `tidelight-os-2.6-beta2-amd64.iso` and the matching
+The builder writes `tidelight-os-2.6-beta3-amd64.iso` and the matching
 `.iso.sha256` file into `dist/`. Keep them together and use that generated
 checksum when verifying your own build.
 
@@ -27,20 +27,20 @@ provided with your build. The check takes a while for a multi-gigabyte image.
 On Linux, run the following command.
 
 ```sh
-sha256sum -c tidelight-os-2.6-beta2-amd64.iso.sha256
+sha256sum -c tidelight-os-2.6-beta3-amd64.iso.sha256
 ```
 
 On macOS, run the following command.
 
 ```sh
-shasum -a 256 -c tidelight-os-2.6-beta2-amd64.iso.sha256
+shasum -a 256 -c tidelight-os-2.6-beta3-amd64.iso.sha256
 ```
 
 On Windows, run these commands in PowerShell.
 
 ```powershell
-Get-FileHash -Algorithm SHA256 .\tidelight-os-2.6-beta2-amd64.iso | Format-List
-Get-Content .\tidelight-os-2.6-beta2-amd64.iso.sha256
+Get-FileHash -Algorithm SHA256 .\tidelight-os-2.6-beta3-amd64.iso | Format-List
+Get-Content .\tidelight-os-2.6-beta3-amd64.iso.sha256
 ```
 
 Linux and macOS print `OK` when the checksum matches. In PowerShell, compare
@@ -61,7 +61,7 @@ Use an image and checksum from a source you trust.
    create a blank virtual disk of at least 25 GB. Use UEFI if your app gives
    you the choice. Set Secure Boot to off for the unsigned image.
 3. Attach the verified ISO as a virtual optical drive and start the VM.
-4. Choose **Try or install Tidelight OS 2.6 Beta 2** to reach the live desktop. To
+4. Choose **Try or install Tidelight OS 2.6 Beta 3** to reach the live desktop. To
    install later, follow the [installation steps](#install-tidelight).
 
 ### From a USB drive
@@ -75,7 +75,7 @@ Use an image and checksum from a source you trust.
    menu to choose the USB. The key varies by manufacturer, so check your
    computer's startup screen or manual.
 4. Turn off Secure Boot for the unsigned image if the firmware requires it.
-   Choose **Try or install Tidelight OS 2.6 Beta 2** to open the live desktop.
+   Choose **Try or install Tidelight OS 2.6 Beta 3** to open the live desktop.
 
 The live session keeps its ordinary settings and home folder changes only
 until you shut it down. Save files separately if you need them after reboot.
@@ -102,7 +102,7 @@ It opens the desktop in a macOS window and creates a VM without a hard disk.
 ```sh
 qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 4096 -smp 2 \
   -display cocoa -nic user -boot order=d \
-  -cdrom tidelight-os-2.6-beta2-amd64.iso
+  -cdrom tidelight-os-2.6-beta3-amd64.iso
 ```
 
 To install using Terminal, use a blank disk file and a fresh copy of the UEFI
@@ -120,7 +120,7 @@ mkdir tidelight-vm && (
     -drive "if=pflash,format=raw,readonly=on,file=$qemu_firmware/edk2-x86_64-code.fd" \
     -drive if=pflash,format=raw,file=tidelight-vm/uefi-vars.fd \
     -drive if=virtio,format=qcow2,file=tidelight-vm/disk.qcow2 \
-    -cdrom tidelight-os-2.6-beta2-amd64.iso
+    -cdrom tidelight-os-2.6-beta3-amd64.iso
 )
 ```
 
@@ -142,7 +142,7 @@ qemu-system-x86_64 -machine q35 -accel tcg -cpu max -m 4096 -smp 2 \
 
 ## Install Tidelight
 
-2.6 Beta 2 uses a fresh installation. Back up files and settings before
+2.6 Beta 3 uses a fresh installation. Back up files and settings before
 replacing an earlier Tidelight version or another operating system. In a
 VM, use a new virtual disk for the installation.
 
@@ -158,7 +158,7 @@ VM, use a new virtual disk for the installation.
    **Tidelight Software → Updates** when you are ready to check for updates. [Desktop guide](desktop-guide.md)
 
 Check the release notes and test matrix for evidence on a particular
-configuration. [2.6 Beta 2 verification](../testing/prism.md) · [Test matrix](../testing/test-matrix.md)
+configuration. [2.6 Beta 3 verification](../releases/2.6-beta3.md#local-image-checks) · [Test matrix](../testing/test-matrix.md)
 
 See [troubleshooting](troubleshooting.md) if the screen stays black, the
 installer cannot see the target disk, or the VM returns to the live desktop.

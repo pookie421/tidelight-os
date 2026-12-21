@@ -1,4 +1,4 @@
-#include "ui.hpp"
+#include "worker.hpp"
 #include <gtksourceview/gtksource.h>
 #include <fstream>
 #include <sys/file.h>
@@ -52,55 +52,91 @@ struct Document {
                               gtk_source_language_manager_get_default(), path.c_str(), nullptr);
         gtk_source_buffer_set_language(GTK_SOURCE_BUFFER(buffer), lang);
     }
+    Worker reader;
+    bool loading = false;
+    struct Read {
+        string path, enc;
+        size_t offset;
+        string error, data, etag;
+        size_t size = 0;
+        bool large = false;
+        Read(string path, string enc, size_t offset) : path(path), enc(enc), offset(offset) {}
+        void run(GCancellable *token) {
+            GFile *file = g_file_new_for_path(path.c_str());
+            GError *err = nullptr;
+            auto info = g_file_query_info(file, "standard::size,standard::type,etag::value",
+                                          G_FILE_QUERY_INFO_NONE, token, &err);
+            g_object_unref(file);
+            if (err) {
+                error = err->message;
+                g_error_free(err);
+                return;
+            }
+            size = g_file_info_get_size(info);
+            auto tag = g_file_info_get_etag(info);
+            etag = tag ? tag : "";
+            bool regular = g_file_info_get_file_type(info) == G_FILE_TYPE_REGULAR;
+            g_object_unref(info);
+            if (!regular) {
+                error = "Open a regular text file";
+                return;
+            }
+            large = size > limit;
+            if (g_cancellable_is_cancelled(token))
+                return;
+            std::ifstream in(path, std::ios::binary);
+            in.seekg(offset);
+            string raw(std::min(size, large ? chunk : limit), '\0');
+            in.read(raw.data(), raw.size());
+            if (in.bad() || (!in.eof() && in.fail())) {
+                error = "Read failed";
+                return;
+            }
+            raw.resize(in.gcount());
+            if (g_cancellable_is_cancelled(token))
+                return;
+            if (large && enc == "UTF-8")
+                data = take(g_utf8_make_valid(raw.data(), raw.size()));
+            else {
+                gsize written = 0, read = 0;
+                auto p = g_convert(raw.data(), raw.size(), "UTF-8", enc.c_str(), &read, &written, &err);
+                if (err) {
+                    g_error_free(err);
+                    error = "Cannot decode file. Select an encoding and Reload.";
+                    return;
+                }
+                data.assign(p, written);
+                g_free(p);
+                if (read != raw.size() || data.find('\0') != string::npos) {
+                    error = "Binary or incomplete text. Check encoding.";
+                    return;
+                }
+            }
+        }
+    };
     void load() {
         if (path.empty())
             return;
-        loaded = false;
-        GFile *file = g_file_new_for_path(path.c_str());
-        GError *err = nullptr;
-        auto info = g_file_query_info(file, "standard::size,standard::type,etag::value",
-                                      G_FILE_QUERY_INFO_NONE, nullptr, &err);
-        g_object_unref(file);
-        if (failed(err))
-            return;
-        size = g_file_info_get_size(info);
-        auto tag = g_file_info_get_etag(info);
-        etag = tag ? tag : "";
-        bool regular = g_file_info_get_file_type(info) == G_FILE_TYPE_REGULAR;
-        g_object_unref(info);
-        if (!regular) {
-            say("Open a regular text file");
-            return;
-        }
-        large = size > limit;
-        gtk_text_view_set_editable(GTK_TEXT_VIEW(view), !large);
-        std::ifstream in(path, std::ios::binary);
-        in.seekg(offset);
-        string raw(std::min(size, large ? chunk : limit), '\0');
-        in.read(raw.data(), raw.size());
-        if (in.bad() || (!in.eof() && in.fail())) {
-            say("Read failed");
-            return;
-        }
-        raw.resize(in.gcount());
-        auto enc = encodings[indexOf(encoding)];
-        string data;
-        if (large && enc == "UTF-8")
-            data = take(g_utf8_make_valid(raw.data(), raw.size()));
-        else {
-            gsize written = 0, read = 0;
-            auto p = g_convert(raw.data(), raw.size(), "UTF-8", enc.c_str(), &read, &written, &err);
-            if (failed(err)) {
-                say("Cannot decode file. Select an encoding and Reload.");
+        loading = true;
+        gtk_text_view_set_editable(GTK_TEXT_VIEW(view), false);
+        auto result = std::make_shared<Read>(path, encodings[indexOf(encoding)], offset);
+        reader.start([result](GCancellable *token) { result->run(token); }, [this, result] {
+            loading = false;
+            if (!result->error.empty()) {
+                gtk_text_view_set_editable(GTK_TEXT_VIEW(view), !large);
+                say(result->error);
                 return;
             }
-            data.assign(p, written);
-            g_free(p);
-            if (read != raw.size() || data.find('\0') != string::npos) {
-                say("Binary or incomplete text. Check encoding.");
-                return;
-            }
-        }
+            size = result->size;
+            etag = result->etag;
+            large = result->large;
+            gtk_text_view_set_editable(GTK_TEXT_VIEW(view), !large);
+            if (large)
+                reveal(options, true);
+            apply(result->data);
+        });
+    }
+    void apply(const string &data) {
         gtk_source_buffer_begin_not_undoable_action(GTK_SOURCE_BUFFER(buffer));
         gtk_text_buffer_set_text(buffer, data.data(), data.size());
         gtk_source_buffer_end_not_undoable_action(GTK_SOURCE_BUFFER(buffer));
@@ -113,6 +149,8 @@ struct Document {
         say(large ? "Large file • browse read-only blocks with Previous and Next" : "");
     }
     bool save(bool as) {
+        if (loading)
+            return false;
         if (large) {
             say("Large file is read only");
             return false;
@@ -179,6 +217,7 @@ void openDoc(string path = "", string recovery = "") {
     d->page = box(true);
     g_object_set_data_full(
         G_OBJECT(d->page), "document", d, +[](gpointer p) { delete static_cast<Document *>(p); });
+    g_signal_connect(d->page, "destroy", G_CALLBACK(+[](W, Document *d) { d->reader.cancel(); }), d);
     W row = d->options = add(d->page, styled(box(), "utility-strip"));
     gtk_widget_set_no_show_all(row, true);
     add(row, gtk_label_new("Encoding"));
@@ -234,8 +273,7 @@ void openDoc(string path = "", string recovery = "") {
     } else
         d->load();
     d->title();
-    if (d->large)
-        reveal(d->options, true);
+
     gtk_widget_grab_focus(d->view);
 }
 int main(int argc, char **argv) {
@@ -265,12 +303,12 @@ int main(int argc, char **argv) {
     auto edits = cluster(tools);
     iconButton(edits, "edit-undo-symbolic", "Undo", [] {
         auto b = GTK_SOURCE_BUFFER(doc()->buffer);
-        if (!doc()->large && gtk_source_buffer_can_undo(b))
+        if (!doc()->loading && !doc()->large && gtk_source_buffer_can_undo(b))
             gtk_source_buffer_undo(b);
     });
     iconButton(edits, "edit-redo-symbolic", "Redo", [] {
         auto b = GTK_SOURCE_BUFFER(doc()->buffer);
-        if (!doc()->large && gtk_source_buffer_can_redo(b))
+        if (!doc()->loading && !doc()->large && gtk_source_buffer_can_redo(b))
             gtk_source_buffer_redo(b);
     });
     bindKey("<Ctrl><Shift>s", [] { doc()->save(true); });
@@ -283,7 +321,7 @@ int main(int argc, char **argv) {
         auto d = doc();
         auto b = d->buffer;
         auto needle = text(query), value = text(replacement);
-        if (needle.empty() || (replace && d->large))
+        if (needle.empty() || (replace && (d->large || d->loading)))
             return;
         GtkTextIter pos, a, z;
         gtk_text_buffer_get_iter_at_mark(b, &pos, gtk_text_buffer_get_insert(b));

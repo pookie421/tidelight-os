@@ -1,5 +1,10 @@
 #include "ui.hpp"
 #include <sstream>
+#include <unordered_map>
+#include <unordered_set>
+
+constexpr auto attributes = "standard::name,standard::display-name,standard::type,standard::is-hidden,"
+                            "standard::size,standard::icon,time::modified,trash::orig-path";
 using Paths = vector<string>;
 GSettings *prefs;
 const char *display() { return gdk_display_get_name(gdk_display_get_default()); }
@@ -37,7 +42,7 @@ void transfer(const Paths &files, string target, bool move) {
             g_variant_new("(s^assss)", "/", pointers(files).data(), target.c_str(), display(), ""));
 }
 string fold(const string &s) { return take(g_utf8_casefold(s.c_str(), -1)); }
-enum Column { Name, Size, Modified, Uri, Folder, Hidden, Key, Bytes, Time, Icon, Origin };
+enum Column { Name, Size, Modified, Uri, Folder, Hidden, Key, Bytes, Time, Icon, Origin, SortKey };
 W backButton, forwardButton;
 vector<std::pair<string, Action>> contextItems;
 struct Browser {
@@ -49,7 +54,15 @@ struct Browser {
     string title;
     GCancellable *cancel = nullptr;
     GFileMonitor *monitor = nullptr;
-    guint timer = 0;
+    // GtkListStore iterators remain valid across sorting and changes to other rows.
+    std::unordered_map<string, GtkTreeIter> rows;
+    std::unordered_set<string> changed;
+    guint timer = 0, batch = 0;
+    GPtrArray *pending = nullptr;
+    guint cursor = 0;
+    bool busy = false;
+    int column = Name;
+    GtkSortType order = GTK_SORT_ASCENDING;
     ~Browser() {
         stop();
         g_object_unref(filtered);
@@ -59,7 +72,18 @@ struct Browser {
         if (cancel)
             g_cancellable_cancel(cancel);
         g_clear_object(&cancel);
+        if (monitor)
+            g_signal_handlers_disconnect_by_data(monitor, this);
         g_clear_object(&monitor);
+        if (batch) {
+            g_source_remove(batch);
+            gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(store), column, order);
+        }
+        batch = cursor = 0;
+        g_clear_pointer(&pending, g_ptr_array_unref);
+        rows.clear();
+        changed.clear();
+        busy = false;
         if (timer)
             g_source_remove(timer);
         timer = 0;
@@ -103,12 +127,100 @@ struct Browser {
         auto stamp = date ? take(g_date_time_format(date, "%Y-%m-%d %H:%M")) : "";
         if (date)
             g_date_time_unref(date);
-        gtk_list_store_insert_with_values(
-            store, nullptr, -1, Name, name, Size, folder ? "" : take(g_format_size(size)).c_str(),
+        auto key = fold(name);
+        auto sortKey = take(g_utf8_collate_key(key.c_str(), -1));
+        auto [row, added] = rows.try_emplace(path);
+        if (added)
+            gtk_list_store_append(store, &row->second);
+        gtk_list_store_set(store, &row->second, Name, name, Size, folder ? "" : take(g_format_size(size)).c_str(),
             Modified, stamp.c_str(), Uri, path.c_str(), Folder, folder, Hidden,
-            g_file_info_get_is_hidden(info), Key, fold(name).c_str(), Bytes, size, Time,
+            g_file_info_get_is_hidden(info), Key, key.c_str(), Bytes, size, Time,
             g_file_info_get_attribute_uint64(info, "time::modified"), Icon, g_file_info_get_icon(info),
-            Origin, g_file_info_get_attribute_byte_string(info, "trash::orig-path"), -1);
+            Origin, g_file_info_get_attribute_byte_string(info, "trash::orig-path"), SortKey, sortKey.c_str(), -1);
+    }
+
+    void scheduleChanges() {
+        if (timer || busy || changed.empty())
+            return;
+        timer = g_timeout_add(100, +[](gpointer data) -> gboolean {
+            auto b = static_cast<Browser *>(data);
+            b->timer = 0;
+            b->refreshChanges();
+            return false;
+        }, this);
+    }
+
+    void refreshChanges() {
+        struct Update {
+            string path;
+            GFileInfo *info = nullptr;
+            bool missing = false;
+            ~Update() { g_clear_object(&info); }
+        };
+        // Serialize small groups so a second change cannot be overwritten by a stale response.
+        busy = true;
+        auto updates = new vector<Update>(std::min<size_t>(changed.size(), 128));
+        for (auto &u : *updates) {
+            u.path = *changed.begin();
+            changed.erase(changed.begin());
+        }
+        auto dir = g_file_new_for_uri(uri.c_str());
+        auto task = g_task_new(dir, cancel, +[](GObject *dir, GAsyncResult *result, gpointer data) {
+            auto t = G_TASK(result);
+            if (g_cancellable_is_cancelled(g_task_get_cancellable(t)))
+                return;
+            auto b = static_cast<Browser *>(data);
+            for (auto &u : *static_cast<vector<Update> *>(g_task_get_task_data(t))) {
+                if (u.info)
+                    b->insert(G_FILE(dir), u.info);
+                else if (u.missing) {
+                    auto row = b->rows.find(u.path);
+                    if (row != b->rows.end()) {
+                        gtk_list_store_remove(b->store, &row->second);
+                        b->rows.erase(row);
+                    }
+                }
+            }
+            b->busy = false;
+            b->count();
+            b->scheduleChanges();
+        }, this);
+        g_task_set_task_data(task, updates, +[](gpointer p) { delete static_cast<vector<Update> *>(p); });
+        g_task_run_in_thread(task, +[](GTask *t, gpointer, gpointer data, GCancellable *cancel) {
+            for (auto &u : *static_cast<vector<Update> *>(data)) {
+                if (g_cancellable_is_cancelled(cancel))
+                    break;
+                auto file = g_file_new_for_uri(u.path.c_str());
+                GError *error = nullptr;
+                u.info = g_file_query_info(file, attributes, G_FILE_QUERY_INFO_NONE, cancel, &error);
+                u.missing = g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_FOUND);
+                g_clear_error(&error);
+                g_object_unref(file);
+            }
+            g_task_return_boolean(t, true);
+        });
+        g_object_unref(task);
+        g_object_unref(dir);
+    }
+
+    gboolean populate() {
+        auto dir = g_file_new_for_uri(uri.c_str());
+        auto deadline = g_get_monotonic_time() + 5000;
+        do {
+            if (cursor == pending->len)
+                break;
+            insert(dir, G_FILE_INFO(pending->pdata[cursor++]));
+        } while (g_get_monotonic_time() < deadline);
+        g_object_unref(dir);
+        if (cursor < pending->len)
+            return true;
+        g_clear_pointer(&pending, g_ptr_array_unref);
+        batch = 0;
+        gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(store), column, order);
+        busy = false;
+        count();
+        scheduleChanges();
+        return false;
     }
     void visit(string path, bool remember = true, bool mount = true) {
         stop();
@@ -133,6 +245,19 @@ struct Browser {
             updateHeader();
         gtk_list_store_clear(store);
         say("Loading…");
+        busy = true;
+        // Start watching before enumeration so changes during a long load are replayed.
+        monitor = g_file_monitor_directory(dir, G_FILE_MONITOR_NONE, cancel, nullptr);
+        if (monitor)
+            g_signal_connect(monitor, "changed", G_CALLBACK(+[](GFileMonitor *, GFile *file,
+                    GFile *other, GFileMonitorEvent, Browser *b) {
+                auto parent = g_file_new_for_uri(b->uri.c_str());
+                for (auto f : {file, other})
+                    if (f && g_file_has_parent(f, parent))
+                        b->changed.insert(take(g_file_get_uri(f)));
+                g_object_unref(parent);
+                b->scheduleChanges();
+            }), this);
         auto task = g_task_new(
             dir, cancel,
             +[](GObject *source, GAsyncResult *result, gpointer data) {
@@ -169,33 +294,11 @@ struct Browser {
                 if (failed(e))
                     return;
                 auto sortable = GTK_TREE_SORTABLE(b->store);
-                int column;
-                GtkSortType order;
-                gtk_tree_sortable_get_sort_column_id(sortable, &column, &order);
+                gtk_tree_sortable_get_sort_column_id(sortable, &b->column, &b->order);
                 gtk_tree_sortable_set_sort_column_id(sortable, GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID,
                                                      GTK_SORT_ASCENDING);
-                for (guint i = 0; i < list->len; i++)
-                    b->insert(dir, G_FILE_INFO(list->pdata[i]));
-                g_ptr_array_unref(list);
-                gtk_tree_sortable_set_sort_column_id(sortable, column, order);
-                b->count();
-                b->monitor = g_file_monitor_directory(dir, G_FILE_MONITOR_NONE, b->cancel, nullptr);
-                if (b->monitor)
-                    g_signal_connect(
-                        b->monitor, "changed",
-                        G_CALLBACK(+[](GFileMonitor *, GFile *, GFile *, GFileMonitorEvent, Browser *b) {
-                            if (!b->timer)
-                                b->timer = g_timeout_add(
-                                    300,
-                                    +[](gpointer data) -> gboolean {
-                                        auto b = static_cast<Browser *>(data);
-                                        b->timer = 0;
-                                        b->visit(b->uri, false);
-                                        return false;
-                                    },
-                                    b);
-                        }),
-                        b);
+                b->pending = list;
+                b->batch = g_idle_add(+[](gpointer p) { return static_cast<Browser *>(p)->populate(); }, b);
             },
             this);
         g_task_set_task_data(task, GINT_TO_POINTER(mount), nullptr);
@@ -203,7 +306,7 @@ struct Browser {
             task, +[](GTask *task, gpointer source, gpointer, GCancellable *cancel) {
                 GError *e = nullptr;
                 auto stream = g_file_enumerate_children(G_FILE(source),
-                                                        "standard::*,time::modified,trash::orig-path",
+                                                        attributes,
                                                         G_FILE_QUERY_INFO_NONE, cancel, &e);
                 auto files = g_ptr_array_new_with_free_func(g_object_unref);
                 if (stream) {
@@ -325,9 +428,9 @@ void tab(string path) {
                          b->visit(take(g_file_get_uri(f)));
                      }),
                      b);
-    b->store = gtk_list_store_new(11, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING,
+    b->store = gtk_list_store_new(12, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING,
                                   G_TYPE_BOOLEAN, G_TYPE_BOOLEAN, G_TYPE_STRING, G_TYPE_INT64,
-                                  G_TYPE_UINT64, G_TYPE_ICON, G_TYPE_STRING);
+                                  G_TYPE_UINT64, G_TYPE_ICON, G_TYPE_STRING, G_TYPE_STRING);
     auto sortable = GTK_TREE_SORTABLE(b->store);
     gtk_tree_sortable_set_sort_func(
         sortable, Name,
@@ -335,9 +438,9 @@ void tab(string path) {
             gboolean x, y;
             char *s;
             char *t;
-            gtk_tree_model_get(m, a, Folder, &x, Key, &s, -1);
-            gtk_tree_model_get(m, b, Folder, &y, Key, &t, -1);
-            int result = x == y ? g_utf8_collate(s, t) : y - x;
+            gtk_tree_model_get(m, a, Folder, &x, SortKey, &s, -1);
+            gtk_tree_model_get(m, b, Folder, &y, SortKey, &t, -1);
+            int result = x == y ? g_strcmp0(s, t) : y - x;
             g_free(s);
             g_free(t);
             return result;
@@ -352,7 +455,7 @@ void tab(string path) {
             gboolean hidden;
             char *key;
             gtk_tree_model_get(m, i, Hidden, &hidden, Key, &key, -1);
-            bool ok = (!hidden || g_settings_get_boolean(prefs, "show-hidden")) &&
+            bool ok = key && (!hidden || g_settings_get_boolean(prefs, "show-hidden")) &&
                       strstr(key, b->needle.c_str());
             g_free(key);
             return ok;
@@ -382,7 +485,15 @@ void tab(string path) {
         int sort = i == 0 ? Name : i == 1 ? Bytes : Time;
         gtk_tree_view_column_set_clickable(c, true);
         g_signal_connect(c, "clicked", G_CALLBACK(+[](GtkTreeViewColumn *, gpointer p) {
-                             auto sortable = GTK_TREE_SORTABLE(active()->store);
+                             auto b = active();
+                             if (b->batch) {
+                                 int next = GPOINTER_TO_INT(p);
+                                 b->order = next == b->column && b->order == GTK_SORT_ASCENDING
+                                                ? GTK_SORT_DESCENDING : GTK_SORT_ASCENDING;
+                                 b->column = next;
+                                 return;
+                             }
+                             auto sortable = GTK_TREE_SORTABLE(b->store);
                              int col;
                              GtkSortType order;
                              gtk_tree_sortable_get_sort_column_id(sortable, &col, &order);

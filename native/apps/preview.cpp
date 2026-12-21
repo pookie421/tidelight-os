@@ -1,4 +1,5 @@
-#include "ui.hpp"
+#include "worker.hpp"
+#include <list>
 #include <poppler.h>
 PopplerDocument *pdf = nullptr;
 GdkPixbuf *image = nullptr;
@@ -8,6 +9,50 @@ double zoom = 0;
 string previous;
 int lastHit = -1;
 vector<PopplerRectangle> hits;
+// Keep thumbnails and recent pages under a shared 32 MiB budget. Highlights
+// and print output remain independent of the cached screen raster.
+struct Raster {
+    int page, width, height;
+    std::shared_ptr<cairo_surface_t> surface;
+};
+std::list<Raster> cache;
+void renderPage(cairo_t *cr, PopplerPage *p, int number, double w, double h, double scale) {
+    double dx, dy;
+    cairo_surface_get_device_scale(cairo_get_target(cr), &dx, &dy);
+    double pixels = scale * std::max(dx, dy);
+    int width = std::ceil(w * pixels), height = std::ceil(h * pixels);
+    constexpr long budget = 8 * 1024 * 1024;
+    if (width <= 0 || height <= 0 || long(width) * height > budget) {
+        poppler_page_render(p, cr);
+        return;
+    }
+    auto match = std::find_if(cache.begin(), cache.end(), [=](const Raster &r) {
+        return r.page == number && r.width == width && r.height == height;
+    });
+    if (match == cache.end()) {
+        long used = long(width) * height;
+        for (auto &r : cache)
+            used += long(r.width) * r.height;
+        while (used > budget || cache.size() >= 14) {
+            used -= long(cache.back().width) * cache.back().height;
+            cache.pop_back();
+        }
+        auto surface = cairo_image_surface_create(CAIRO_FORMAT_RGB24, width, height);
+        auto target = cairo_create(surface);
+        cairo_set_source_rgb(target, 1, 1, 1);
+        cairo_paint(target);
+        cairo_scale(target, width / w, height / h);
+        poppler_page_render(p, target);
+        cairo_destroy(target);
+        cache.push_front({number, width, height, {surface, cairo_surface_destroy}});
+    } else
+        cache.splice(cache.begin(), cache, match);
+    cairo_save(cr);
+    cairo_scale(cr, w / width, h / height);
+    cairo_set_source_surface(cr, cache.front().surface.get(), 0, 0);
+    cairo_paint(cr);
+    cairo_restore(cr);
+}
 void paint(cairo_t *cr, int number, double width, double height, bool print = false) {
     if (!pdf && !image)
         return;
@@ -31,7 +76,7 @@ void paint(cairo_t *cr, int number, double width, double height, bool print = fa
             if (print)
                 poppler_page_render_for_printing(p, cr);
             else {
-                poppler_page_render(p, cr);
+                renderPage(cr, p, number, w, h, scale);
                 if (number == page) {
                     cairo_set_source_rgba(cr, 1, .74, 0, .4);
                     for (auto r : hits)
@@ -97,44 +142,66 @@ void showPage(int n) {
             : std::to_string(gdk_pixbuf_get_width(image)) + " × " +
                   std::to_string(gdk_pixbuf_get_height(image)) + " px");
 }
-void load(string path) {
-    if (path.empty())
-        return;
-    GError *e = nullptr;
+Worker loader;
+struct Content {
     PopplerDocument *doc = nullptr;
     GdkPixbuf *pix = nullptr;
-    auto file = g_file_new_for_commandline_arg(path.c_str());
-    auto uri = take(g_file_get_uri(file));
-    path = take(g_file_get_path(file));
-    g_object_unref(file);
-    if (take(g_utf8_strdown(path.c_str(), -1)).find(".pdf") != string::npos ||
-        take(g_content_type_guess(path.c_str(), nullptr, 0, nullptr)) == "application/pdf") {
-        doc = poppler_document_new_from_file(uri.c_str(), nullptr, &e);
-        while (g_error_matches(e, POPPLER_ERROR, POPPLER_ERROR_ENCRYPTED)) {
-            g_clear_error(&e);
-            auto password = prompt("PDF password", "", true);
-            if (password.empty())
-                return;
-            doc = poppler_document_new_from_file(uri.c_str(), password.c_str(), &e);
-        }
-    } else {
-        int w = 0, h = 0;
-        gdk_pixbuf_get_file_info(path.c_str(), &w, &h);
-        pix = gdk_pixbuf_new_from_file_at_scale(path.c_str(), std::clamp(w, 1, 4096),
-                                                std::clamp(h, 1, 4096), true, &e);
+    GError *error = nullptr;
+    ~Content() {
+        g_clear_object(&doc);
+        g_clear_object(&pix);
+        g_clear_error(&error);
     }
-    if (failed(e))
+};
+void load(string path, string password = "") {
+    if (path.empty())
         return;
-    g_clear_object(&pdf);
-    g_clear_object(&image);
-    pdf = doc;
-    image = pix;
-    count = pdf ? poppler_document_get_n_pages(pdf) : 1;
-    zoom = 0;
-    gtk_header_bar_set_title(GTK_HEADER_BAR(header), take(g_path_get_basename(path.c_str())).c_str());
-    group = -1;
-    lastHit = -1;
-    showPage(0);
+    auto result = std::make_shared<Content>();
+    loader.start([path, password, result](GCancellable *token) {
+        auto file = g_file_new_for_commandline_arg(path.c_str());
+        auto uri = take(g_file_get_uri(file));
+        auto local = take(g_file_get_path(file));
+        g_object_unref(file);
+        if (take(g_utf8_strdown(local.c_str(), -1)).find(".pdf") != string::npos ||
+            take(g_content_type_guess(local.c_str(), nullptr, 0, nullptr)) == "application/pdf") {
+            result->doc = poppler_document_new_from_file(uri.c_str(), password.empty() ? nullptr : password.c_str(),
+                                                          &result->error);
+        } else {
+            int w = 0, h = 0;
+            gdk_pixbuf_get_file_info(local.c_str(), &w, &h);
+            if (!g_cancellable_is_cancelled(token))
+                result->pix = gdk_pixbuf_new_from_file_at_scale(local.c_str(), std::clamp(w, 1, 4096),
+                                                               std::clamp(h, 1, 4096), true, &result->error);
+        }
+    }, [path, result] {
+        if (g_error_matches(result->error, POPPLER_ERROR, POPPLER_ERROR_ENCRYPTED)) {
+            auto password = prompt("PDF password", "", true);
+            if (!password.empty())
+                load(path, password);
+            return;
+        }
+        if (result->error || (!result->doc && !result->pix)) {
+            say(result->error ? result->error->message : "Unable to open document");
+            return;
+        }
+        int pages = result->doc ? poppler_document_get_n_pages(result->doc) : 1;
+        if (!pages) {
+            say("Document has no pages");
+            return;
+        }
+        cache.clear();
+        g_clear_object(&pdf);
+        g_clear_object(&image);
+        pdf = result->doc;
+        result->doc = nullptr;
+        image = result->pix;
+        result->pix = nullptr;
+        count = pages;
+        zoom = 0;
+        gtk_header_bar_set_title(GTK_HEADER_BAR(header), take(g_path_get_basename(path.c_str())).c_str());
+        group = lastHit = -1;
+        showPage(0);
+    });
 }
 void find() {
     auto word = text(query);

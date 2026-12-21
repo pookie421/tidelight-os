@@ -1,0 +1,16 @@
+#!/bin/sh
+# Supervise only this session's panel. Never persist fallback settings.
+failures=0
+trap 'kill "$child" 2>/dev/null; exit 0' HUP INT TERM
+while [ "$failures" -lt 4 ]; do
+    started=$(date +%s)
+    /usr/lib/tidelight/panel-glass &
+    child=$!
+    wait "$child" && exit 0
+    [ -n "$DISPLAY" ] && xset q >/dev/null 2>&1 || exit 0
+    if [ "$(($(date +%s) - started))" -ge 60 ]; then failures=0; fi
+    failures=$((failures+1))
+    if [ "$failures" -ge 2 ]; then export TIDELIGHT_SOLID=1; fi
+    sleep "$failures"
+done
+exit 1

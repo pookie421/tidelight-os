@@ -1,4 +1,4 @@
-# 2.6 Beta 2 test matrix
+# 2.6 Beta 3 test matrix
 
 Record `Pass`, `Fail`, `Blocked`, or `Not run` for each selected check.
 Include the ISO SHA-256, source revision, Linux version, firmware, and
@@ -15,10 +15,10 @@ image's test results.
 | --- | --- | --- |
 | IMG-01 | [Verify SHA-256](../user/try-and-install.md#check-the-image). | The ISO matches the provided digest. |
 | IMG-02 | Build from a clean checkout and inspect the resulting ISO. | The builder produces the ISO and sidecar. The layout includes GRUB BIOS and UEFI entries and a Casper live filesystem. |
-| BOOT-01 | Boot a fresh UEFI VM with Secure Boot off. Select **Try or install Tidelight OS 2.6 Beta 2**. | Tidelight starts to its live desktop. Record the virtual boot medium. |
+| BOOT-01 | Boot a fresh UEFI VM with Secure Boot off. Select **Try or install Tidelight OS 2.6 Beta 3**. | Tidelight starts to its live desktop. Record the virtual boot medium. |
 | BOOT-02 | Repeat with a legacy BIOS VM. | The Tidelight menu and live desktop open. |
-| BOOT-03 | Select **Try or install Tidelight OS 2.6 Beta 2 (safe graphics)**. | Startup gives visible progress and the live desktop opens. |
-| ID-01 | Check the boot menu, live desktop, installer, sign-in screen, and Hub About page. Read `/etc/os-release` in the live and installed sessions. | Each surface identifies the system as Tidelight OS. Live and installed metadata identify 2.6 Beta 2. |
+| BOOT-03 | Select **Try or install Tidelight OS 2.6 Beta 3 (safe graphics)**. | Startup gives visible progress and the live desktop opens. |
+| ID-01 | Check the boot menu, live desktop, installer, sign-in screen, and Hub About page. Read `/etc/os-release` in the live and installed sessions. | Each surface identifies the system as Tidelight OS. Live and installed metadata identify 2.6 Beta 3. |
 
 ## Live desktop and everyday controls
 

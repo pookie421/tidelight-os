@@ -88,6 +88,12 @@ class DesktopTests(unittest.TestCase):
         launcher = runpy.run_path("/usr/bin/tidelight-launcher", run_name="launcher")
         window = launcher["LauncherWindow"](None)
         self.addCleanup(window.destroy)
+        def drain():
+            while window.fill_source:
+                GLib.MainContext.default().iteration(True)
+
+        self.assertLessEqual(len(window.rows), 12)
+        drain()
         rows = list(window.rows)
         self.assertGreater(len(rows), 1)
         pages = [row.application.page for row in rows if row.application.page]
@@ -97,6 +103,7 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(window.rows[0].application.page, page)
         for query in ("a", "ap", "app", "a", "e", "t", "ter", "terminal"):
             window.search.set_text(query)
+            drain()
             self.assertEqual(window.rows, [row for row in window.results.get_children()
                                            if row.get_child_visible()])
         window.search.set_text("fílÈs")
@@ -107,11 +114,19 @@ class DesktopTests(unittest.TestCase):
         self.assertIsNone(window.results.get_selected_row())
         self.assertFalse(any(row.get_child_visible() for row in rows))
         window.search.set_text("")
+        drain()
+        self.assertEqual(window.rows, rows)
+        window.dismiss()
+        self.assertFalse(window.get_visible())
+        window.reopen()
+        self.assertTrue(window.get_visible())
+        drain()
         self.assertEqual(window.rows, rows)
         for key, index in ((Gdk.KEY_Up, 0), (Gdk.KEY_Down, 1), (Gdk.KEY_Up, 0)):
             self.assertTrue(window.move_selection(None, SimpleNamespace(keyval=key)))
             self.assertIs(window.results.get_selected_row(), rows[index])
         window.load_applications()
+        drain()
         self.assertEqual(len(window.results.get_children()), len(rows))
 
     def test_pinned_navigation(self):

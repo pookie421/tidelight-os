@@ -1,10 +1,10 @@
-# Tidelight OS 2.6 Beta 2 · Prism
+# Tidelight OS 2.6 Beta 3 · Prism
 
 Tidelight is an x86-64 Linux desktop built from Ubuntu 26.04 LTS packages.
 Its Prism shell adds a glass menu bar, window switcher and Dock to an
 Xfce session on X11.
 
-[Try the live desktop](docs/user/try-and-install.md) · [Build the ISO](#build-from-source) · [Desktop guide](docs/user/desktop-guide.md) · [Screenshots](docs/media/README.md) · [Release notes](docs/releases/2.6-beta2.md)
+[Try the live desktop](docs/user/try-and-install.md) · [Build the ISO](#build-from-source) · [Desktop guide](docs/user/desktop-guide.md) · [Screenshots](docs/media/README.md) · [Release notes](docs/releases/2.6-beta3.md)
 
 ![Tidelight Hub with app shortcuts, the Prism menu bar and Dock](docs/media/prism/settings-hub.png)
 
@@ -16,15 +16,16 @@ launchers. The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os
 contains an earlier source snapshot, a reference checksum and a package
 manifest. There is no ISO attached to that release.
 
-The [appearance test image](docs/testing/prism.md#appearance-test-image)
-reached the live desktop in QEMU. Installation and upgrades from 2.5
-remain unverified.
+The [Beta 3 test image](docs/releases/2.6-beta3.md#local-image-checks)
+reached the live desktop in BIOS and UEFI QEMU guests. A fresh offline
+BIOS installation booted and signed in from disk. UEFI installation and
+in-place upgrades remain unverified.
 
 1. [Build the ISO](#build-from-source) or [verify an existing image](docs/user/try-and-install.md#check-the-image).
 2. Attach the ISO to an x86-64 VM with two virtual CPUs and 4 GB of RAM.
    On [Apple Silicon](docs/user/try-and-install.md#try-it-on-apple-silicon),
    use x86-64 emulation.
-3. Choose **Try or install Tidelight OS 2.6 Beta 2**. The live session
+3. Choose **Try or install Tidelight OS 2.6 Beta 3**. The live session
    discards changes at shutdown, so save anything you want to keep elsewhere.
 
 To test a fresh installation with Calamares, use a blank virtual disk of
@@ -48,7 +49,9 @@ in the menu bar to switch themes or reduce transparency.
 
 ## Performance
 
-Files enumerates folders on a worker and reuses search keys while filtering.
+Files loads folders in batches and updates changed entries in place.
+The launcher reuses its window for 90 seconds after dismissal. Prism switches
+to solid panels when discharging at 20% or less.
 A C++17 library handles launcher matching and panel pixel processing.
 The live image also enables parallel SquashFS decompression using Ubuntu's
 standard kernel.
@@ -81,7 +84,7 @@ Allow 20 GB free, internet access and a Linux account with sudo privileges.
 
 The launcher installs the build tools, downloads Ubuntu packages, checks
 the source and verifies the finished image. Open `dist/` for
-`tidelight-os-2.6-beta2-amd64.iso` and its `.sha256` file.
+`tidelight-os-2.6-beta3-amd64.iso` and its `.sha256` file.
 [Build guide and troubleshooting](docs/development/build.md)
 
 ## Contribute

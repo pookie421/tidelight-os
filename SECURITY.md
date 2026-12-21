@@ -1,6 +1,6 @@
 # Security Policy
 
-In 2.6 Beta 2, the Linux kernel and other Ubuntu packages receive updates
+In 2.6 Beta 3, the Linux kernel and other Ubuntu packages receive updates
 through the configured Ubuntu repositories. Tidelight-specific reports cover
 the image builder, installer configuration, desktop session, Hub, and
 Software app. [Ubuntu security notices](https://ubuntu.com/security/notices)

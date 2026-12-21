@@ -1,6 +1,6 @@
 # Architecture and source map
 
-2.6 Beta 2 assembles an amd64 Tidelight system from Ubuntu 26.04 LTS archive
+2.6 Beta 3 assembles an amd64 Tidelight system from Ubuntu 26.04 LTS archive
 packages. Tidelight supplies the session defaults, desktop layout, app
 launcher, Hub, Software interface, installer configuration, and original
 artwork. Xfce supplies session services, the system tray, and window management.
@@ -44,7 +44,7 @@ settings. Use a fresh user when testing changes to defaults.
 | System identity | [Release metadata](../../overlay/usr/lib/os-release) | Project and version shown by the live and installed systems. |
 | Login screen | [LightDM greeter settings](../../overlay/etc/lightdm/lightdm-gtk-greeter.conf.d/90-tidelight.conf) and [greeter wrapper](../../overlay/usr/lib/tidelight/scale-greeter) | Background, theme, icons, font, profile image and the same [display check](../../overlay/usr/lib/tidelight/use-hidpi) as the desktop. |
 | Panel and desktop defaults | [Tidelight session defaults](../../overlay/etc/xdg/xdg-tidelight/) | Tray plugins, quick actions, keyboard shortcuts, theme, and Xfwm defaults. |
-| Panel materials | [Panel service](../../overlay/usr/lib/tidelight/panel-glass), [X11 capture](../../overlay/usr/lib/tidelight/backdrop.py), [renderer](../../overlay/usr/lib/tidelight/optics.py) and [shader](../../overlay/usr/share/tidelight/glass.frag) | GTK menus, window switcher and Dock. Accelerated graphics refract live window tiles over the wallpaper. Software rendering uses a tinted surface blended by Xfwm. High contrast, reduced transparency and sessions without compositing use solid panels. |
+| Panel materials | [Session supervisor](../../overlay/usr/lib/tidelight/panel-session), [Panel service](../../overlay/usr/lib/tidelight/panel-glass), [X11 capture](../../overlay/usr/lib/tidelight/backdrop.py), [renderer](../../overlay/usr/lib/tidelight/optics.py) and [shader](../../overlay/usr/share/tidelight/glass.frag) | GTK menus, window switcher and Dock. Accelerated graphics refract live window tiles over the wallpaper. Software rendering uses a tinted surface blended by Xfwm. High contrast, reduced transparency and sessions without compositing use solid panels. |
 | Appearance | [Schema](../../overlay/usr/share/glib-2.0/schemas/org.tidelight.glass.gschema.xml), [preferences](../../overlay/usr/lib/tidelight/glass_settings.py) and [navigation](../../overlay/usr/lib/tidelight/navigation.py) | Per-user tint, contrast, motion and brightness controls. |
 | Theme | [Tidelight theme](../../overlay/usr/share/themes/Tidelight/) and [Xfwm asset generator](../../scripts/generate-xfwm-assets.py) | GTK widget styles and window decorations. |
 | Desktop apps and shortcuts | [App entry points](../../overlay/usr/bin/), [desktop entries](../../overlay/usr/share/applications/), and [runtime helpers](../../overlay/usr/lib/tidelight/) | Launcher, Hub, Software, Files, Text Editor, Preview, Terminal, Web, Calculator and Screenshot. |

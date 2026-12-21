@@ -61,6 +61,8 @@ gvfs-backends
 udisks2
 upower
 accountsservice
+bluez
+libspa-0.2-bluetooth
 pipewire-audio
 pipewire-bin
 wireplumber

@@ -159,6 +159,9 @@ def verify(image, tree, extracted):
         raise ValueError("the bootable root filesystem has the wrong distribution identity")
     build_id = re.search(r'^BUILD_ID="([a-z0-9]+)"$', release, re.MULTILINE)
     expected = version[1] + (f"~{build_id[1]}" if build_id else "")
+    revision = re.search(r'^TIDELIGHT_REVISION="([0-9]+)"$', release, re.MULTILINE)
+    if revision:
+        expected += "-" + revision[1]
     manifest = (extracted / "casper/filesystem.manifest").read_text(encoding="utf-8").splitlines()
     for name in PACKAGES:
         if f"{name} {expected}" not in manifest:

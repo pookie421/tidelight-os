@@ -1,5 +1,7 @@
 #!/bin/sh
 
+[ "$1" = --login ] && [ "$TIDELIGHT_WALLPAPER_SEEDED" = 1 ] && exit 0
+
 dark=/usr/share/backgrounds/tidelight/prism.jpg
 light=/usr/share/backgrounds/tidelight/prism-light.jpg
 hd=/usr/share/tidelight/hd
@@ -27,7 +29,7 @@ monitors=$(LC_ALL=C xrandr --listactivemonitors 2>/dev/null |
         split($3, size, "x")
         print $2, size[1]+0, size[2]+0
     }')
-[ -n "$monitors" ] || exit 0
+[ -n "$monitors" ] || exit 1
 
 printf '%s\n' "$monitors" |
 while read -r connector width height; do
