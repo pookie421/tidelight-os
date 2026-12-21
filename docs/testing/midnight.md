@@ -40,7 +40,7 @@ The installer reached the finish screen. With the ISO detached, the
 installed disk booted to a double-scale sign-in panel at 3840 × 2160.
 The new account accepted its password and opened Hub without the
 installer button. Preferences and Files both opened at double scale.
-[Screenshots from this image](../media/README.md#midnight)
+[Screenshots from this image](../media/legacy.md#midnight)
 
 The [installed boot and storage checks](../media/midnight/runtime.png)
 showed Linux 7.0.0-48-generic with `preempt=full`, 1.9 GiB of LZ4 zram
@@ -89,7 +89,7 @@ and writeback settings. The desktop and file manager used double scale,
 but the sign-in window stayed at single scale. This led to the shared
 display check in the LightDM wrapper.
 
-The [screenshots](../media/README.md#midnight) were captured from the
+The [screenshots](../media/legacy.md#midnight) were captured from the
 QEMU framebuffer. The top bar measured 40 pixels high at 1080p and 80
 pixels at 4K. The Dock's upper highlight began at row 1002 and 2004
 respectively, measured from the top of each frame starting at zero.

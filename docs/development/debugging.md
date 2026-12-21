@@ -10,7 +10,7 @@ installer, and desktop debugging.
 | The builder rejects its host | Use an amd64 Ubuntu 26.04 guest or host with root access and install the [build tools](build.md#install-build-tools). |
 | Archive bootstrap or a package install fails | Check the first failing package or download and confirm that the build host can reach the archive. Keep the failing command output. |
 | Output ISO or checksum already exists | Choose a new path with `--output` and retain both the old ISO and its sidecar. |
-| The display goes blank after GRUB | Select **Try or install Tidelight OS 2.6 Beta 2 (safe graphics)**. Record the display adapter, firmware mode, and last visible message. |
+| The display goes blank after GRUB | Select **Try or install Tidelight OS 2.6 Beta 3 (safe graphics)**. Record the display adapter, firmware mode, and last visible message. |
 | Boot fails only with USB media | Verify the ISO checksum and confirm that your writer copied it as a disk image. Record the writer, firmware mode, and Secure Boot setting. |
 
 Inspect a completed image without mounting it.

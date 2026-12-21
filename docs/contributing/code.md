@@ -1,6 +1,6 @@
 # Code and builds
 
-The 2.6 Beta 2 image combines Ubuntu archive packages with Tidelight's
+The 2.6 Beta 3 image combines Ubuntu archive packages with Tidelight's
 installer, desktop apps, configuration, and artwork.
 
 | Area | Where to start |

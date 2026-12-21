@@ -1,99 +1,68 @@
-# Tidelight OS 2.6 Beta 3 · Prism
+<p align="center">
+  <img src="overlay/usr/share/icons/hicolor/scalable/apps/tidelight-os.svg" width="72" alt="">
+</p>
+<h1 align="center">Tidelight OS</h1>
+<p align="center">A Linux desktop for x86-64 PCs built from Ubuntu 26.04 LTS packages.<br>
+Prism brings app menus, window pairing and a Dock to Xfce on X11.</p>
 
-Tidelight is an x86-64 Linux desktop built from Ubuntu 26.04 LTS packages.
-Its Prism shell adds a glass menu bar, window switcher and Dock to an
-Xfce session on X11.
+<p align="center">
+  <strong><a href="https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta3/tidelight-os-2.6-beta3-amd64.iso">Download 2.6 Beta 3 ISO · 1.75 GiB</a></strong> &nbsp;·&nbsp;
+  <a href="https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta3/tidelight-os-2.6-beta3-amd64.iso.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta3">Release notes</a>
+</p>
 
-[Try the live desktop](docs/user/try-and-install.md) · [Build the ISO](#build-from-source) · [Desktop guide](docs/user/desktop-guide.md) · [Screenshots](docs/media/README.md) · [Release notes](docs/releases/2.6-beta3.md)
+[![Tidelight OS 2.6 Beta 3 after sign-in, with Hub, the Prism menu bar and Dock](docs/media/beta3/installed.png)](docs/media/README.md)
 
-![Tidelight Hub with app shortcuts, the Prism menu bar and Dock](docs/media/prism/settings-hub.png)
+[Installation guide](docs/user/try-and-install.md) · [Desktop guide](docs/user/desktop-guide.md) · [Screenshots](docs/media/README.md) · [Roadmap](docs/roadmap/README.md) · [Documentation](docs/README.md)
 
-## Try the beta
+## Try the live desktop
 
-**[Download the current source ZIP](https://github.com/pookie421/tidelight-os/archive/refs/heads/main.zip)**
-for the updated menus, light and dark themes, spring animations and build
-launchers. The [v2.6-beta2 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta2)
-contains an earlier source snapshot, a reference checksum and a package
-manifest. There is no ISO attached to that release.
+**Beta 3 is a prerelease.** Start in a virtual machine. You can explore the desktop without installing anything on the virtual disk.
 
-The [Beta 3 test image](docs/releases/2.6-beta3.md#local-image-checks)
-reached the live desktop in BIOS and UEFI QEMU guests. A fresh offline
-BIOS installation booted and signed in from disk. UEFI installation and
-in-place upgrades remain unverified.
+1. Download the ISO and checksum above. [Verify the image](docs/user/try-and-install.md#check-the-image) on Linux, macOS or Windows.
+2. Attach the ISO to an x86-64 VM with 4 GB of RAM, at least two virtual CPUs and Secure Boot off. On [Apple Silicon](docs/user/try-and-install.md#try-it-on-apple-silicon), use x86-64 emulation.
+3. Choose **Try or install Tidelight OS 2.6 Beta 3**. Save anything you want to keep outside the live session before shutting down.
 
-1. [Build the ISO](#build-from-source) or [verify an existing image](docs/user/try-and-install.md#check-the-image).
-2. Attach the ISO to an x86-64 VM with two virtual CPUs and 4 GB of RAM.
-   On [Apple Silicon](docs/user/try-and-install.md#try-it-on-apple-silicon),
-   use x86-64 emulation.
-3. Choose **Try or install Tidelight OS 2.6 Beta 3**. The live session
-   discards changes at shutdown, so save anything you want to keep elsewhere.
+For a fresh installation, [use a blank virtual disk](docs/user/try-and-install.md#install-tidelight). The tested setup used a 32 GiB disk and legacy BIOS.
 
-To test a fresh installation with Calamares, use a blank virtual disk of
-at least 25 GB and follow the [installation guide](docs/user/try-and-install.md#install-tidelight).
+## A first look at Prism
 
-## Explore the desktop
+Press **Super+Space** to find an app or jump straight to a Settings page. Open **Files** with **Super+E**, then open a PDF in **Preview**. Choose **Window → Pair recent windows** to put the two windows side by side. **Restore window layout** puts them back.
 
-| Shortcut | Action |
+| Search apps and settings | Browse files |
 | --- | --- |
-| **Super+Space** | Search apps and Settings pages |
-| **Super+H** | Open Hub for app shortcuts and offline help |
-| **Super+E** | Browse folders in Files |
-| **Super+I** | Open [Tidelight Settings](docs/user/desktop-guide.md#tidelight-settings) |
-| **Super+P** | Go directly to Displays |
+| [![Launcher results over Files](docs/media/beta3/launcher.png)](docs/media/beta3/launcher.png) | [![Files showing the home folder](docs/media/beta3/files.png)](docs/media/beta3/files.png) |
 
-The [app suite](docs/user/desktop-guide.md#tidelight-apps) includes Files,
-Text Editor, Preview, Web, Terminal, Calculator and Screenshot.
-The current source builds all seven as [C++17 GTK applications](native/apps).
-Use **Software** to find packages and install updates. Select the sliders
-in the menu bar to switch themes or reduce transparency.
+The [seven native GTK apps](native/apps) are Files, Text Editor, Preview, Web, Terminal, Calculator and Screenshot. Press **Super+H** for Hub and offline help, or **Super+I** for Settings.
 
-## Performance
+## What changed in Beta 3
 
-Files loads folders in batches and updates changed entries in place.
-The launcher reuses its window for 90 seconds after dismissal. Prism switches
-to solid panels when discharging at 20% or less.
-A C++17 library handles launcher matching and panel pixel processing.
-The live image also enables parallel SquashFS decompression using Ubuntu's
-standard kernel.
+- **Files** updates changed entries in place, so a new file in a busy folder no longer forces a full reload.
+- **The launcher** shows the first 12 results immediately and keeps its window ready for 90 seconds after you close it.
+- **Editor and Preview** load documents in the background. Preview caches PDF pages and thumbnails.
+- **Prism** restarts after a crash and falls back to solid panels after repeated failures. It also uses solid panels on battery at 20% charge or less.
+- **Bluetooth audio** uses BlueZ and PipeWire. Pair devices with [`bluetoothctl`](docs/user/desktop-guide.md#connect-and-update).
 
-The following measurements predate the seven-app rewrite.
+## Tested so far
 
-| Median time in QEMU | Earlier build | Performance build |
-| --- | ---: | ---: |
-| Refresh a folder with 1,500 entries | 3.64 s | 1.37 s |
-| Filter the same entries | 172 ms | 127 ms |
-| Boot to a visible Hub and Dock | 79.89 s | 76.85 s |
-| Open Files with Super+E | 5.07 s | 4.98 s |
+| Check | Beta 3 result |
+| --- | --- |
+| Live boot in QEMU | BIOS, BIOS safe graphics and UEFI passed |
+| Offline installation in QEMU | BIOS installation, boot without the ISO and first sign-in passed |
+| Application and desktop checks | All seven app tests, eight desktop checks and three Settings checks passed |
 
-**Folder refresh took 62.5% less time** in the test guest. Boot times
-overlapped across three runs per image, and the Files launch difference
-was smaller than the measurement interval. See the
-[benchmark methods and individual runs](docs/development/performance.md)
-for the test setup and limits.
+UEFI installation, dual boot and upgrades remain untested. Bluetooth pairing, GPU effects and suspend still need hardware testing. The ISO is unsigned. See the [test results and performance measurements](docs/releases/2.6-beta3.md#local-image-checks).
+
+## Where Tidelight is heading
+
+The next priority is making Tidelight dependable on a laptop. That means testing UEFI installation and recovery, checking suspend and external displays, and building a signed update path for Tidelight packages. [Saved workspaces and actions in search](docs/roadmap/daily-use.md#saved-workspaces) are longer-term proposals.
+
+[View the roadmap](docs/roadmap/README.md) · [Report a hardware or VM result](https://github.com/pookie421/tidelight-os/issues/new?template=02-compatibility.yml) · [Report a bug](https://github.com/pookie421/tidelight-os/issues/new?template=01-bug.yml)
 
 ## Build from source
 
-Extract the [current source ZIP](https://github.com/pookie421/tidelight-os/archive/refs/heads/main.zip).
-Allow 20 GB free, internet access and a Linux account with sudo privileges.
+On x86-64 Ubuntu 26.04, allow 20 GB of free space, internet access and sudo privileges. From the repository root, run `bash build.sh`. The verified ISO and checksum appear in `dist/`.
 
-| Platform | How to build |
-| --- | --- |
-| Windows on Intel or AMD | [Set up Ubuntu 26.04 in WSL 2 once](docs/development/build.md#windows), then double-click **build.bat** in the extracted folder. |
-| Ubuntu 26.04 on x86-64 | Open a terminal in the extracted folder and run `bash build.sh`. |
-| Mac | Use an x86-64 Ubuntu 26.04 VM. On Apple Silicon, choose x86-64 emulation. Run `bash build.sh` inside Ubuntu. |
+The [build guide](docs/development/build.md) covers Windows with WSL 2, Ubuntu and Mac VMs. Run `./scripts/check.sh` on Linux or macOS for offline source checks.
 
-The launcher installs the build tools, downloads Ubuntu packages, checks
-the source and verifies the finished image. Open `dist/` for
-`tidelight-os-2.6-beta3-amd64.iso` and its `.sha256` file.
-[Build guide and troubleshooting](docs/development/build.md)
-
-## Contribute
-
-Run `./scripts/check.sh` on Linux or macOS with Bash, Python 3 and a
-C++17 compiler available as `c++`. The checks run offline. For desktop
-or installer changes, follow the [testing guide](docs/testing/README.md)
-and record the ISO checksum with your results.
-
-[Contributing](CONTRIBUTING.md) · [First tasks](docs/contributing/first-tasks.md) · [Architecture](docs/development/architecture.md) · [Roadmap](docs/roadmap/README.md) · [Daily use plan](docs/roadmap/daily-use.md)
-
-[Documentation](docs/README.md) · [Discussions](https://github.com/pookie421/tidelight-os/discussions) · [Support](SUPPORT.md) · [Security reporting](SECURITY.md) · [Upstream notices](THIRD_PARTY.md) · [License](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Architecture](docs/development/architecture.md) · [Discussions](https://github.com/pookie421/tidelight-os/discussions) · [Support](SUPPORT.md) · [Security](SECURITY.md) · [License](LICENSE) · [Upstream notices](THIRD_PARTY.md)

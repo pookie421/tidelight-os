@@ -52,7 +52,7 @@ A separate GTK window verified that moving and repainting a real window
 changed the live glass and the ink of each top group. Setting a custom
 image path and running the wallpaper helper preserved the path.
 
-[Captures](../media/README.md#prism) · [Run the desktop checks](README.md#desktop-regression-checks)
+[Captures](../media/legacy.md#prism) · [Run the desktop checks](README.md#desktop-regression-checks)
 
 ## Boundaries
 
@@ -79,7 +79,7 @@ reuses the Beta 2 kernel, initramfs and boot images, and uses Zstandard level 3.
 Package consistency, BIOS and UEFI metadata, embedded checksums, and the
 278 packaged files passed verification. In an offline QEMU BIOS guest,
 the default entry reached Hub, **Super+E** opened Files, and **Print**
-captured the screen. [Captures](../media/README.md#tidelight-apps)
+captured the screen. [Captures](../media/legacy.md#tidelight-apps)
 
 The development guest passed all seven tool checks and six desktop checks.
 Web loaded local HTML. Network browsing, installation, hardware and a UEFI
@@ -96,7 +96,7 @@ metadata, embedded checksums and comparison with 286 source files passed.
 The offline QEMU development guest passed the three Settings checks,
 six desktop checks and seven tool checks. All 21 pages opened. Changing
 Do Not Disturb updated Xfconf. A 1024 × 768 display preview timed out
-and restored 1280 × 800. [Screenshots in both themes](../media/README.md#tidelight-settings)
+and restored 1280 × 800. [Screenshots in both themes](../media/legacy.md#tidelight-settings)
 
 Wi-Fi association, physical audio devices, multi-monitor layouts, privileged
 account and clock changes and installation remain untested on this image.

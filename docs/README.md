@@ -12,5 +12,5 @@
 | Try 2.6 Beta 3 | [Release notes](releases/2.6-beta3.md) · [Daily use plan](roadmap/daily-use.md) |
 | Check what's in Update 2.5 and which tests ran | [Update 2.5 notes](releases/2.5.md) |
 | Look up the previous source preview | [1.1 release notes](releases/1.1.md) |
-| Learn how the desktop artwork is made | [Artwork notes](media/README.md) |
+| See the desktop | [Beta 3 screenshots](media/README.md) · [Legacy screenshots](media/legacy.md) · [Artwork notes](media/README.md#window-decorations) |
 | Report a security issue privately | [Security policy](../SECURITY.md) |

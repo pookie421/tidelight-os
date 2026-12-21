@@ -7,13 +7,15 @@ rebuilding their layout or hunting through settings.
 
 ## What works today
 
-Beta 2 runs a GTK shell over Xfce. Open two resizable windows and choose
+Beta 3 runs a GTK shell over Xfce. Open two resizable windows and choose
 **Window → Pair recent windows**. The active window goes on the left and
 the previous one goes on the right. **Restore window layout** returns them
 to their old positions in this session. The switcher and Dock follow focus,
 and the menu text and symbols adapt to the surface beneath them.
 
-That is the starting point. The rest of this document is a proposal.
+Beta 3 also delivers bounded panel restarts and a solid fallback after
+repeated crashes. See the [test report](../releases/2.6-beta3.md#local-image-checks)
+for what has been verified. The goals below guide further testing and design.
 
 ## 1. Make the desktop safe to depend on
 
@@ -22,7 +24,7 @@ background services or visual effects.
 
 | Priority | Work | Evidence needed |
 | --- | --- | --- |
-| P0 | Recover the shell after a crash. Offer a solid fallback after repeated renderer failures. | Stop the panel during a file copy. The panel returns once, focus stays in Files and the copy continues. Simulate unavailable GL and repeat. |
+| P0 | Verify panel recovery during active work and graphics failures. | Stop the panel during a file copy. The panel returns once, focus stays in Files and the copy continues. Simulate unavailable GL and repeat. |
 | P0 | Give Software a single update review showing source, download size and restart needs. Provide a tested recovery path for a broken desktop package. | Verify a signed Tidelight update, a failed download, low disk space, a reboot and a rollback. Preserve user data and settings. |
 | P0 | Qualify suspend, Wi-Fi, Bluetooth audio, microphone selection, screen sharing and external displays. | Run a work week on an Intel laptop and an AMD laptop. Publish a device matrix, ten suspend cycles per machine, a dock/undock log and every unresolved failure. |
 | P0 | Set a resource budget. Keep static glass idle. | Compare with the same Xfce session and the same kernel on hardware. Publish idle wakeups, resident memory, battery drain, login duration and 95th percentile frame times when dragging windows at 1080p and 4K. |

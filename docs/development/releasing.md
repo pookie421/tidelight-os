@@ -21,7 +21,7 @@ digest. Keep a trusted copy of the sidecar alongside the candidate.
 
 | Area | Evidence to collect |
 | --- | --- |
-| Boot | BIOS and UEFI VM runs, the default and safe graphics entries, and a usable live desktop. The 2.6 Beta 2 image uses unsigned boot media. |
+| Boot | BIOS and UEFI VM runs, the default and safe graphics entries, and a usable live desktop. The 2.6 Beta 3 image uses unsigned boot media. |
 | Live usability | Application search, pinned apps, Hub, Software, display settings, network controls, and shutdown. |
 | Installation | Complete a fresh install on a blank virtual disk, detach the ISO, and start from the installed disk. Test the install with networking disabled. Confirm the installer only alters the selected disk. |
 | Installed usability | Sign in, open the named Tidelight session and apps, navigate with the keyboard, and verify that settings persist across sign-ins. |
