@@ -47,7 +47,33 @@ void apply() {
     }
     gtk_widget_queue_draw(canvas);
 }
-void capture(string kind) {
+bool wayland() {
+    return g_getenv("HYPRLAND_INSTANCE_SIGNATURE") && g_getenv("WAYLAND_DISPLAY");
+}
+GSubprocess *captureProcess(GSubprocessLauncher *launcher, const string &kind, GError **error) {
+    GdkRectangle rect{};
+    auto monitor = gdk_display_get_monitor(gdk_display_get_default(), indexOf(monitors));
+    if (monitor)
+        gdk_monitor_get_geometry(monitor, &rect);
+    return g_subprocess_launcher_spawn(launcher, error, "/usr/lib/tidelight/wayland-capture",
+                                       kind.c_str(), std::to_string(rect.x).c_str(),
+                                       std::to_string(rect.y).c_str(), nullptr);
+}
+GdkPixbuf *snapshot(const string &kind) {
+    if (wayland()) {
+        auto launcher = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_STDOUT_PIPE);
+        auto process = captureProcess(launcher, kind, nullptr);
+        g_object_unref(launcher);
+        if (!process)
+            return nullptr;
+        auto stream = g_subprocess_get_stdout_pipe(process);
+        auto image = gdk_pixbuf_new_from_stream(stream, nullptr, nullptr);
+        g_input_stream_close(stream, nullptr, nullptr);
+        if (!g_subprocess_wait_check(process, nullptr, nullptr))
+            g_clear_object(&image);
+        g_object_unref(process);
+        return image;
+    }
     GdkWindow *root = gdk_get_default_root_window();
     GdkWindow *source = kind == "window" ? gdk_screen_get_active_window(gdk_screen_get_default()) : root;
     GdkPixbuf *next = nullptr;
@@ -62,6 +88,10 @@ void capture(string kind) {
         if (kind == "window")
             g_object_unref(source);
     }
+    return next;
+}
+void capture(string kind) {
+    auto next = snapshot(kind);
     if (next) {
         g_clear_object(&shot);
         shot = next;
@@ -104,7 +134,7 @@ void record() {
     auto launcher = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_NONE);
     g_subprocess_launcher_take_stdout_fd(launcher, fd);
     GError *e = nullptr;
-    recorder = g_subprocess_launcher_spawn(
+    recorder = wayland() ? captureProcess(launcher, "record", &e) : g_subprocess_launcher_spawn(
         launcher, &e, "/usr/bin/gst-launch-1.0", "-q", "-e", "ximagesrc", "use-damage=false", "!",
         "video/x-raw,framerate=20/1", "!", "videoconvert", "!", "vp8enc", "deadline=1", "threads=2", "!",
         "webmmux", "streamable=true", "!", "fdsink", "fd=1", nullptr);
@@ -114,8 +144,10 @@ void record() {
         return;
     }
     gtk_button_set_label(GTK_BUTTON(recordButton), "Stop");
-    say("Recording all displays • restore this window to stop");
-    gtk_window_iconify(GTK_WINDOW(window));
+    say(wayland() ? "Recording selected display • click Stop to finish"
+                  : "Recording all displays • restore this window to stop");
+    if (!wayland())
+        gtk_window_iconify(GTK_WINDOW(window));
     g_subprocess_wait_async(
         recorder, nullptr,
         +[](GObject *proc, GAsyncResult *result, gpointer) {
@@ -124,7 +156,7 @@ void record() {
             if (!failed(e)) {
                 bool ok = g_subprocess_get_successful(recorder);
                 say(ok ? "Recording ended • " + output
-                       : "Recording failed. Choose a new filename and check X11 capture.");
+                       : "Recording failed. Choose a new filename and check screen capture.");
             }
             g_clear_object(&recorder);
             gtk_button_set_label(GTK_BUTTON(recordButton), "Record");

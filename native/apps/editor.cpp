@@ -223,7 +223,7 @@ void openDoc(string path = "", string recovery = "") {
     add(row, gtk_label_new("Encoding"));
     d->encoding = combo(row, encodings);
     button(row, "Reload", [d] {
-        if (!gtk_text_buffer_get_modified(d->buffer) || ask("Discard current changes and reload?"))
+        if (!gtk_text_buffer_get_modified(d->buffer) || ask("Discard current changes and reload?", "Discard changes", true))
             d->load();
     });
     d->blocks = add(row, box());

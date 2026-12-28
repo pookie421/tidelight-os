@@ -311,13 +311,7 @@ int main(int argc, char **argv) {
                          return true;
                      }),
                      nullptr);
-    empty = add(row, styled(box(true), "empty-state"), true);
-    gtk_widget_set_halign(empty, GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(empty, GTK_ALIGN_CENTER);
-    auto mark = add(empty, glyph("tidelight-preview"));
-    gtk_image_set_pixel_size(GTK_IMAGE(mark), 80);
-    add(empty, styled(gtk_label_new("Open a picture or PDF"), "app-title"));
-    styled(button(empty, "Choose file…", open), "suggested-action");
+    empty = emptyState(row, "tidelight-preview", "Open a picture or PDF", "Choose file…", open);
     gtk_widget_show_all(window);
     for (W w : {side, viewport, query, previousButton, nextButton, rotateButton, empty})
         gtk_widget_set_no_show_all(w, true);

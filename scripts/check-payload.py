@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 from subprocess import check_output, run
 from tempfile import TemporaryDirectory
+import tarfile
 
 
 def verify_payload(squashfs, native=None, display_wallpapers=None, apps=None):
@@ -25,7 +26,7 @@ def verify_payload(squashfs, native=None, display_wallpapers=None, apps=None):
     if display_wallpapers:
         for name in ("prism.jpg", "prism-light.jpg"):
             files[Path("usr/share/tidelight/hd") / name] = display_wallpapers / name
-    for directory in (project / "overlay", project / "image/live"):
+    for directory in (project / "overlay", project / "image/live", project / "image/wayland"):
         for path in directory.rglob("*"):
             if path.is_symlink() or not path.is_file():
                 continue
@@ -35,7 +36,15 @@ def verify_payload(squashfs, native=None, display_wallpapers=None, apps=None):
 
     with TemporaryDirectory() as tmp:
         dest = Path(tmp) / "root"
-        run(["unsquashfs", "-no-progress", "-d", dest, squashfs, *files], check=True)
+        cursor_theme = Path("usr/share/icons/Bibata-Modern-Ice")
+        run(["unsquashfs", "-no-progress", "-d", dest, squashfs, *files, cursor_theme], check=True)
+        with tarfile.open(project / "image/artwork/Bibata-Modern-Ice.tar.xz") as pack:
+            for entry in pack:
+                target = dest / "usr/share/icons" / entry.name
+                if entry.issym() and str(target.readlink()) != entry.linkname:
+                    raise SystemExit(f"Different cursor alias: {entry.name}")
+                if entry.isfile() and target.read_bytes() != pack.extractfile(entry).read():
+                    raise SystemExit(f"Different cursor data: {entry.name}")
         for name, source in files.items():
             target = dest / name
             if target.is_symlink() or not target.is_file() or target.read_bytes() != source.read_bytes():

@@ -21,7 +21,7 @@ Usage: scripts/build-iso.sh [--output PATH] | --print-name
 
 Build a Tidelight OS live and installation ISO from signed Ubuntu archive
 packages. Run as root on an x86-64 Ubuntu 26.04 Linux build host or VM.
-The default output is dist/tidelight-os-2.6-beta3-amd64.iso with a SHA-256 sidecar.
+The default output is dist/tidelight-os-2.6-beta4-amd64.iso with a SHA-256 sidecar.
 HELP
 }
 
@@ -150,13 +150,14 @@ apps="$work/tidelight-desktop/usr/bin"
 "$project_dir/scripts/build-apps.sh" "$apps"
 python3 "$prepare" wallpapers "$work/tidelight-desktop"
 python3 "$prepare" package "$project_dir" "$work/tidelight-live" tidelight-live "$package_version"
-for package in tidelight-desktop tidelight-live; do
+python3 "$prepare" package "$project_dir" "$work/tidelight-wayland" tidelight-wayland "$package_version"
+for package in tidelight-desktop tidelight-live tidelight-wayland; do
     dpkg-deb --root-owner-group --build "$work/$package" "$root/tmp/$package.deb"
 done
 
 chroot_run apt-get -o APT::Update::Error-Mode=any update
 # Resolve and install the packages through the normal APT dependency solver.
-chroot_run apt-get -y --no-install-recommends install /tmp/tidelight-desktop.deb /tmp/tidelight-live.deb
+chroot_run apt-get -y --no-install-recommends install /tmp/tidelight-desktop.deb /tmp/tidelight-live.deb /tmp/tidelight-wayland.deb
 chroot_run /bin/sh -s < "$project_dir/scripts/check-webkit.sh"
 for app in files editor terminal preview web calculator screenshot; do
     libs=$(chroot_run ldd "/usr/bin/tidelight-$app")

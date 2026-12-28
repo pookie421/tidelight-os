@@ -2,24 +2,13 @@
 
 ## Find apps and files
 
-- Press **Super+Space**, select the magnifying glass or choose **Applications**
-  in the Dock to find and launch an app.
-- Use the wave menu to open **System Settings**, check for updates,
-  lock the screen or choose **Log Out or Shut Down**.
-- Select the active app name to minimize, maximize or close its window.
-  When no app is active, **Desktop** opens desktop, appearance and display
-  settings, or Files. **Go** opens common folders. **Window** marks the
-  current window and desktop with checkmarks.
-  When there is enough space, a switcher appears between the menus and
-  status controls as soon as you have two windows.
-- A dot below a Dock icon means the app is open. Select it to switch to
-  the app. Shift-click to request another launch. **Trash** opens deleted files.
-- Use the sliders icon for **Control Center**. Drag the tint slider or
-  turn on **Reduce transparency**. Scroll over the speaker to change
-  the volume. Select the clock for a calendar.
-- Move to the middle of the right screen edge to reveal the system tray.
-- Open **Tidelight Hub** for shortcuts, offline help and system information.
-  You can choose whether Hub opens at sign-in in **Settings → Session & startup**.
+Beta 4 starts Prism on Hyprland. The X11 recovery session has different menus and shortcuts.
+
+- Press **Super+Space** to launch an app, **Super+E** for Files or **Super+Comma** for Settings.
+- Right-click the desktop to open a folder, Terminal, Files and Media, wallpaper, display or appearance settings.
+- The top bar shows the current application and its commands. Use **Window** to switch windows, toggle tiling or maximize the active window.
+- Select the sliders icon to reach network, sound, displays, storage, status items and light or dark mode.
+- The wave menu opens Hub, Settings and power options. On the live desktop it also opens the installer.
 - Save files you want to keep from a live session to separate storage.
 
 ## Tidelight apps
@@ -30,15 +19,17 @@ Select a tool's window in the Dock or switcher to return to your work.
 
 | App | What to try |
 | --- | --- |
-| **Files** | Open a tab with **Ctrl+T**, select multiple rows with Ctrl or Shift, and click column headings to sort. Use **Ctrl+F** to filter or **Ctrl+H** for hidden items. Drag to copy, or copy and paste between windows. Thunar handles nested transfers, conflicts and cancellation. Use **Network** for a share such as `smb://server/share`. Archive and Extract open File Roller. |
+| **Files** | Open a tab with **Ctrl+T**, select multiple rows with Ctrl or Shift, and click column headings to sort. Use **Ctrl+F** to filter or **Ctrl+H** for hidden items. Drag to copy, or copy and paste between windows. Choose **Keep Both** to give a duplicate a new name. **Alt+Enter** shows properties and **Ctrl+R** restores a selected item from Trash. Use **Network** for a share such as `smb://server/share`. Archive and Extract open File Roller. |
 | **Text Editor** | Open documents in tabs. Use **Ctrl+F** for find and replace. Select the encoding before reloading or saving. Syntax highlighting follows the filename for files up to 1 MiB. Larger than 16 MiB opens read-only in 512 KiB blocks. Edited drafts autosave every five seconds and reopen as unsaved documents after a crash. Save explicitly to update the original file. |
 | **Preview** | Open a picture or PDF with **Ctrl+O**. Enter a password if prompted. Search a PDF, choose a thumbnail, or use **Page Up** and **Page Down**. **Ctrl+P** prints. Large images are decoded at up to 4096 pixels per side. Rotation affects the view and printout. |
 | **Web** | Use **Ctrl+L** for a URL or search, **Ctrl+T** for a tab and the star for bookmarks. Downloads shows progress and cancellation. Private windows use temporary website storage and disable history and bookmarks. Downloaded files remain on disk. Cookie and tracking settings apply to the current window. Invalid certificates block navigation. |
 | **Terminal** | Choose a profile and use **Ctrl+Shift+T** for another tab. **Ctrl+Shift+F** searches scrollback. Change the font or edit shortcuts with GTK accelerator names such as `<Ctrl><Shift>c`. |
 | **Calculator** | Select a history row to reuse a result. Scientific functions use radians. Enter `(12 + 8) × 15%` and press Enter for 3. Choose two length, mass or temperature units and select **Convert**. |
-| **Screenshot** | Use **Print** for all displays, **Alt+Print** for the active window or **Shift+Print** to crop the preview. Choose a monitor and delay, then capture. Draw lines or rectangles before copying or saving. **Record screen** captures all displays to a new silent WebM file. Restore the window and stop to finish. |
+| **Screenshot** | Press **Print** to open Screenshot. In X11, additional shortcuts include **Alt+Print** and **Shift+Print**. Choose a monitor and delay, then capture. Draw lines or rectangles before copying or saving. **Record screen** captures all displays to a new silent WebM file. Restore the window and stop to finish. |
 
 ## Pair two windows
+
+On Hyprland, press **Super+T** in each of two floating windows to tile them. Press it again to float a window. The following pairing commands apply to the X11 recovery session.
 
 Focus the window you want on the right, then the one you want on the left.
 Choose **Window → Pair recent windows**. To undo the arrangement, choose
@@ -114,7 +105,7 @@ The selected card follows Control Center while Settings is open.
 A custom image selected under **Settings → Desktop** stays
 in place when you change modes.
 
-With accelerated graphics, each group in the top bar chooses white or
+On the X11 desktop with accelerated graphics, each group in the top bar chooses white or
 black icons and text to suit what is behind it. The Dock follows the
 selected theme and keeps its full-color icons. On QEMU standard VGA
 and software renderers such as llvmpipe, both the bar and Dock use
@@ -164,7 +155,22 @@ own zoom controls. [Report an access barrier](../testing/report-template.md)
 
 On a PC, **Super** is usually the Windows key. A VM host can capture
 shortcuts. Click the VM window to send keyboard input to the guest, or use
-**Ctrl+Esc** if **Super+Space** is captured.
+the Dock if **Super+Space** is captured.
+
+### Hyprland (default)
+
+| Shortcut | Action |
+| --- | --- |
+| **Super+Space** | Open Applications |
+| **Super+E**, **Super+W**, **Super+H** | Open Files, Web or Hub |
+| **Super+Comma** | Open Settings |
+| **Super+T**, **Super+F** | Toggle tiling or maximize the focused window |
+| **Super+1** or **Super+2** | Switch workspace. Add Shift to move a window there. |
+| **Ctrl+Alt+T** | Open Terminal |
+| **Print** | Open Screenshot |
+| **Super+L** | Lock an installed session |
+
+### X11 recovery
 
 | Shortcut | Action |
 | --- | --- |

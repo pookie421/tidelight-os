@@ -1,0 +1,9 @@
+<schemalist>
+  <schema id="org.tidelight.appearance" path="/org/tidelight/appearance/">
+    <key name="theme" type="s">
+      <default>'Tidelight'</default>
+      <summary>Application theme</summary>
+      <description>GTK theme name shared by Settings and Control Center. Preserve custom themes when importing an existing account.</description>
+    </key>
+  </schema>
+</schemalist>

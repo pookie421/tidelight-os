@@ -6,7 +6,7 @@ import sys
 import gi
 
 sys.path.insert(0, "/usr/lib/tidelight")
-from desktop_ui import DesktopApplication, action_grid, in_live_session, label, scrollable
+from desktop_ui import DesktopApplication, action_grid, in_live_session, label, notice, scrollable
 from gi.repository import Gio, GLib, Gtk
 
 gi.require_version("PackageKitGlib", "1.0")
@@ -146,7 +146,7 @@ class Software(DesktopApplication):
 
         if self.live:
             page.pack_start(
-                label("Apps installed in this live session are temporary.", "muted", wrap=True),
+                notice("Apps installed in this live session are temporary."),
                 False, False, 0,
             )
 

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="268" viewBox="0 0 1080 268" font-family="Arial, sans-serif">
+<title>Prism / surfaces</title>
+<rect x="0" y="0" width="530" height="268" rx="22" fill="#eff4fa" stroke="none" stroke-width="1"/>
+<text x="32" y="52" font-size="28" font-weight="700" fill="#142032" text-anchor="start">Light</text>
+<rect x="32" y="86" width="67" height="90" rx="11" fill="#eff4fa" stroke="#b9ccdf" stroke-width="1"/>
+<text x="65" y="209" font-size="18" font-weight="400" fill="#142032" text-anchor="middle">Base</text>
+<rect x="110" y="86" width="67" height="90" rx="11" fill="#e5ecf5" stroke="#b9ccdf" stroke-width="1"/>
+<text x="143" y="209" font-size="18" font-weight="400" fill="#142032" text-anchor="middle">Rail</text>
+<rect x="188" y="86" width="67" height="90" rx="11" fill="#ffffff" stroke="#b9ccdf" stroke-width="1"/>
+<text x="221" y="209" font-size="18" font-weight="400" fill="#142032" text-anchor="middle">Card</text>
+<rect x="266" y="86" width="67" height="90" rx="11" fill="#ffffff" stroke="#b9ccdf" stroke-width="1"/>
+<text x="299" y="209" font-size="18" font-weight="400" fill="#142032" text-anchor="middle">Key</text>
+<rect x="344" y="86" width="67" height="90" rx="11" fill="#165eb7" stroke="#b9ccdf" stroke-width="1"/>
+<text x="377" y="209" font-size="18" font-weight="400" fill="#142032" text-anchor="middle">Fill</text>
+<rect x="422" y="86" width="67" height="90" rx="11" fill="#0d559b" stroke="#b9ccdf" stroke-width="1"/>
+<text x="455" y="209" font-size="18" font-weight="400" fill="#142032" text-anchor="middle">Focus</text>
+<rect x="550" y="0" width="530" height="268" rx="22" fill="#191919" stroke="none" stroke-width="1"/>
+<text x="582" y="52" font-size="28" font-weight="700" fill="#f5f5f5" text-anchor="start">Dark</text>
+<rect x="582" y="86" width="67" height="90" rx="11" fill="#191919" stroke="#565656" stroke-width="1"/>
+<text x="615" y="209" font-size="18" font-weight="400" fill="#f5f5f5" text-anchor="middle">Base</text>
+<rect x="660" y="86" width="67" height="90" rx="11" fill="#202020" stroke="#565656" stroke-width="1"/>
+<text x="693" y="209" font-size="18" font-weight="400" fill="#f5f5f5" text-anchor="middle">Rail</text>
+<rect x="738" y="86" width="67" height="90" rx="11" fill="#262626" stroke="#565656" stroke-width="1"/>
+<text x="771" y="209" font-size="18" font-weight="400" fill="#f5f5f5" text-anchor="middle">Card</text>
+<rect x="816" y="86" width="67" height="90" rx="11" fill="#383838" stroke="#565656" stroke-width="1"/>
+<text x="849" y="209" font-size="18" font-weight="400" fill="#f5f5f5" text-anchor="middle">Key</text>
+<rect x="894" y="86" width="67" height="90" rx="11" fill="#226ed5" stroke="#565656" stroke-width="1"/>
+<text x="927" y="209" font-size="18" font-weight="400" fill="#f5f5f5" text-anchor="middle">Fill</text>
+<rect x="972" y="86" width="67" height="90" rx="11" fill="#91caff" stroke="#565656" stroke-width="1"/>
+<text x="1005" y="209" font-size="18" font-weight="400" fill="#f5f5f5" text-anchor="middle">Focus</text>
+</svg>

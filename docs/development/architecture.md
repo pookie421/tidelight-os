@@ -1,9 +1,9 @@
 # Architecture and source map
 
-2.6 Beta 3 assembles an amd64 Tidelight system from Ubuntu 26.04 LTS archive
+2.6 Beta 4 assembles an amd64 Tidelight system from Ubuntu 26.04 LTS archive
 packages. Tidelight supplies the session defaults, desktop layout, app
 launcher, Hub, Software interface, installer configuration, and original
-artwork. Xfce supplies session services, the system tray, and window management.
+artwork. The Beta 4 ISO starts Prism on Hyprland. Xfce remains available for X11 recovery.
 LightDM runs the sign-in screen, Casper starts the live environment, and
 Calamares installs the system. Ubuntu repositories provide base package
 and kernel updates.
@@ -27,13 +27,70 @@ Ubuntu package archive          Tidelight overlay
 The [build entry point](../../scripts/build-iso.sh) stages the base packages
 and project files, writes a compressed live filesystem, and builds a GRUB
 ISO for BIOS and UEFI. It builds a `tidelight-desktop` package for the
-desktop and a `tidelight-live` package for the live installer. Calamares
+shared desktop, `tidelight-wayland` for the default session and `tidelight-live` for the live installer. Calamares
 transfers the system to the selected disk, sets up the installed account
 and bootloader, and removes the live-only package.
 
 The Tidelight session selects the project defaults under
 `/etc/xdg/xdg-tidelight`. Users can still save their own appearance and
 settings. Use a fresh user when testing changes to defaults.
+
+## Prism desktop preview
+
+The [first phase of desktop independence](../roadmap/desktop-independence.md)
+changes the development session. In the Beta 3 package set the first four
+Xfce failsafe clients are Xfwm, xfsettingsd, the panel and the Thunar daemon.
+The Tidelight session keeps those clients and replaces the fifth, Xfdesktop,
+with an [autostart entry](../../overlay/etc/xdg/xdg-tidelight/autostart/tidelight-desktop.desktop).
+Check the vendor client order again when updating xfce4-session.
+
+[Prism Desktop](../../overlay/usr/lib/tidelight/prism-desktop) draws the
+background, handles desktop menus and hosts the [icon view](../../overlay/usr/lib/tidelight/desktop_items.py)
+on the primary display. The view watches the Desktop folder, mounted devices
+and minimized windows. Transfers and Trash still use the existing file
+manager’s D-Bus service. The default hides icons. It reads the same
+Xfconf channel as Settings. Its [session wrapper](../../overlay/usr/lib/tidelight/desktop-session)
+starts Xfdesktop if Prism fails or the profile uses spanning,
+slideshows or separate workspace backgrounds. Returning to a supported
+background and signing in again restores Prism. To force the original
+desktop for diagnosis, set `TIDELIGHT_DESKTOP=xfdesktop` in the session
+environment before login.
+
+For a smoke test, right-click a blank area, then try Shift+F10 with the
+desktop focused. Create a folder and confirm Files shows it. Repeat the
+name and check that the original survives. Middle-click to activate an
+open window. Switch themes, try a custom photo, then turn on desktop icons
+and verify the folder is visible. Repeat after signing out and back in.
+
+## Theme migration
+
+Settings and Control Center write the GTK theme name to
+[`org.tidelight.appearance`](../../overlay/usr/share/glib-2.0/schemas/org.tidelight.appearance.gschema.xml).
+The [panel adapter](../../overlay/usr/lib/tidelight/appearance.py) imports
+`xsettings /Net/ThemeName` when the user has no stored value. On subsequent
+logins the Tidelight value wins. The adapter mirrors live changes in either
+direction. GTK continues to drive the wallpaper and light or dark panel style.
+Custom wallpaper paths are preserved.
+
+To verify, compare `gsettings get org.tidelight.appearance theme` with
+`xfconf-query -c xsettings -p /Net/ThemeName` after switching modes from
+both tools. [The integration test](../../scripts/check-settings.py) uses a
+temporary channel and an in-memory settings store to exercise migration,
+rapid changes and an external edit without touching the real preference.
+
+## Prism sessions
+
+[Prism on X11](../../overlay/usr/lib/tidelight/prism-session) owns the session
+bus names for notifications, status items and session controls. It directly
+starts Xfwm, xfsettingsd, the locker and the desktop. Only the regular login
+starts xfce4-session. The [X11 adapter](../../overlay/usr/lib/tidelight/shell_preferences.py)
+keeps wallpaper paths and shortcut definitions synchronized.
+
+The [Wayland login](../../image/wayland/usr/lib/tidelight/wayland-session)
+starts the upstream compositor with the packaged [configuration](../../image/wayland/usr/share/tidelight/hyprland.conf).
+Its layer surfaces read shared Dock, wallpaper and theme preferences.
+The ISO builder checks all three Tidelight packages. The [boot selector](../../image/wayland/usr/lib/tidelight/choose-session) applies an X11 override before LightDM starts when the kernel command line includes `tidelight.x11` or `nomodeset`. A normal boot removes that generated override.
+[Session tests](../testing/prism-session.md) cover current behavior and limits.
 
 ## Where to make a change
 
@@ -64,8 +121,15 @@ The source package owns the front ends and interaction logic. GTK and GIO
 provide widgets and file services. GtkSourceView provides text editing,
 VTE handles terminal emulation, WebKitGTK renders web pages, and Poppler
 and GdkPixbuf decode documents and pictures. The distribution supplies
-updates for those libraries. Thunar remains available for Xfce integration
-and File Roller handles archives.
+updates for those libraries. File Roller handles archives.
+
+Tidelight Files and the Prism desktop share a [GIO operations engine](../../native/apps/file_operations.hpp).
+The [GTK task dialog](../../native/apps/file_tasks.hpp) runs blocking work on a
+worker and handles conflicts and cancellation on the GTK thread. The X11 Prism
+desktop passes URIs as separate arguments to the Files executable. In each
+Prism login [removable storage](../../overlay/usr/lib/tidelight/removable.py)
+uses GIO volume events and the `org.tidelight.files` preferences. The Xfce
+recovery session keeps Thunar and its volume management preferences.
 
 Register each tool in Applications and the launcher's favorites. The
 session's [MIME defaults](../../overlay/etc/xdg/xdg-tidelight/mimeapps.list)

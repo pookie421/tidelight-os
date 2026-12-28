@@ -1,0 +1,3 @@
+#!/bin/sh
+# Session-local compatibility for existing keyboard shortcuts.
+exec xfce4-screensaver-command --lock

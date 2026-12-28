@@ -1,0 +1,137 @@
+#!/usr/bin/python3
+"""Opt-in Prism X11 session. Own the shell bus names before autostart."""
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import time
+
+import dbus
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Wnck", "3.0")
+from gi.repository import Gio, GLib, Gtk, Wnck
+from prism_notifications import Notifications, style
+from prism_power import Power, warn
+from prism_tray import Tray
+from removable import Storage
+from shell_preferences import notification_settings
+
+BASE = "/usr/lib/tidelight/"
+SESSION = "org.tidelight.Session"
+MANAGED = {"thunar", "thunar-volman", "tidelight-desktop", "tidelight-glass", "tidelight-wallpaper", "xfsettingsd",
+           "xfce4-notifyd", "xfce4-panel", "xfdesktop", "xfwm4", "xfce4-screensaver"}
+
+
+def autostart():
+    # First entry wins, including a user's Hidden=true override.
+    seen = set()
+    for folder in [GLib.get_user_config_dir(), *GLib.get_system_config_dirs()]:
+        for path in sorted((Path(folder) / "autostart").glob("*.desktop")):
+            if path.name in seen or path.stem in MANAGED:
+                continue
+            seen.add(path.name)
+            try:
+                app = Gio.DesktopAppInfo.new_from_filename(str(path))
+                if not app or app.get_is_hidden() or not app.get_show_in(None):
+                    continue
+                if app.has_key("X-GNOME-Autostart-enabled") and not app.get_boolean("X-GNOME-Autostart-enabled"):
+                    continue
+                if app.has_key("AutostartCondition"):
+                    condition = app.get_string("AutostartCondition").split()
+                    if len(condition) != 3 or condition[0] != "GSettings":
+                        continue
+                    schema = Gio.SettingsSchemaSource.get_default().lookup(condition[1], True)
+                    if not schema or not schema.has_key(condition[2]) or not Gio.Settings.new(condition[1]).get_boolean(condition[2]):
+                        continue
+                app.launch([], None)
+            except (GLib.Error, TypeError, OSError) as error:
+                print(path, error, file=sys.stderr)
+    return False
+
+
+class Session(dbus.service.Object):
+    def __init__(self, bus):
+        self.bus = bus
+        self.name = dbus.service.BusName(SESSION, bus, do_not_queue=True)
+        super().__init__(bus, "/org/tidelight/Session")
+        self.children = {}
+        self.stopping = False
+        self.notices = Notifications(bus, notification_settings())
+        self.tray = Tray(bus)
+        self.power = Power(bus, self.notices, self.stop)
+        self.launch(("xfwm4",))
+        self.launch(("xfsettingsd",))
+        self.launch(("xfce4-screensaver",))
+        self.storage = Storage(self.notices)
+        self.deadline = time.monotonic() + 12
+        GLib.timeout_add(150, self.start_shell)
+
+    def start_shell(self):
+        screen = Wnck.Screen.get_default()
+        screen.force_update()
+        if not screen.get_window_manager_name() and time.monotonic() < self.deadline:
+            return True
+        self.launch((BASE + "desktop-session",))
+        self.launch((BASE + "panel-session",))
+        GLib.idle_add(autostart)
+        return False
+
+    def launch(self, command, failures=0, required=True):
+        if self.stopping:
+            return False
+        started = time.monotonic()
+        try:
+            proc = subprocess.Popen(command)
+        except OSError as error:
+            warn("Unable to start " + command[0] + ". " + str(error))
+            return False
+        self.children[proc.pid] = proc
+        def exited(pid, status):
+            self.children.pop(pid, None)
+            proc.returncode = os.waitstatus_to_exitcode(status)
+            if self.stopping or not required:
+                return
+            attempts = failures + 1 if time.monotonic() - started < 60 else 1
+            if attempts <= 2:
+                GLib.timeout_add_seconds(attempts, self.launch, command, attempts)
+            else:
+                warn("Could not restart " + Path(command[0]).name +
+                     ". Save your work and choose Tidelight at the next login.")
+                if command[0].endswith("/panel-session"):
+                    self.power.show()
+        GLib.child_watch_add(proc.pid, exited)
+        return False
+
+    def stop(self, *_):
+        self.stopping = True
+        for child in list(self.children.values()):
+            child.terminate()
+        Gtk.main_quit()
+        return False
+
+    @dbus.service.method(SESSION, in_signature="s")
+    def Open(self, page):
+        actions = {"notifications": self.notices.show, "tray": self.tray.show,
+                   "session": self.power.show, "lock": self.power.lock}
+        if page in actions and not self.stopping:
+            GLib.idle_add(actions[page])
+
+
+def main():
+    DBusGMainLoop(set_as_default=True)
+    GLib.set_prgname("tidelight-prism")
+    GLib.set_application_name("Prism")
+    style()
+    bus = dbus.SessionBus()
+    session = Session(bus)
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, session.stop)
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

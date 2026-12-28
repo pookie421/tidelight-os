@@ -1,0 +1,26 @@
+#!/usr/bin/python3
+"""Return to preferred output modes and check what the driver actually applied."""
+import json
+import subprocess
+import time
+
+
+def monitors():
+    return json.loads(subprocess.check_output(["hyprctl", "-j", "monitors"], timeout=15))
+
+
+preferred = {}
+for output in monitors():
+    name = output["name"]
+    if output.get("availableModes"):
+        preferred[name] = output["availableModes"][0].split("@")[0]
+    subprocess.run(["hyprctl", "keyword", "monitor", f"{name},preferred,auto,auto"],
+                   timeout=15, check=True)
+time.sleep(2)
+for output in monitors():
+    name = output["name"]
+    if name in preferred and preferred[name] != f'{output["width"]}x{output["height"]}':
+        subprocess.run(["hyprctl", "notify", "0", "8000", "rgb(efbc61)",
+                        "Display reset incomplete. Save your work and sign out to restore defaults."],
+                       timeout=15)
+        break

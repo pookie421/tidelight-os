@@ -1,0 +1,27 @@
+#!/usr/bin/python3
+"""Write the selected surface to stdout. Never parse a shell command from a client."""
+import json
+import os
+import subprocess
+import sys
+
+
+def query(name):
+    return json.loads(subprocess.check_output(["hyprctl", "-j", name], timeout=3))
+
+
+kind = sys.argv[1]
+args = []
+if kind == "window":
+    client = query("activewindow")
+    x, y = client["at"]
+    width, height = client["size"]
+    args = ["-g", f"{x},{y} {width}x{height}"]
+elif kind in ("monitor", "record"):
+    x, y = map(int, sys.argv[2:4])
+    output = next(m["name"] for m in query("monitors") if (m["x"], m["y"]) == (x, y))
+    args = ["-o", output]
+if kind == "record":
+    os.execlp("wf-recorder", "wf-recorder", *args, "-m", "webm", "-c", "libvpx",
+              "-p", "deadline=realtime", "-f", "pipe:1")
+os.execlp("grim", "grim", *args, "-")

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="250" viewBox="0 0 1080 250" font-family="Arial, sans-serif">
+<title>Prism / actions</title>
+<rect x="0" y="0" width="1080" height="250" rx="22" fill="#eff4fa" stroke="none" stroke-width="1"/>
+<text x="120" y="48" font-size="21" font-weight="600" fill="#47586d" text-anchor="middle">Rest</text>
+<rect x="30" y="76" width="180" height="52" rx="26" fill="#165eb7" stroke="none" stroke-width="1"/>
+<text x="120" y="110" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Save</text>
+<rect x="30" y="154" width="180" height="52" rx="14" fill="#fff" stroke="#b9ccdf" stroke-width="1.6"/>
+<text x="120" y="188" font-size="22" font-weight="400" fill="#142032" text-anchor="middle">Cancel</text>
+<text x="330" y="48" font-size="21" font-weight="600" fill="#47586d" text-anchor="middle">Hover</text>
+<rect x="240" y="76" width="180" height="52" rx="26" fill="#1769c8" stroke="none" stroke-width="1"/>
+<text x="330" y="110" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Save</text>
+<rect x="240" y="154" width="180" height="52" rx="14" fill="#e2edf9" stroke="#b9ccdf" stroke-width="1.6"/>
+<text x="330" y="188" font-size="22" font-weight="400" fill="#142032" text-anchor="middle">Cancel</text>
+<text x="540" y="48" font-size="21" font-weight="600" fill="#47586d" text-anchor="middle">Pressed</text>
+<rect x="450" y="76" width="180" height="52" rx="26" fill="#124987" stroke="none" stroke-width="1"/>
+<text x="540" y="110" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Save</text>
+<rect x="450" y="154" width="180" height="52" rx="14" fill="#ccdef4" stroke="#b9ccdf" stroke-width="1.6"/>
+<text x="540" y="188" font-size="22" font-weight="400" fill="#142032" text-anchor="middle">Cancel</text>
+<text x="750" y="48" font-size="21" font-weight="600" fill="#47586d" text-anchor="middle">Focus</text>
+<rect x="660" y="76" width="180" height="52" rx="26" fill="#165eb7" stroke="none" stroke-width="1"/>
+<text x="750" y="110" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Save</text>
+<rect x="660" y="154" width="180" height="52" rx="14" fill="#fff" stroke="#b9ccdf" stroke-width="1.6"/>
+<text x="750" y="188" font-size="22" font-weight="400" fill="#142032" text-anchor="middle">Cancel</text>
+<rect x="665" y="81" width="170" height="42" rx="21" fill="none" stroke="#fff" stroke-width="3"/>
+<rect x="665" y="159" width="170" height="42" rx="10" fill="none" stroke="#0d559b" stroke-width="3"/>
+<text x="960" y="48" font-size="21" font-weight="600" fill="#47586d" text-anchor="middle">Disabled</text>
+<rect x="870" y="76" width="180" height="52" rx="26" fill="#d6e1ee" stroke="none" stroke-width="1"/>
+<text x="960" y="110" font-size="22" font-weight="600" fill="#47586d" text-anchor="middle">Save</text>
+<rect x="870" y="154" width="180" height="52" rx="14" fill="#e5ecf5" stroke="#b9ccdf" stroke-width="1.6"/>
+<text x="960" y="188" font-size="22" font-weight="400" fill="#47586d" text-anchor="middle">Cancel</text>
+</svg>

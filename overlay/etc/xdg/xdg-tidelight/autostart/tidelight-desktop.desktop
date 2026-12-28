@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Prism Desktop
+Comment=Show the desktop background and desktop menus
+Exec=/usr/lib/tidelight/desktop-session
+OnlyShowIn=XFCE;
+NoDisplay=true
+Terminal=false

@@ -7,6 +7,7 @@ from uuid import uuid4
 
 settings = runpy.run_path("/usr/bin/tidelight-settings", run_name="settings")
 from gi.repository import Gio, GLib, Gtk
+from appearance import ThemeBridge
 from settings_backend import Preferences, display_args, network_rows, parse_outputs
 
 
@@ -49,6 +50,35 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaises(GLib.Error):
             prefs.change([(channel, "/enabled", False), (channel, "invalid", True)])
         self.assertTrue(Preferences().get(channel, "/enabled"))
+
+    def test_theme_bridge(self):
+        # Exercise the actual session bus without changing the user's theme.
+        store = Gio.Settings.new_with_backend("org.tidelight.appearance",
+                                               Gio.memory_settings_backend_new())
+        channel = "tidelight-test-" + uuid4().hex
+        xf = Preferences()
+        self.addCleanup(xf.reset, channel, ThemeBridge.KEY)
+        xf.set(channel, ThemeBridge.KEY, "Custom theme")
+        bridge = ThemeBridge(xf.bus, store, channel)
+        self.addCleanup(bridge.close)
+
+        def wait_for(name):
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                Gtk.main_iteration_do(False)
+                if (bridge.current == name and not bridge.pending
+                        and store.get_string("theme") == name):
+                    self.assertEqual(Preferences().get(channel, ThemeBridge.KEY), name)
+                    return
+                time.sleep(.01)
+            self.fail(f"Theme did not converge to {name}")
+
+        wait_for("Custom theme")
+        store.set_string("theme", "Tidelight-Light")
+        store.set_string("theme", "Tidelight")
+        wait_for("Tidelight")
+        xf.set(channel, ThemeBridge.KEY, "External")
+        wait_for("External")
 
     def test_devices(self):
         state = parse_outputs("HDMI-1 connected primary 1920x1080+0+0\n   1920x1080  60.00*+ 59.94\n")

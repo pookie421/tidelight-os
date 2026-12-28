@@ -1,5 +1,6 @@
 #!/bin/sh
 # LightDM starts the greeter before the desktop has any XSettings.
+export XCURSOR_THEME="${XCURSOR_THEME:-Bibata-Modern-Ice}"
 # Keep environment overrides local to the greeter and always start it.
 if [ -z "${GDK_SCALE:-}" ] && "${0%/*}/use-hidpi"; then
     export GDK_SCALE=2 XCURSOR_SIZE=48

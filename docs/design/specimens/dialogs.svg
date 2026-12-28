@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="295" viewBox="0 0 1080 295" font-family="Arial, sans-serif">
+<title>Prism / dialogs</title>
+<rect x="0" y="0" width="1080" height="295" rx="20" fill="#eff4fa" stroke="none" stroke-width="1"/>
+<rect x="27" y="25" width="493" height="245" rx="18" fill="#fff" stroke="none" stroke-width="1"/>
+<rect x="544" y="25" width="509" height="245" rx="18" fill="#0d2142" stroke="none" stroke-width="1"/>
+<text x="55" y="76" font-size="28" font-weight="700" fill="#142032" text-anchor="start">Discard changes?</text>
+<text x="55" y="119" font-size="22" font-weight="400" fill="#47586d" text-anchor="start">Your changes to Tide.txt will be lost.</text>
+<rect x="55" y="185" width="132" height="52" rx="14" fill="#eff4fa" stroke="none" stroke-width="1"/>
+<text x="121" y="219" font-size="22" font-weight="600" fill="#142032" text-anchor="middle">Cancel</text>
+<rect x="59" y="189" width="124" height="44" rx="11" fill="none" stroke="#165eb7" stroke-width="3"/>
+<rect x="221" y="185" width="268" height="52" rx="14" fill="#b42244" stroke="none" stroke-width="1"/>
+<text x="355" y="219" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Discard changes</text>
+<text x="574" y="76" font-size="27" font-weight="700" fill="#fff" text-anchor="start">Keep these display settings?</text>
+<text x="574" y="119" font-size="22" font-weight="400" fill="#c6defb" text-anchor="start">Reverting in 15 seconds.</text>
+<rect x="574" y="185" width="142" height="52" rx="14" fill="#27446e" stroke="none" stroke-width="1"/>
+<text x="645" y="219" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Revert</text>
+<rect x="579" y="190" width="132" height="42" rx="11" fill="none" stroke="#91caff" stroke-width="3"/>
+<rect x="780" y="185" width="240" height="52" rx="26" fill="#226ed5" stroke="none" stroke-width="1"/>
+<text x="900" y="219" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Keep changes</text>
+</svg>

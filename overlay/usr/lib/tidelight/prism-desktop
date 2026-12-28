@@ -1,0 +1,334 @@
+#!/usr/bin/python3
+"""Prism desktop. Keep the X11 window below normal applications."""
+from concurrent.futures import ThreadPoolExecutor
+import sys
+
+import cairo
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("Wnck", "3.0")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, Pango, Wnck
+from appearance import wallpaper_colors
+from desktop_items import Items, directory, window_focus
+from desktop_model import CHANNEL, DEFAULT, backdrop_key, create_item, image_size, needs_xfdesktop
+from settings_backend import Preferences
+
+
+def decode(path, style, width, height):
+    for name in dict.fromkeys((path, DEFAULT)):
+        try:
+            info, w, h = GdkPixbuf.Pixbuf.get_file_info(name)
+            if not info or not w or not h:
+                continue
+            tw, th = image_size(style, width, height, w, h)
+            # Scale during decode. Extreme aspect ratios should not allocate a
+            # full-sized panorama just to cover a small screen.
+            pixbuf = GdkPixbuf.Pixbuf.new_from_file_at_scale(
+                name, min(w, tw), min(h, th), False)
+            return wallpaper_colors(pixbuf, name), tw, th
+        except (GLib.Error, OSError):
+            continue
+    return None
+
+
+class Surface(Gtk.Window):
+    def __init__(self, desktop, area):
+        super().__init__(title="Prism Desktop", decorated=False)
+        self.desktop = desktop
+        self.area = area
+        self.image = self.job = None
+        self.menu = None
+        self.set_type_hint(Gdk.WindowTypeHint.DESKTOP)
+        self.set_skip_taskbar_hint(True)
+        self.set_skip_pager_hint(True)
+        self.set_keep_below(True)
+        self.stick()
+        self.move(area.x, area.y)
+        self.set_default_size(area.width, area.height)
+        self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+        self.overlay = Gtk.Overlay()
+        self.add(self.overlay)
+        background = Gtk.DrawingArea()
+        background.connect("draw", self.paint)
+        self.overlay.add(background)
+        self.items = Items(self)
+        self.connect("key-press-event", self.items.key)
+        self.connect("button-press-event", self.pressed)
+        self.connect("popup-menu", lambda *_: self.popup(None, 3))
+        self.connect("delete-event", lambda *_: True)
+        self.connect("destroy", self.cleanup)
+        self.show_all()
+
+    def cleanup(self, *_):
+        self.items.stop()
+        if self.job:
+            self.job.cancel()
+            self.job = None
+        if self.menu:
+            self.menu.destroy()
+
+    def load(self, path, style):
+        if self.job:
+            self.job.cancel()
+        if style == 0:
+            self.image = self.job = None
+            self.queue_draw()
+            return
+        scale = self.get_scale_factor()
+        self.job = self.desktop.pool.submit(decode, path, style, self.area.width * scale,
+                                            self.area.height * scale)
+        self.job.add_done_callback(lambda job: GLib.idle_add(self.loaded, job, style))
+
+    def loaded(self, job, style):
+        if job is self.job:
+            self.style = style
+            self.image = job.result()
+            self.job = None
+            self.queue_draw()
+        return False
+
+    def paint(self, _, cr):
+        cr.set_source_rgb(.06, .09, .15)
+        cr.paint()
+        if self.image:
+            bitmap, width, height = self.image
+            scale = self.get_scale_factor()
+            cr.scale(1 / scale, 1 / scale)
+            if self.style != 2:
+                cr.translate((self.area.width * scale - width) / 2,
+                             (self.area.height * scale - height) / 2)
+            cr.scale(width / bitmap.get_width(), height / bitmap.get_height())
+            Gdk.cairo_set_source_pixbuf(cr, bitmap, 0, 0)
+            if self.style == 2:
+                cr.get_source().set_extend(cairo.EXTEND_REPEAT)
+            cr.paint()
+        return True
+
+    def launch(self, *args):
+        try:
+            Gio.Subprocess.new(args, Gio.SubprocessFlags.NONE)
+        except GLib.Error as exc:
+            self.error("Could not open the application", exc.message)
+
+    def error(self, title, detail):
+        dialog = Gtk.MessageDialog(transient_for=self, text=title, buttons=Gtk.ButtonsType.CLOSE,
+                                   message_type=Gtk.MessageType.ERROR, modal=True)
+        dialog.format_secondary_text(detail)
+        dialog.run()
+        dialog.destroy()
+
+    def confirm(self, title, detail, action):
+        dialog = Gtk.MessageDialog(transient_for=self, text=title,
+                                   message_type=Gtk.MessageType.QUESTION, modal=True)
+        dialog.format_secondary_text(detail)
+        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, action, Gtk.ResponseType.OK)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+        ok = dialog.run() == Gtk.ResponseType.OK
+        dialog.destroy()
+        return ok
+
+    def new_item(self, directory, folder):
+        title = "New Folder" if folder else "New Text Document"
+        dialog = Gtk.Dialog(title=title, transient_for=self, modal=True, resizable=False)
+        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Create", Gtk.ResponseType.OK)
+        dialog.get_widget_for_response(Gtk.ResponseType.OK).get_style_context().add_class("suggested-action")
+        dialog.set_default_response(Gtk.ResponseType.OK)
+        content = dialog.get_content_area()
+        content.set_border_width(18)
+        content.set_spacing(10)
+        entry = Gtk.Entry(text="New Folder" if folder else "Untitled.txt", activates_default=True)
+        entry.get_accessible().set_name("Name")
+        content.add(entry)
+        note = Gtk.Label(label=f"Save in {directory}", xalign=0, max_width_chars=44, wrap=True)
+        content.add(note)
+        dialog.show_all()
+        entry.grab_focus()
+        entry.select_region(0, -1 if folder else len("Untitled"))
+        while dialog.run() == Gtk.ResponseType.OK:
+            try:
+                path = create_item(directory, entry.get_text(), folder)
+            except FileExistsError:
+                note.set_text("That name is already in use. Choose another.")
+            except (ValueError, OSError) as exc:
+                note.set_text(str(exc))
+            else:
+                if self.items.mode == 2:
+                    break
+                if folder:
+                    self.launch("tidelight-files", directory)
+                else:
+                    self.launch("tidelight-editor", str(path))
+                break
+        dialog.destroy()
+
+    def choices(self, key, options):
+        def change(value):
+            try:
+                self.desktop.prefs.set(CHANNEL, key, value)
+            except GLib.Error as error:
+                self.error("Could not change desktop settings", error.message)
+        selected = self.desktop.values.get(key, options[0][0])
+        return [(label, "object-select" if value == selected else None,
+                 lambda v=value: change(v)) for value, label in options]
+
+    def actions(self):
+        folder = directory()
+        if folder:
+            yield "New Folder…", "folder-new", lambda: self.new_item(folder, True)
+            yield "New Text Document…", "document-new", lambda: self.new_item(folder, False)
+            yield "Paste", "edit-paste", self.items.paste
+            yield None
+            yield "Open Desktop Folder", "folder-open", lambda: self.launch("tidelight-files", folder)
+        else:
+            folder = GLib.get_home_dir()
+            yield "Open Home Folder", "user-home", lambda: self.launch("tidelight-files", folder)
+        yield "Open in Terminal", "utilities-terminal", lambda: self.launch(
+            "tidelight-terminal", "--directory", folder)
+        yield "Applications", "view-app-grid", lambda: self.launch("tidelight-launcher")
+        yield None
+        yield "View", "view-grid", self.choices("/desktop-icons/style", [
+            (0, "No Icons"), (1, "Minimized Windows"), (2, "Files and Launchers")])
+        if self.items.mode == 2:
+            yield "Sort By", "view-sort-ascending", self.choices("/desktop-icons/prism-sort", [
+                ("name", "Name"), ("type", "Type"), ("size", "Size"), ("date", "Date Modified")])
+        yield "Refresh", "view-refresh", self.desktop.changed
+        yield "Change Wallpaper…", "image-x-generic", lambda: self.launch("tidelight-settings", "desktop")
+        yield "Display Settings…", "video-display", lambda: self.launch("tidelight-settings", "displays")
+        yield "Appearance…", "preferences-desktop-appearance", lambda: self.launch(
+            "tidelight-settings", "appearance")
+
+    def windows(self):
+        for window in reversed(self.desktop.screen.get_windows_stacked()):
+            if not window.is_skip_tasklist() and window.get_window_type() in (
+                    Wnck.WindowType.NORMAL, Wnck.WindowType.DIALOG):
+                yield window.get_name() or "Window", "window-new", lambda w=window: window_focus(self.desktop.screen, w)
+
+    def pressed(self, _, event):
+        if event.type == Gdk.EventType.BUTTON_PRESS and event.button in (2, 3):
+            return self.popup(event, event.button)
+        return False
+
+    def popup(self, event, button, rows=None):
+        key = "/desktop-menu/show" if button == 3 else "/windowlist-menu/show"
+        if rows is None and not self.desktop.values.get(key, True):
+            return True
+        if self.menu:
+            self.menu.destroy()
+        self.menu = menu = Gtk.Menu()
+        menu.attach_to_widget(self, None)
+        if rows is None:
+            rows = self.actions() if button == 3 else self.windows()
+        self.populate(menu, rows)
+        if not menu.get_children():
+            menu.append(Gtk.MenuItem(label="No open windows", sensitive=False))
+        menu.show_all()
+        if event:
+            menu.popup_at_pointer(event)
+        else:
+            menu.popup_at_widget(self, Gdk.Gravity.CENTER, Gdk.Gravity.CENTER, Gtk.get_current_event())
+            menu.select_first(True)
+        return True
+
+    def populate(self, menu, rows):
+        menu.set_reserve_toggle_size(False)
+        for row in rows:
+            if row is None:
+                menu.append(Gtk.SeparatorMenuItem())
+                continue
+            name, symbol, action = row
+            item = Gtk.MenuItem()
+            box = Gtk.Box(spacing=12)
+            icon = Gtk.Image.new_from_icon_name(symbol + "-symbolic", Gtk.IconSize.MENU) if symbol else Gtk.Image()
+            icon.set_size_request(16, -1)
+            box.add(icon)
+            box.add(Gtk.Label(label=name, xalign=0, max_width_chars=40,
+                              ellipsize=Pango.EllipsizeMode.END))
+            item.add(box)
+            item.get_accessible().set_name(name)
+            if isinstance(action, list):
+                submenu = Gtk.Menu()
+                self.populate(submenu, action)
+                item.set_submenu(submenu)
+            else:
+                item.connect("activate", lambda _, fn=action: fn())
+            menu.append(item)
+
+
+class Desktop:
+    def __init__(self):
+        css = Gtk.CssProvider()
+        css.load_from_data(b"""
+            #prism-items { background: transparent; color: white; text-shadow: 0 1px 3px #111; }
+            #prism-items:selected, #prism-items cell:selected {
+                background: rgba(32,106,205,0.86); border-radius: 9px; color: white;
+            }
+        """)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.IconTheme.get_default().connect("changed", self.changed)
+        self.prefs = Preferences()
+        self.screen = Wnck.Screen.get_default()
+        self.screen.force_update()
+        self.pool = ThreadPoolExecutor(max_workers=2)
+        self.surfaces = {}
+        self.pending = 0
+        self.fallback = False
+        self.prefs.bus.signal_subscribe("org.xfce.Xfconf", "org.xfce.Xfconf", "PropertyChanged",
+                                        "/org/xfce/Xfconf", CHANNEL, Gio.DBusSignalFlags.NONE, self.changed)
+        Gdk.Screen.get_default().connect("monitors-changed", self.changed)
+
+    def changed(self, *_):
+        if not self.pending:
+            self.pending = GLib.timeout_add(150, self.refresh)
+
+    def refresh(self):
+        self.pending = 0
+        self.prefs.cache.clear()
+        try:
+            self.values = {k: v.unpack() for k, v in self.prefs.channel(CHANNEL).items()}
+        except GLib.Error:
+            if self.surfaces:
+                return False
+            raise
+        if needs_xfdesktop(self.values):
+            self.fallback = True
+            if Gtk.main_level():
+                Gtk.main_quit()
+            return False
+        display = Gdk.Display.get_default()
+        current = {}
+        for i in range(display.get_n_monitors()):
+            monitor = display.get_monitor(i)
+            area = monitor.get_geometry()
+            key = area.x, area.y, area.width, area.height, monitor.get_scale_factor()
+            if key in current:
+                continue
+            window = self.surfaces.pop(key, None) or Surface(self, area)
+            current[key] = window
+            base = backdrop_key(monitor.get_model() or i)
+            path = self.values.get(base + "last-image", DEFAULT)
+            primary = display.get_primary_monitor() or display.get_monitor(0)
+            window.items.configure(self.values.get("/desktop-icons/style", 0) if monitor == primary else 0)
+            window.load(path, self.values.get(base + "image-style", 5))
+        for window in self.surfaces.values():
+            window.destroy()
+        self.surfaces = current
+        return False
+
+
+def main():
+    GLib.set_prgname("prism-desktop")
+    desktop = Desktop()
+    # Do not cover a desktop restored by a saved Xfce session.
+    if any(w.get_window_type() == Wnck.WindowType.DESKTOP for w in desktop.screen.get_windows()):
+        return 0
+    desktop.refresh()
+    if not desktop.fallback:
+        Gtk.main()
+    return int(desktop.fallback)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

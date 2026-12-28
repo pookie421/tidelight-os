@@ -1,0 +1,21 @@
+Third-party desktop artwork
+
+Colloid by Vince Liuice and contributors, GPL-3.0
+https://github.com/vinceliuice/Colloid-icon-theme/tree/ceac6608ecd0e40025cbc2ebbd32bf0e0f4ebc6a
+The non-brand tidelight-* app icons, scalable places, devices and MIME
+icons are selected Colloid SVG sources installed under desktop names.
+The Tidelight OS logo, orb and panel wave remain original MIT artwork.
+
+Fluent System Icons, Copyright (c) 2020 Microsoft Corporation, MIT
+https://github.com/microsoft/fluentui-system-icons
+@fluentui/svg-icons 1.1.348
+Includes scalable actions, status symbols, panel glyphs and the window
+controls in the GTK and Xfwm themes. Tidelight adapted names, colors,
+padding and rasterized the window glyphs. See Fluent-MIT in this directory.
+
+Bibata Modern Ice by Abdulkaiz Khatri and contributors, GPL-3.0
+https://github.com/ful1e5/Bibata_Cursor/releases/tag/v2.0.7
+The unmodified Xcursor release is installed in /usr/share/icons/Bibata-Modern-Ice.
+Source and credits are included here in Bibata_Cursor-2.0.7.tar.gz.
+
+See GPL-3 in this directory for the GNU General Public License version 3.

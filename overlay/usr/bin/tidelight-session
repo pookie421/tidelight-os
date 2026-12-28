@@ -10,12 +10,23 @@ export XDG_CURRENT_DESKTOP=XFCE:Tidelight
 export XDG_MENU_PREFIX=xfce-
 export XFCE_PANEL_MIGRATE_DEFAULT=1
 
-# Seed the display before xfdesktop requests its first frame. Propagate the
+# Seed the display before the desktop requests its first frame. Propagate the
 # session defaults before xfconf-query can activate xfconfd over D-Bus.
 # The autostart entry covers displays that become available later in login.
 if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] &&
     dbus-update-activation-environment --systemd XDG_CONFIG_DIRS; then
     /usr/lib/tidelight/seed-display
     /usr/lib/tidelight/seed-wallpaper && export TIDELIGHT_WALLPAPER_SEEDED=1
+fi
+if [ "${1:-}" = --prism ]; then
+    export TIDELIGHT_SESSION=prism
+    export XDG_CURRENT_DESKTOP=XFCE:Tidelight:Prism
+    export PATH=/usr/lib/tidelight/prism-bin:$PATH
+    dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP TIDELIGHT_SESSION
+    /usr/lib/tidelight/prism-session
+    result=$?
+    # Reset activation environment before returning to LightDM.
+    dbus-update-activation-environment --systemd TIDELIGHT_SESSION= XDG_CURRENT_DESKTOP=XFCE:Tidelight
+    exit "$result"
 fi
 exec startxfce4 "$@"

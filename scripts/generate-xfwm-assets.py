@@ -1,6 +1,7 @@
 """Generate the PNG window decorations used by the Tidelight Xfwm theme."""
 
 from argparse import ArgumentParser
+import json
 import math
 import struct
 import zlib
@@ -62,47 +63,10 @@ def coverage(distance):
     return max(0.0, min(1.0, 0.5 - distance * SCALE))
 
 
-def line_distance(x, y, start, end):
-    start_x, start_y = start
-    end_x, end_y = end
-    delta_x = end_x - start_x
-    delta_y = end_y - start_y
-    length_squared = delta_x * delta_x + delta_y * delta_y
-    along = ((x - start_x) * delta_x + (y - start_y) * delta_y) / length_squared
-    along = min(max(along, 0), 1)
-    return math.hypot(x - start_x - delta_x * along, y - start_y - delta_y * along)
-
-
-def rectangle(left, top, right, bottom):
-    return (
-        ((left, top), (right, top)),
-        ((right, top), (right, bottom)),
-        ((right, bottom), (left, bottom)),
-        ((left, bottom), (left, top)),
-    )
-
-
-def glyph(*points):
-    return tuple(zip(points, points[1:]))
-
-
-SYMBOLS = {
-    "menu": glyph((10.2, 12.6), (14, 16.4), (17.8, 12.6)),
-    "hide": glyph((10.1, 15.2), (17.9, 15.2)),
-    "close": glyph((10.8, 10.8), (17.2, 17.2)) + glyph((17.2, 10.8), (10.8, 17.2)),
-    "maximize": rectangle(10.4, 10.4, 17.6, 17.6),
-    "maximize-toggled": glyph((12.2, 10.0), (18.0, 10.0), (18.0, 15.8))
-    + rectangle(10.0, 12.3, 15.7, 18.0),
-    "stick": glyph((11, 10.8), (17, 10.8))
-    + glyph((14, 10.8), (14, 18.5))
-    + glyph((10.4, 15.0), (17.6, 15.0)),
-    "stick-toggled": glyph((10.5, 10.8), (17.5, 10.8), (16.0, 14.7), (12.0, 14.7), (10.5, 10.8))
-    + glyph((14, 14.7), (14, 18.5)),
-    "shade": glyph((10.4, 14.9), (14, 11.3), (17.6, 14.9))
-    + glyph((10.4, 18.0), (17.6, 18.0)),
-    "shade-toggled": glyph((10.4, 13.1), (14, 16.7), (17.6, 13.1))
-    + glyph((10.4, 10.0), (17.6, 10.0)),
-}
+# Rasterized from Fluent at both device scales by import-artwork.py.
+MASKS = json.loads(Path(__file__).with_name("fluent-masks.json").read_text())
+SYMBOLS = {key.split("@")[0]: [bytes.fromhex(row) for row in rows]
+           for key, rows in MASKS.items() if key.endswith(f"@{SCALE}")}
 
 
 def palette(highlight, middle, bottom, outline):
@@ -158,9 +122,9 @@ def button_pixel(action, toggled, state, x, y, transparent=False):
     ground = title_pixel(title_state, y + (TITLE_HEIGHT - BUTTON_SIZE) / 2)
     dx, dy = x - BUTTON_SIZE / 2, y - BUTTON_SIZE / 2
     name = f"{action}-toggled" if toggled else action
-    stroke = min(line_distance(dx / 1.22 + 14, dy / 1.22 + 14, *segment)
-                 for segment in SYMBOLS[name])
-    mask = coverage((stroke - .68) * 1.22)
+    mask = 0.0
+    if -8 <= dx < 8 and -8 <= dy < 8:
+        mask = SYMBOLS[name][int((dy + 8) * SCALE)][int((dx + 8) * SCALE)] / 255
     close = action == "close"
     ink = color("ff9b92" if close else "e6e6e6")
     if state == "inactive":

@@ -1,0 +1,13 @@
+# Default Prism session on Wayland.
+tidelight-desktop
+hyprland
+xwayland
+xdg-desktop-portal
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+gir1.2-gtklayershell-0.1
+swaylock
+swayidle
+grim
+wf-recorder
+qt6-wayland

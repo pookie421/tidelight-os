@@ -2,7 +2,7 @@
 Name=Tidelight
 Comment=Tidelight desktop icons
 Inherits=Adwaita,hicolor
-Directories=scalable/places
+Directories=scalable/places,scalable/mimetypes,scalable/devices,scalable/actions
 
 [scalable/places]
 Size=48
@@ -10,3 +10,24 @@ MinSize=16
 MaxSize=256
 Type=Scalable
 Context=Places
+
+[scalable/mimetypes]
+Size=48
+MinSize=12
+MaxSize=256
+Type=Scalable
+Context=MimeTypes
+
+[scalable/devices]
+Size=48
+MinSize=12
+MaxSize=256
+Type=Scalable
+Context=Devices
+
+[scalable/actions]
+Size=16
+MinSize=12
+MaxSize=256
+Type=Scalable
+Context=Actions

@@ -2,7 +2,7 @@
 from threading import Thread
 from subprocess import TimeoutExpired
 
-from desktop_ui import label
+from desktop_ui import label, notice
 from workspace import button, styled
 from gi.repository import GLib, Gtk, Pango
 
@@ -24,7 +24,7 @@ def entry(value=""):
 
 class Page(Gtk.Box):
     def __init__(self, window, title):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=9, margin=18,
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=20,
                          valign=Gtk.Align.START)
         self.window = window
         self.prefs = window.prefs
@@ -43,10 +43,10 @@ class Page(Gtk.Box):
         self.group = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL), "setting-group")
         self.add(self.group)
 
-    def note(self, text):
-        self.add(label(text, "muted", wrap=True))
+    def note(self, text, kind=None):
+        self.add(notice(text, kind) if kind else label(text, "muted", wrap=True))
 
-    def row(self, title, widget, detail=None):
+    def row(self, title, widget, detail=None, *, group=None):
         row = styled(Gtk.Box(spacing=12), "setting-row")
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, valign=Gtk.Align.CENTER)
         text.pack_start(label(title, wrap=True), False, False, 0)
@@ -54,9 +54,12 @@ class Page(Gtk.Box):
             text.pack_start(label(detail, "muted", wrap=True), False, False, 0)
         row.pack_start(text, True, True, 0)
         widget.set_valign(Gtk.Align.CENTER)
-        widget.get_accessible().set_name(title)
+        caption = widget.get_label() if isinstance(widget, Gtk.Button) else None
+        widget.get_accessible().set_name(f"{caption} · {title}" if caption and caption != title else title)
+        if detail:
+            widget.get_accessible().set_description(detail)
         row.pack_end(widget, False, False, 0)
-        self.group.add(row)
+        (group if group is not None else self.group).add(row)
         return widget
 
     def action(self, title, caption, callback, detail=None):
@@ -129,11 +132,12 @@ class Page(Gtk.Box):
             lambda: self.prefs.set(channel, key, w.get_value_as_int(), kind)))
         return self.row(title, field, detail)
 
-    def form(self, title, fields, accept="Save", detail=None):
+    def form(self, title, fields, accept="Save", detail=None, *, destructive=False):
         dialog = Gtk.Dialog(transient_for=self.window, title=title, modal=True, destroy_with_parent=True)
         dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
-        styled(dialog.add_button(accept, Gtk.ResponseType.OK), "suggested-action")
-        dialog.set_default_response(Gtk.ResponseType.OK)
+        styled(dialog.add_button(accept, Gtk.ResponseType.OK),
+               "destructive-action" if destructive else "suggested-action")
+        dialog.set_default_response(Gtk.ResponseType.CANCEL if destructive else Gtk.ResponseType.OK)
         area = dialog.get_content_area()
         area.set_margin_start(18)
         area.set_margin_end(18)

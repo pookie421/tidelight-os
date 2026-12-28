@@ -1,5 +1,5 @@
 @define-color theme_selected_bg_color @tide_accent;
-@define-color theme_selected_fg_color white;
+@define-color theme_selected_fg_color @tide_on_accent;
 @define-color theme_bg_color @tide_paper;
 @define-color theme_fg_color @tide_ink;
 @define-color theme_base_color @tide_surface;
@@ -15,7 +15,7 @@ headerbar, .titlebar:not(headerbar) {
   padding: 0 7px;
   background-image: linear-gradient(@tide_header_start, @tide_header_end);
   border-color: alpha(@tide_border,.55);
-  border-radius: 15px 15px 0 0;
+  border-radius: 16px 16px 0 0;
   box-shadow: inset 0 1px @tide_shine;
   color: @tide_ink;
 }
@@ -25,8 +25,8 @@ headerbar:backdrop, .titlebar:not(headerbar):backdrop {
   color: @tide_muted;
 }
 
-window.tidelight-app decoration, window.tidelight-launcher decoration { border-radius: 15px; }
-window.tidelight-app.background, window.tidelight-launcher.background { border-radius: 0 0 15px 15px; }
+window.tidelight-app decoration, window.tidelight-launcher decoration { border-radius: 16px; }
+window.tidelight-app.background, window.tidelight-launcher.background { border-radius: 0 0 16px 16px; }
 window.maximized.background, window.maximized decoration, window.maximized headerbar { border-radius: 0; }
 headerbar .title { font-weight: 600; }
 
@@ -58,21 +58,21 @@ menu > menuitem { padding: 7px 12px; border-radius: 10px; }
 menu > menuitem label { font-weight: normal; }
 
 entry {
-  border-radius: 11px;
-  border-color: @tide_border;
+  border-radius: 10px;
+  border-color: @tide_edge;
   box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 
 entry.search { border-radius: 999px; padding: 4px 12px; }
 entry:not(:disabled):focus, spinbutton:focus {
   border-color: @tide_glow;
-  box-shadow: 0 0 0 2px rgba(30, 136, 255, 0.36);
+  box-shadow: inset 0 0 0 1px @tide_glow;
 }
 
 button.text-button:not(.flat):not(:disabled):not(:checked):not(:active):not(.destructive-action):not(.suggested-action) {
   background-image: none;
   background-color: @tide_button;
-  border-radius: 9px;
+  border-radius: 10px;
   border-color: @tide_border;
   color: @tide_ink;
 }
@@ -82,7 +82,8 @@ button.text-button:not(.flat):not(:disabled):not(:checked):not(:active):not(.des
   border-color: @tide_muted;
 }
 
-button:focus:not(:disabled), notebook tab:focus, scale:focus {
+button:focus:not(:disabled), notebook tab:focus, scale:focus,
+switch:focus, checkbutton:focus, radiobutton:focus, .tidelight-launcher row:focus {
   outline: 2px solid @tide_glow;
   outline-offset: -3px;
   -gtk-outline-radius: 5px;
@@ -98,7 +99,7 @@ button.suggested-action:not(:disabled) {
 
 button.suggested-action:not(:disabled):hover {
   background-image: none;
-  background-color: #1769c8;
+  background-color: @tide_accent_hover;
 }
 
 button.suggested-action:not(:disabled):active,
@@ -107,8 +108,21 @@ button.suggested-action:not(:disabled):checked {
   background-color: @tide_deep;
 }
 
+button.destructive-action:not(:disabled) {
+  background: @tide_danger;
+  border-color: @tide_danger_press;
+  border-radius: 10px;
+  padding: 6px 16px;
+  color: @tide_on_accent;
+  text-shadow: none;
+  font-weight: 600;
+}
+button.destructive-action:hover:not(:disabled) { background: @tide_danger_hover; }
+button.destructive-action:active:not(:disabled) { background: @tide_danger_press; }
+
+.tidelight-launcher row:selected:focus,
 button.suggested-action:focus:not(:disabled),
-button.destructive-action:focus:not(:disabled) { outline-color: white; }
+button.destructive-action:focus:not(:disabled) { outline-color: @tide_on_accent; }
 
 switch:checked, check:checked, radio:checked,
 scale highlight, progressbar progress {
@@ -121,8 +135,8 @@ scale highlight, progressbar progress {
 .titlebar button.titlebutton.close,
 .titlebar button.titlebutton.minimize,
 .titlebar button.titlebutton.maximize {
-  min-width: 22px;
-  min-height: 22px;
+  min-width: 24px;
+  min-height: 24px;
   padding: 0;
   margin: 0;
   border: none;
@@ -152,7 +166,7 @@ scale highlight, progressbar progress {
 .titlebar button.titlebutton:not(:disabled):hover, .titlebar button.titlebutton:not(:disabled):focus {
   color: transparent;
   background-color: @tide_button_hover;
-  border-radius: 9px;
+  border-radius: 10px;
 }
 .titlebar button.titlebutton.close:not(:disabled):hover { background-color: #742941; }
 .titlebar button.titlebutton:active { opacity: 0.7; }
@@ -212,14 +226,15 @@ button.link, link, link:visited { color: @tide_glow; }
 }
 .xfce4-panel.background button:checked { background: @tide_tray_checked; }
 .drawer-body switch, window.tidelight-app switch {
-  background: mix(@tide_muted,@tide_paper,.48);
-  border-color: @tide_border;
+  background: @tide_sidebar;
+  border-color: @tide_edge;
 }
-.drawer-body switch:checked, window.tidelight-app switch:checked { background: @tide_accent; }
+.drawer-body switch:checked, window.tidelight-app switch:checked { background: @tide_accent; border-color: @tide_deep; }
+switch:checked:focus { outline-color: @tide_on_accent; }
 .drawer-body switch slider, window.tidelight-app switch slider,
 .drawer-body scale slider, window.tidelight-app scale slider {
   background: linear-gradient(#ffffff,#e6e6e6);
-  border: 1px solid #cccccc;
+  border: 1px solid @tide_edge;
   box-shadow: 0 1px 3px rgba(0,0,0,.4);
 }
 .drawer-body scale trough, window.tidelight-app scale trough { background: @tide_border; }
@@ -232,7 +247,7 @@ button.link, link, link:visited { color: @tide_glow; }
   color: @tide_ink;
   padding: 18px;
 }
-#login_window entry { border-radius: 12px; }
+#login_window entry { border-radius: 10px; }
 #login_button { background: @tide_accent; color: white; border-radius: 999px; }
 #XfceNotifyWindow { background: @tide_sidebar; color: @tide_ink; border-radius: 16px; padding: 12px; }
 /* Keep foreground, field and row colors in sync on palette changes.
@@ -243,9 +258,9 @@ window.tidelight-launcher entry, window.drawer button, window.drawer switch {
   transition: none;
 }
 window.tide-still * { transition: none; animation: none; }
-window.tide-contrast.background, window.tide-contrast list { background: black; color: white; }
-window.tide-contrast button, window.tide-contrast entry { box-shadow: inset 0 0 0 1px white; }
-window.tide-contrast .dim-label { color: white; }
+window.tide-contrast button, window.tide-contrast entry:not(:focus),
+window.tide-contrast switch { box-shadow: inset 0 0 0 1px @tide_ink; }
+window.tide-contrast row:not(:selected) .dim-label { color: @tide_ink; }
 window.tide-dim headerbar { box-shadow: none; background: @tide_sidebar; }
 
 /* Consistent grouping in Hub, Software, Settings and system dialogs. */
@@ -253,7 +268,7 @@ window.tidelight-app:not(.workspace) headerbar, window.tidelight-launcher header
   background: linear-gradient(to bottom, mix(@tide_surface,@tide_header_start,.48), @tide_sidebar);
   border-bottom: 1px solid alpha(@tide_border,.4);
 }
-window.tidelight-app .action-card, window.tidelight-launcher row { border-radius: 14px; }
+window.tidelight-launcher row { border-radius: 14px; }
 dialog.background .dialog-action-area { padding: 8px; }
-dialog.background .dialog-action-area button { min-width: 72px; border-radius: 12px; }
+dialog.background .dialog-action-area button { min-width: 72px; border-radius: 10px; }
 window.tide-dim.tidelight-app headerbar { background: @tide_sidebar; box-shadow: none; }

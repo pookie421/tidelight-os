@@ -1,4 +1,4 @@
-# 2.6 Beta 3 test matrix
+# 2.6 Beta 4 test matrix
 
 Record `Pass`, `Fail`, `Blocked`, or `Not run` for each selected check.
 Include the ISO SHA-256, source revision, Linux version, firmware, and
@@ -15,22 +15,23 @@ image's test results.
 | --- | --- | --- |
 | IMG-01 | [Verify SHA-256](../user/try-and-install.md#check-the-image). | The ISO matches the provided digest. |
 | IMG-02 | Build from a clean checkout and inspect the resulting ISO. | The builder produces the ISO and sidecar. The layout includes GRUB BIOS and UEFI entries and a Casper live filesystem. |
-| BOOT-01 | Boot a fresh UEFI VM with Secure Boot off. Select **Try or install Tidelight OS 2.6 Beta 3**. | Tidelight starts to its live desktop. Record the virtual boot medium. |
+| BOOT-01 | Boot a fresh UEFI VM with Secure Boot off. Select **Try or install Tidelight OS 2.6 Beta 4 (Hyprland)**. | Tidelight starts to its live desktop. Record the virtual boot medium. |
 | BOOT-02 | Repeat with a legacy BIOS VM. | The Tidelight menu and live desktop open. |
-| BOOT-03 | Select **Try or install Tidelight OS 2.6 Beta 3 (safe graphics)**. | Startup gives visible progress and the live desktop opens. |
-| ID-01 | Check the boot menu, live desktop, installer, sign-in screen, and Hub About page. Read `/etc/os-release` in the live and installed sessions. | Each surface identifies the system as Tidelight OS. Live and installed metadata identify 2.6 Beta 3. |
+| BOOT-03 | Select **Try or install Tidelight OS 2.6 Beta 4 (X11 safe graphics)**. | Startup gives visible progress and the live desktop opens. |
+| ID-01 | Check the boot menu, live desktop, installer, sign-in screen, and Hub About page. Read `/etc/os-release` in the live and installed sessions. | Each surface identifies the system as Tidelight OS. Live and installed metadata identify 2.6 Beta 4. |
 
 ## Live desktop and everyday controls
 
 | ID | Steps | Expected result |
 | --- | --- | --- |
 | UI-01 | Open Files and Hub, switch between them, and change workspace. | The wallpaper and dock appear. The top bar switches apps and workspaces. |
-| UI-02 | Open **Applications** from the dock, then use **Super+Space** or **Ctrl+Esc**. Search for Files and open it. | Search finds and launches the file manager. Record any host shortcut interception separately. |
+| UI-02 | Open **Applications** from the dock, then use **Super+Space**. Search for Files and open it. | Search finds and launches the file manager. Record any host shortcut interception separately. |
 | UI-03 | Launch Hub twice. Disconnect networking and open **Help** and **Settings**. | Hub opens a single window and its help is available offline. |
 | UI-04 | Try the [documented shortcuts](../user/desktop-guide.md#keyboard-shortcuts). | Each key combination triggers its action when delivered to the guest. Test locking on an installed session with a known password. |
 | UI-05 | Create and rename an expendable file and move it to Trash. Restore it. | Files tracks each change and restores the item to its original location. |
 | UI-06 | Toggle Light mode in Control Center twice, then repeat with a custom image. | Both default wallpapers follow the selected theme. A custom image stays in place. |
-| UI-07 | Run `python3 scripts/test-panel-window.py`. Press Space, L and M. Press Esc to close. | The glass tracks the repaint and move. The wave, clock and status controls switch ink independently by group. |
+| UI-07 | In the X11 recovery session, run `python3 scripts/test-panel-window.py`. Press Space, L and M. Press Esc to close. | The glass tracks the repaint and move. The wave, clock and status controls switch ink independently by group. |
+| UI-08 | On Hyprland, right-click the desktop, open Files and Media and attach a test drive. | The drive row updates. Mounting and opening are opt-in. |
 | NET-01 | Connect through the tray network menu and open **Network Connections**. | The network menu shows the available connection and the connection editor opens. |
 
 ## Install and first sign-in

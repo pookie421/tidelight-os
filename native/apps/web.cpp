@@ -52,7 +52,7 @@ void library(string file) {
     gtk_widget_show_all(dialog);
     int result = gtk_dialog_run(GTK_DIALOG(dialog));
     gtk_widget_destroy(dialog);
-    if (result == GTK_RESPONSE_REJECT && ask("Clear " + file + "?"))
+    if (result == GTK_RESPONSE_REJECT && ask("Clear " + file + "?", "Clear", true))
         store(state(file), "");
 }
 void refreshBar(WebKitWebView *v, bool updateURL) {
@@ -321,7 +321,7 @@ int main(int argc, char **argv) {
     auto back = [] { webkit_web_view_go_back(view()); };
     auto forward = [] { webkit_web_view_go_forward(view()); };
     auto reload = [] { webkit_web_view_reload(view()); };
-    W nav = cluster(tools);
+    W nav = historyGroup(tools);
     backButton = iconButton(nav, "go-previous-symbolic", "Back", back);
     forwardButton = iconButton(nav, "go-next-symbolic", "Forward", forward);
     reloadButton = iconButton(tools, "view-refresh-symbolic", "Reload", [=] {
@@ -370,7 +370,7 @@ int main(int argc, char **argv) {
     on(tracking, "toggled", privacy);
     privacy();
     item(row, "Clear website data…", [] {
-        if (ask("Clear website data and cookies?"))
+        if (ask("Clear website data and cookies?", "Clear data", true))
             webkit_website_data_manager_clear(webkit_web_context_get_website_data_manager(context),
                                               WEBKIT_WEBSITE_DATA_ALL, 0, nullptr, nullptr, nullptr);
     });

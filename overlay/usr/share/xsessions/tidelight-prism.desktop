@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tidelight Prism (preview)
+Comment=Try the Prism session with X11 and Xfwm
+Exec=/usr/bin/tidelight-session --prism
+TryExec=/usr/lib/tidelight/prism-session
+DesktopNames=XFCE;Tidelight;Prism;

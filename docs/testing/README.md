@@ -48,7 +48,8 @@ session. The harness compiles the actual app entry points, drives the GTK
 widgets and uses temporary files. It captures the screen, so close sensitive
 windows first. Web checks local HTML, CSS Grid, JavaScript modules, fetch and
 WebAssembly. Files tests filtering, selection and a recursive clipboard copy
-through Thunar. The editor test includes external changes and a large file.
+through the GIO engine. See [the two-volume and Trash tests](prism-session.md#files-and-removable-storage).
+The editor test includes external changes and a large file.
 
 Before releasing, test a mounted network share, duplicate-name conflicts,
 cancellation, drag and drop between windows, archives and Trash restore.

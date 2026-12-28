@@ -1,27 +1,40 @@
 @import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css");
 
+/* Prism colors */
+/* Generated from docs/design/tokens.json by scripts/design.py */
 @define-color tide_ink #f5f5f5;
 @define-color tide_muted #c2c2c2;
 @define-color tide_paper #191919;
 @define-color tide_sidebar #202020;
 @define-color tide_surface #262626;
+@define-color tide_field #151515;
 @define-color tide_border #565656;
-@define-color tide_accent #165eb7;
-@define-color tide_deep #124987;
+@define-color tide_edge #939393;
+@define-color tide_button #383838;
+@define-color tide_button_hover #484848;
 @define-color tide_hover #393939;
+@define-color tide_pressed #444444;
+@define-color tide_accent #226ed5;
+@define-color tide_accent_hover #2373dc;
+@define-color tide_deep #1859ac;
+@define-color tide_on_accent #ffffff;
 @define-color tide_glow #91caff;
+@define-color tide_success #65e0b0;
+@define-color tide_warning #ffcb79;
+@define-color tide_error #ff9caa;
+@define-color tide_danger #bd3150;
+@define-color tide_danger_hover #cf3455;
+@define-color tide_danger_press #92233d;
 @define-color tide_header_start #323232;
 @define-color tide_header_end #242424;
 @define-color tide_shine #505050;
 @define-color tide_inactive_top #262626;
 @define-color tide_inactive_end #212121;
-@define-color tide_button #383838;
-@define-color tide_button_hover #484848;
-@define-color tide_field #151515;
 @define-color tide_tray #222222;
 @define-color tide_tray_border #494949;
 @define-color tide_tray_hover #3a3a3a;
 @define-color tide_tray_checked #505050;
+/* End Prism colors */
 
 @import url("common.css");
 

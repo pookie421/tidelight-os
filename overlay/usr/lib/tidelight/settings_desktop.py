@@ -2,18 +2,20 @@
 from pathlib import Path
 import re
 
+import shell_preferences as shell_config
+from appearance import set_theme, wallpaper_colors
+from desktop_model import CHANNEL as DESKTOP, backdrop_key
 from desktop_ui import label
-from glass_settings import appearance_controls
+from glass_settings import settings
 from settings_ui import entry
 from workspace import button, styled
-from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk
 
 THEMES = {"Tidelight": ("Dark", "prism.jpg"), "Tidelight-Light": ("Light", "prism-light.jpg")}
 BACKGROUNDS = Path("/usr/share/backgrounds/tidelight")
 HD = Path("/usr/share/tidelight/hd")
 X = "xsettings"
 WM = "xfwm4"
-DESKTOP = "xfce4-desktop"
 
 
 def installed(folder, marker):
@@ -36,7 +38,7 @@ def appearance(p):
             # Clicking the selected card must not deselect the active theme.
             sync_theme()
         else:
-            p.apply(lambda: p.prefs.set(X, "/Net/ThemeName", value))
+            p.apply(lambda: set_theme(value))
 
     cards = Gtk.Box(spacing=12, homogeneous=True)
     p.add(cards)
@@ -47,7 +49,7 @@ def appearance(p):
         if not preview.is_file():
             preview = BACKGROUNDS / wallpaper
         image = GdkPixbuf.Pixbuf.new_from_file_at_scale(str(preview), 188, 92, False)
-        layout.add(Gtk.Image.new_from_pixbuf(image))
+        layout.add(Gtk.Image.new_from_pixbuf(wallpaper_colors(image, preview)))
         layout.add(Gtk.Label(label=caption))
         card.add(layout)
         card.get_accessible().set_name(caption + " mode")
@@ -70,6 +72,16 @@ def appearance(p):
 
     handler = gtk.connect("notify::gtk-theme-name", sync_theme)
     p.connect("destroy", lambda *_: gtk.disconnect(handler))
+    if GLib.getenv("TIDELIGHT_SESSION") == "wayland":
+        interface = Gio.Settings.new("org.gnome.desktop.interface")
+        p.choice("Icons", installed("icons", "index.theme"), interface.get_string("icon-theme"),
+                 lambda value: interface.set_string("icon-theme", value))
+        p.section("Text")
+        for title, key in (("Interface", "font-name"), ("Monospace", "monospace-font-name")):
+            font = Gtk.FontButton(font=interface.get_string(key), show_size=True)
+            font.connect("font-set", lambda w, k=key: interface.set_string(k, w.get_font()))
+            p.row(title, font)
+        return
     p.select("Icons", X, "/Net/IconThemeName", installed("icons", "index.theme"), "Tidelight")
     p.select("Window borders", WM, "/general/theme", installed("themes", "xfwm4/themerc"), "Tidelight")
     p.section("Text")
@@ -87,23 +99,58 @@ def appearance(p):
 
 def glass(p):
     p.section("Menu bar and Dock")
-    controls = appearance_controls()
-    controls.set_margin_top(14)
-    controls.set_margin_bottom(14)
-    p.group.add(controls)
-    p.note("These preferences also apply to Tidelight windows. Increase contrast makes the panels solid.")
+    prefs = settings()
+    tint = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+    tint.set_size_request(160, -1)
+    tint.set_value_pos(Gtk.PositionType.RIGHT)
+    tint.set_digits(0)
+    prefs.bind("tint", tint.get_adjustment(), "value", Gio.SettingsBindFlags.DEFAULT)
+    p.row("Glass tint", tint, "Higher values add more tint.")
+    for key, title in (("opaque", "Reduce transparency"), ("contrast", "Increase contrast"),
+                       ("dim", "Reduce bright effects")):
+        prefs.bind(key, p.row(title, Gtk.Switch()), "active", Gio.SettingsBindFlags.DEFAULT)
+    dock = shell_config.settings()
+    p.choice("Dock icon size", [(0, "Automatic"), (28, "Small"), (36, "Medium"), (48, "Large")],
+             dock.get_int("dock-size"), lambda value: dock.set_int("dock-size", int(value)),
+             "Icons shrink when space is limited.")
+    p.section("Pinned applications")
+    def pin(key, enabled):
+        pins = list(dock.get_strv("dock-pins"))
+        if enabled and key not in pins:
+            pins.insert(pins.index("trash") if "trash" in pins else len(pins), key)
+        if not enabled and key in pins:
+            pins.remove(key)
+        dock.set_strv("dock-pins", pins)
+    for key, name in (("web", "Web"), ("notes", "Text Editor"), ("preview", "Preview"),
+                      ("terminal", "Terminal"), ("software", "Software"), ("os", "Tidelight Hub")):
+        p.toggle(name, key in dock.get_strv("dock-pins"), lambda enabled, k=key: pin(k, enabled))
+    p.section("Motion")
+    switch = p.row("Reduce motion", Gtk.Switch(), "Keep the Dock still and switch pages instantly.")
+    prefs.bind("still", switch, "active", Gio.SettingsBindFlags.DEFAULT)
+
+    def sync(*_):
+        tint.set_sensitive(not (prefs.get_boolean("opaque") or prefs.get_boolean("contrast")))
+
+    handler = prefs.connect("changed", sync)
+    p.connect("destroy", lambda *_: prefs.disconnect(handler))
+    sync()
+    p.note("Reduce transparency and Increase contrast make the panels solid and disable tint.", "info")
 
 
 def desktop(p):
+    def wallpaper(key, value):
+        shell_config.update("wallpapers", [(key, value)])
+        p.prefs.cache.pop(DESKTOP, None)
+
     p.section("Wallpaper")
     display = p.get_display()
     monitors = [display.get_monitor(i).get_model() for i in range(display.get_n_monitors())]
     for monitor in dict.fromkeys(monitors):
         if not monitor:
             continue
-        base = f"/backdrop/screen0/monitor{monitor}/workspace0/"
+        base = backdrop_key(monitor)
         key = base + "last-image"
-        current = p.prefs.get(DESKTOP, key, str(BACKGROUNDS / "prism.jpg"))
+        current = shell_config.settings().get_value("wallpapers").unpack().get(key, str(BACKGROUNDS / "prism.jpg"))
 
         def choose(k=key):
             chooser = Gtk.FileChooserDialog(title="Choose wallpaper", transient_for=p.window,
@@ -118,24 +165,36 @@ def desktop(p):
             if path:
                 if not GdkPixbuf.Pixbuf.get_file_info(path)[0]:
                     raise ValueError("Choose a readable image.")
-                p.prefs.set(DESKTOP, k, path)
+                wallpaper(k, path)
                 p.window.reload_page()
 
         p.action(monitor, "Choose image…", choose, Path(current).name)
+        if GLib.getenv("TIDELIGHT_SESSION") == "wayland":
+            p.action("Follow light and dark mode", "Restore", lambda k=key: p.apply(
+                lambda: wallpaper(k, None), True))
+            continue
         p.select("Image layout", DESKTOP, base + "image-style",
-                 list(enumerate(("None", "Centered", "Tiled", "Stretched", "Scaled", "Zoomed", "Spanning"))), 5)
+                 list(enumerate(("None", "Centered", "Tiled", "Stretched", "Scaled", "Zoomed", "Spanning"))), 5,
+                 detail="Spanning across displays uses Xfdesktop.")
         p.action("Follow light and dark mode", "Restore", lambda k=key: p.apply(
-            lambda: p.prefs.set(DESKTOP, k, str(BACKGROUNDS / THEMES.get(
-                p.prefs.get(X, "/Net/ThemeName"), THEMES["Tidelight"])[1])), True))
+            lambda: wallpaper(k, str(BACKGROUNDS / THEMES.get(
+                Gtk.Settings.get_default().get_property("gtk-theme-name"), THEMES["Tidelight"])[1])), True))
+    if GLib.getenv("TIDELIGHT_SESSION") == "wayland":
+        p.section("Desktop files")
+        p.action("Desktop folder", "Open", lambda: Gio.Subprocess.new(
+            ["tidelight-files", GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)], 0),
+            "Files stay in your Desktop folder while icons are hidden.")
+        return
     p.section("Desktop icons")
     p.select("Show", DESKTOP, "/desktop-icons/style",
-             [(0, "No icons"), (1, "Minimized windows"), (2, "Files and launchers")], 0)
+             [(0, "No icons"), (1, "Minimized windows"), (2, "Files and launchers")], 0,
+             detail="Icons appear on the primary display. Hiding them keeps your files in the Desktop folder.")
     p.number("Icon size", DESKTOP, "/desktop-icons/icon-size", 48, 16, 192, "u")
     for key, name in (("home", "Home"), ("filesystem", "File system"), ("trash", "Trash"),
                       ("removable", "Removable devices")):
         p.switch(name, DESKTOP, "/desktop-icons/file-icons/show-" + key, key == "removable")
     p.section("Menus")
-    p.switch("Right-click application menu", DESKTOP, "/desktop-menu/show", True)
+    p.switch("Right-click desktop menu", DESKTOP, "/desktop-menu/show", True)
     p.switch("Middle-click window list", DESKTOP, "/windowlist-menu/show", True)
 
 
@@ -209,7 +268,7 @@ def keyboard(p):
 
 def shortcuts(p):
     channel = "xfce4-keyboard-shortcuts"
-    props = p.prefs.channel(channel)
+    props = {k: GLib.Variant("s", v) for k, v in shell_config.settings().get_value("shortcuts").unpack().items()}
     for prefix, heading in (("/commands/custom/", "Application shortcuts"),
                             ("/xfwm4/custom/", "Window shortcuts")):
         p.section(heading)
@@ -231,7 +290,7 @@ def shortcuts(p):
             writes = [(channel, base + key, command)]
             if old and old != key:
                 writes.append((channel, base + old))
-            p.prefs.change(writes)
+            shell_config.update("shortcuts", [(w[1], w[2] if len(w) == 3 else None) for w in writes])
             p.window.reload_page()
 
         if prefix.startswith("/commands"):
@@ -246,8 +305,8 @@ def shortcuts(p):
             controls.add(button("Edit", lambda k=accel, v=value.unpack(), fn=edit: p.apply(lambda: fn(k, v))))
 
             def remove(k=key, name=accel):
-                if p.form("Remove shortcut?", [], "Remove", name) is not None:
-                    p.prefs.reset(channel, k)
+                if p.form("Remove shortcut?", [], "Remove", name, destructive=True) is not None:
+                    shell_config.update("shortcuts", [(k, None)])
                     p.window.reload_page()
 
             controls.add(button("Remove shortcut", lambda fn=remove: p.apply(fn), "edit-delete"))
@@ -256,7 +315,7 @@ def shortcuts(p):
 
 def mouse(p):
     p.section("Pointer")
-    p.select("Cursor theme", X, "/Gtk/CursorThemeName", installed("icons", "cursors"), "DMZ-White")
+    p.select("Cursor theme", X, "/Gtk/CursorThemeName", installed("icons", "cursors"), "Bibata-Modern-Ice")
     p.number("Cursor size", X, "/Gtk/CursorThemeSize", 24, 0, 96, detail="Use 0 for the theme default.")
     p.number("Double-click time (ms)", X, "/Net/DoubleClickTime", 400, 100, 1500)
     p.number("Drag threshold (pixels)", X, "/Net/DndDragThreshold", 8, 1, 48)

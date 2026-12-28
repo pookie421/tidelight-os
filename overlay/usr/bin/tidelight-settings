@@ -51,7 +51,12 @@ class SettingsWindow(Gtk.ApplicationWindow):
             symbol = icon + "-symbolic"
             if not theme.has_icon(symbol):
                 symbol = icon if theme.has_icon(icon) else "preferences-system-symbolic"
-            line.add(Gtk.Image.new_from_icon_name(symbol, Gtk.IconSize.LARGE_TOOLBAR))
+            image = Gtk.Image.new_from_icon_name(symbol, Gtk.IconSize.BUTTON)
+            image.set_pixel_size(16)
+            image.set_valign(Gtk.Align.CENTER)
+            styled(image, "category")
+            styled(image, "category-" + name)
+            line.add(image)
             line.add(label(title))
             row.add(line)
             self.listing.add(row)
@@ -115,13 +120,17 @@ class SettingsWindow(Gtk.ApplicationWindow):
         page = self.page = Page(self, PAGES[self.current][0])
         self.viewport.add(page)
         self.scroll.get_vadjustment().set_value(0)
-        for module in (settings_desktop, settings_devices, settings_system):
+        modules = (settings_desktop, settings_devices, settings_system)
+        if GLib.getenv("TIDELIGHT_SESSION") == "wayland":
+            import wayland_settings
+            modules = (wayland_settings, *modules)
+        for module in modules:
             render = getattr(module, self.current, None)
             if callable(render):
                 try:
                     render(page)
                 except (GLib.Error, OSError, ValueError) as error:
-                    page.note(str(error))
+                    page.note(f"Could not load this page. {error}", "error")
                 break
         self.scroll.show_all()
 

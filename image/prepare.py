@@ -9,12 +9,14 @@ import shutil
 from struct import unpack_from
 from subprocess import CalledProcessError, check_output
 import sys
+import tarfile
 from zlib import crc32
 
 
 PACKAGES = {
     "tidelight-desktop": ("overlay", "desktop", "Tidelight OS desktop and distribution defaults"),
     "tidelight-live": ("image/live", "live", "Tidelight OS live installer"),
+    "tidelight-wayland": ("image/wayland", "wayland", "Prism session for Hyprland"),
 }
 MEDIA_FILES = (
     ".disk/info",
@@ -51,6 +53,15 @@ def display_wallpapers(destination):
         bitmap.savev(str(output / name), "jpeg", ["quality"], ["95"])
 
 
+def install_cursors(project, destination):
+    # Preserve Linux aliases even when the source checkout was unzipped on Windows.
+    archive = project / "image/artwork/Bibata-Modern-Ice.tar.xz"
+    if digest_file(archive, sha256()) != "a68cae60c4dc706350e194ebc91c5fe48bc7bc9d59e119555834a2a7ee5078ef":
+        raise ValueError("Unexpected Bibata cursor archive")
+    with tarfile.open(archive) as pack:
+        pack.extractall(destination / "usr/share/icons", filter="data")
+
+
 def package(project, destination, name, version, native=None):
     source, seed, description = PACKAGES[name]
     shutil.copytree(
@@ -85,7 +96,11 @@ def package(project, destination, name, version, native=None):
         if dependency:
             if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+", dependency) or dependency in dependencies:
                 raise ValueError(f"invalid or duplicate {seed} package: {dependency}")
-            dependencies.append(dependency)
+            if name == "tidelight-wayland" and dependency == "hyprland":
+                # Tidelight uses the Resolute Hyprlang window rule grammar.
+                dependencies.extend(["hyprland (>= 0.53.3)", "hyprland (<< 0.54)"])
+            else:
+                dependencies.append(dependency)
     if not dependencies:
         raise ValueError(f"{seed} package list is empty")
 
@@ -98,6 +113,10 @@ def package(project, destination, name, version, native=None):
     copyright_dir = destination / "usr/share/doc" / name
     copyright_dir.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(project / "LICENSE", copyright_dir / "copyright")
+    if name == "tidelight-desktop":
+        install_cursors(project, destination)
+        with (copyright_dir / "copyright").open("a") as stream:
+            stream.write("\n" + (copyright_dir / "artwork").read_text())
 
 
 def media(tree):
@@ -199,7 +218,7 @@ def main():
     packaging = commands.add_parser("package")
     packaging.add_argument("project", type=Path)
     packaging.add_argument("destination", type=Path)
-    packaging.add_argument("name", choices=PACKAGES)
+    packaging.add_argument("name", choices=PACKAGES.keys())
     packaging.add_argument("version")
     packaging.add_argument("--native", type=Path)
     commands.add_parser("wallpapers").add_argument("destination", type=Path)

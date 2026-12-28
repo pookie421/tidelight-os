@@ -23,7 +23,12 @@ inline W styled(W w, const char *cls) {
     gtk_style_context_add_class(gtk_widget_get_style_context(w), cls);
     return w;
 }
-inline void say(const string &msg) {
+inline void say(const string &msg, bool error = false) {
+    auto style = gtk_widget_get_style_context(status);
+    if (error)
+        gtk_style_context_add_class(style, "notice-error");
+    else
+        gtk_style_context_remove_class(style, "notice-error");
     gtk_label_set_text(GTK_LABEL(status), msg.c_str());
     gtk_widget_set_tooltip_text(status, msg.empty() ? nullptr : msg.c_str());
     gtk_widget_set_visible(status, !msg.empty());
@@ -31,7 +36,7 @@ inline void say(const string &msg) {
 inline bool failed(GError *e) {
     if (!e)
         return false;
-    say(e->message);
+    say(e->message, true);
     g_error_free(e);
     return true;
 }
@@ -78,6 +83,11 @@ inline W cluster(W parent) {
     W w = add(parent, styled(box(), "tool-group"));
     gtk_widget_set_valign(w, GTK_ALIGN_CENTER);
     gtk_box_set_spacing(GTK_BOX(w), 1);
+    return w;
+}
+inline W historyGroup(W parent) {
+    W w = styled(cluster(parent), "history-group");
+    gtk_box_set_spacing(GTK_BOX(w), 0);
     return w;
 }
 inline W overflow(W parent, const char *title = "More", const char *icon = "open-menu-symbolic") {
@@ -129,6 +139,7 @@ inline W entry(W parent, const char *hint, bool grow = true) {
     W w = add(parent, gtk_entry_new(), grow);
     gtk_entry_set_placeholder_text(GTK_ENTRY(w), hint);
     gtk_entry_set_width_chars(GTK_ENTRY(w), 10);
+    atk_object_set_name(gtk_widget_get_accessible(w), hint);
     return w;
 }
 inline string text(W e) { return gtk_entry_get_text(GTK_ENTRY(e)); }
@@ -141,10 +152,25 @@ inline W combo(W parent, const vector<string> &values) {
     return w;
 }
 inline int indexOf(W w) { return gtk_combo_box_get_active(GTK_COMBO_BOX(w)); }
-inline bool ask(const string &message, const char *ok = "Continue") {
+inline W emptyState(W parent, const char *icon, const char *title, const string &action, Action fn) {
+    W area = add(parent, styled(box(true), "empty-state"), true);
+    gtk_widget_set_halign(area, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(area, GTK_ALIGN_CENTER);
+    gtk_image_set_pixel_size(GTK_IMAGE(add(area, glyph(icon))), 80);
+    W label = add(area, styled(gtk_label_new(title), "app-title"));
+    gtk_label_set_line_wrap(GTK_LABEL(label), true);
+    gtk_label_set_justify(GTK_LABEL(label), GTK_JUSTIFY_CENTER);
+    styled(button(area, action, std::move(fn)), "suggested-action");
+    return area;
+}
+inline bool ask(const string &message, const char *ok, bool destructive = false) {
     W d = gtk_message_dialog_new(GTK_WINDOW(window), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION,
                                  GTK_BUTTONS_CANCEL, "%s", message.c_str());
-    gtk_dialog_add_button(GTK_DIALOG(d), ok, GTK_RESPONSE_ACCEPT);
+    W confirm = gtk_dialog_add_button(GTK_DIALOG(d), ok, GTK_RESPONSE_ACCEPT);
+    if (destructive)
+        styled(confirm, "destructive-action");
+    gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL);
+    gtk_widget_grab_focus(gtk_dialog_get_widget_for_response(GTK_DIALOG(d), GTK_RESPONSE_CANCEL));
     bool yes = gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_ACCEPT;
     gtk_widget_destroy(d);
     return yes;

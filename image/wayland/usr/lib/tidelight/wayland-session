@@ -1,0 +1,13 @@
+#!/bin/sh
+# Start the Prism desktop on Hyprland.
+set -eu
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Hyprland
+export XDG_SESSION_DESKTOP=tidelight-hyprland
+export TIDELIGHT_SESSION=wayland
+export XCURSOR_THEME=Bibata-Modern-Ice
+export XCURSOR_SIZE=24
+export HYPRCURSOR_THEME=Bibata-Modern-Ice
+export HYPRCURSOR_SIZE=24
+xdg-user-dirs-update
+exec /usr/bin/start-hyprland -- --config /usr/share/tidelight/hyprland.conf

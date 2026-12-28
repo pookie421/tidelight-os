@@ -1,4 +1,16 @@
-# Tidelight OS 2.6 Beta 3 screenshots
+# Tidelight screenshots
+
+## Beta 4 desktop
+
+[Beta 4 BIOS boot menu](beta4/bios.png) · [Beta 4 UEFI boot menu](beta4/uefi.png) · [Release notes](../releases/2.6-beta4.md)
+
+These [Phase 4 captures](../roadmap/desktop-independence.md#phase-4--files-and-removable-storage) show the desktop carried into Beta 4. The drive and file samples come from a disposable VM.
+
+[![Neutral Prism desktop on Wayland](../roadmap/screenshots/phase4-desktop.png)](../roadmap/screenshots/phase4-desktop.png)
+
+[Desktop menu](../roadmap/screenshots/phase4-menu.png) · [Files](../roadmap/screenshots/phase4-files.png) · [Properties](../roadmap/screenshots/phase4-properties.png) · [Connected drives](../roadmap/screenshots/phase4-drives.png) · [Name conflict](../roadmap/screenshots/phase4-conflict.png)
+
+## Tidelight OS 2.6 Beta 3 screenshots
 
 These captures come from QEMU sessions running the [published Beta 3 ISO](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta3) and the system installed from it. Select an image to see it at full size.
 

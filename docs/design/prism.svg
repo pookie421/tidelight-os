@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 520" width="1440" height="520">
+  <title>Prism · tidal light</title>
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2=".93" y2=".37">
+      <stop stop-color="#081735"/><stop offset=".4" stop-color="#102c6b"/><stop offset="1" stop-color="#1458ce"/>
+    </linearGradient>
+    <linearGradient id="blue" x1=".16" y1=".85" x2=".76" y2=".05">
+      <stop stop-color="#0b235b"/><stop offset=".5" stop-color="#1b51d4"/><stop offset=".85" stop-color="#2389ff"/><stop offset="1" stop-color="#80e6ff"/>
+    </linearGradient>
+    <linearGradient id="spray" x1="0" y1="1" x2=".8" y2=".22">
+      <stop stop-color="#112e86"/><stop offset=".45" stop-color="#1764df"/><stop offset=".78" stop-color="#1ed1fa"/><stop offset="1" stop-color="#c3fff8"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1=".65" x2=".65" y2=".2">
+      <stop stop-color="#0b1d4c"/><stop offset=".55" stop-color="#142f94"/><stop offset="1" stop-color="#145fff"/>
+    </linearGradient>
+    <linearGradient id="deep" x1=".8" y1="0" x2=".2" y2=".95">
+      <stop stop-color="#1555e9"/><stop offset=".57" stop-color="#2736a3"/><stop offset="1" stop-color="#081644"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop stop-color="#3a77ff" stop-opacity="0"/><stop offset=".55" stop-color="#8afaff"/><stop offset="1" stop-color="#f2ffff"/>
+    </linearGradient>
+    <path id="star" d="M0-18Q1-2 15 0Q1 2 0 18Q-1 2-15 0Q-1-2 0-18Z" fill="#e2fcff"/>
+  </defs>
+  <rect width="1440" height="520" fill="url(#night)"/>
+  <path fill="url(#blue)" d="M230 520C620 518 663 14 1068 34C1247 43 1260 87 1440 2V520Z"/>
+  <path fill="url(#fold)" d="M257 520C644 534 693 26 1119 63L1440 190V520Z"/>
+  <path fill="url(#spray)" d="M174 520C760 511 650 72 1119 63C1256 61 1332 38 1440-56V520Z"/>
+  <path fill="url(#deep)" d="M390 520C784 421 643 113 1139 91C1293 84 1342 41 1440-38V520Z"/>
+  <path fill="url(#blue)" d="M350 520C884 442 835 142 1223 138Q1362 138 1440 72V520Z"/>
+  <path fill="url(#fold)" d="M372 520C838 464 973 175 1231 175Q1340 178 1440 131V520Z"/>
+  <path fill="url(#spray)" d="M550 520C984 489 1028 214 1440 163V520Z"/>
+  <path fill="url(#deep)" d="M574 520C1056 473 1167 196 1440 192V520Z"/>
+  <path fill="url(#blue)" d="M740 520C1078 507 1250 435 1440 247V520Z"/>
+  <path fill="url(#spray)" d="M868 520Q1310 491 1440 309V520Z"/>
+  <path fill="none" stroke="url(#rim)" stroke-width="2.5" d="M265 521C655 523 682 29 1102 64M605 520C1056 473 1167 196 1440 192"/>
+  <path fill="none" stroke="url(#rim)" d="M340 522C680 461 746-18 1050 35M64 520C711 546 612 122 1117 68M710 523Q1252 472 1440 262"/>
+  <use href="#star" transform="translate(675 148) scale(1.22)"/>
+  <use href="#star" transform="translate(711 122) scale(.42)"/>
+  <use href="#star" transform="translate(1353 296) scale(.79)"/>
+</svg>

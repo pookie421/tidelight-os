@@ -9,7 +9,21 @@ bash -n scripts/build-iso.sh
 sh -n image/brand-live.sh
 python3 -B scripts/check-build-source.py
 ./scripts/check-display.sh
+python3 -B scripts/design.py --check
 python3 -B scripts/check-apps.py
+if command -v c++ >/dev/null && command -v pkg-config >/dev/null && pkg-config --exists gio-2.0; then
+    (
+        work=$(mktemp -d)
+        trap 'rm -f "$work/file-operations"; rmdir "$work"' EXIT
+        c++ -std=c++17 -Wall -Wextra native/tests/file_operations.cpp \
+            $(pkg-config --cflags --libs gio-2.0) -o "$work/file-operations"
+        G_DEBUG=fatal-criticals "$work/file-operations"
+    )
+else
+    echo "Skipping native Files tests. Install a C++17 compiler, pkg-config and GIO development files."
+fi
+python3 -B scripts/check-desktop-model.py
+python3 -B scripts/check-prism-package.py
 python3 -B scripts/check-motion.py
 python3 -B scripts/check-panel-session.py
 python3 -B scripts/check-performance.py
@@ -41,7 +55,7 @@ import xml.etree.ElementTree as ET
 
 
 root = Path.cwd()
-payloads = (root / "overlay", root / "image/live")
+payloads = (root / "overlay", root / "image/live", root / "image/wayland")
 recipe = root / "image/prepare.py"
 errors = []
 
@@ -74,6 +88,11 @@ def luminance(value):
 for theme in ("Tidelight","Tidelight-Light"):
     css = (runtime / "share/themes" / theme / "gtk-3.0/gtk.css").read_text()
     palette = dict(re.findall(r"@define-color (tide_\w+) #([0-9a-fA-F]{6});", css))
+    if theme == "Tidelight":
+        for key in ("tide_surface", "tide_sidebar", "tide_header_start", "tide_header_end",
+                    "tide_tray", "tide_tray_border"):
+            if len(set(bytes.fromhex(palette[key]))) != 1:
+                errors.append(f"Dark Prism surface {key} must be neutral gray")
     for bg in ("tide_paper", "tide_surface", "tide_sidebar", "tide_hover"):
         for fg in ("tide_ink", "tide_muted"):
             low,high = sorted(luminance(palette[color]) for color in (bg,fg))
@@ -95,6 +114,8 @@ for path in (recipe, *(root / "scripts").glob("*.py")):
 
 
 def installed_path_exists(target):
+    if target == "/usr/bin/start-hyprland":
+        return "hyprland" in (root / "image/wayland.packages").read_text().splitlines()
     # The ISO builder compiles these directly into the desktop package.
     if target.startswith("/usr/bin/tidelight-"):
         name = target.removeprefix("/usr/bin/tidelight-")
@@ -200,13 +221,22 @@ else:
         if pretty not in (root / label).read_text():
             errors.append(f"Release mismatch in {label}. Expected {pretty}")
     with TemporaryDirectory() as directory:
-        for name in ("tidelight-desktop", "tidelight-live"):
+        for name in ("tidelight-desktop", "tidelight-live", "tidelight-wayland"):
             result = subprocess.run(
                 [sys.executable, recipe, "package", root, Path(directory) / name, name, package_version],
                 check=False,
             )
             if result.returncode:
                 errors.append(f"Could not stage the {name} package")
+        cursors = Path(directory) / "tidelight-desktop/usr/share/icons/Bibata-Modern-Ice/cursors"
+        for shape in ("left_ptr", "default", "pointer", "text", "wait", "crosshair"):
+            path = cursors / shape
+            if not path.is_file() or not path.resolve().is_relative_to(cursors.resolve()):
+                errors.append(f"Missing or invalid Bibata cursor: {shape}")
+            else:
+                with path.open("rb") as cursor:
+                    if cursor.read(4) != b"Xcur":
+                        errors.append(f"Invalid Xcursor header: {shape}")
 
 link = re.compile(r"\[[^\]\n]*\]\(<([^>\n]+)>\)|\[[^\]\n]*\]\(([^)\s]+)\)")
 markdown = [*root.glob("*.md"), *(root / "docs").rglob("*.md")]

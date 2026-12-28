@@ -15,6 +15,8 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("GdkX11", "3.0")
 from gi.repository import Gdk, GdkPixbuf, GdkX11, Gio, GLib, Gtk, Pango, Wnck
 
+import shell_preferences as shell_config
+from appearance import ThemeBridge, set_theme
 from backdrop import Desktop, intersection
 from desktop_fast import bgra
 from glass_settings import settings
@@ -288,6 +290,8 @@ def identify(win):
             ("tidelight-launcher","applications","Applications"),("calamares","installer","Installer")):
         if marker in token:
             return key,name
+    if "prism-session" in token or "tidelight-prism" in token:
+        return "prism", title or "Prism"
     if title in ("Tidelight Hub","Tidelight Software","Applications"):
         return {"Tidelight Hub":"os","Tidelight Software":"software","Applications":"applications"}[title],title
     return app or title, (app or title or "Window").removesuffix(".py")[:19]
@@ -507,6 +511,11 @@ class Shell:
         screen.connect("size-changed",self.relayout)
         screen.connect("composited-changed",self.appearance)
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.theme_bridge = ThemeBridge(self.bus)
+        self.config = shell_config.settings()
+        self.x11_preferences = shell_config.X11Preferences(self.config)
+        for key in ("dock-size", "dock-pins"):
+            self.config.connect("changed::" + key, self.relayout)
         self.bus.signal_subscribe(
             None,"org.xfce.Xfconf","PropertyChanged","/org/xfce/Xfconf","xfce4-desktop",
             Gio.DBusSignalFlags.NONE,self.workspace)
@@ -798,7 +807,7 @@ class Shell:
                 for win in items:
                     app,name = identify(win)
                     if app in ("files","web","notes","terminal","preview","calculator","screenshot","settings","applications","software","os","installer"):
-                        icon = symbol({"os":"wave","installer":"software","settings":"controls"}.get(app,app))
+                        icon = symbol({"os":"wave","installer":"software"}.get(app,app))
                     else:
                         icon = Gtk.Label(label=name[:1].upper())
                         icon.set_size_request(20,20)
@@ -895,8 +904,8 @@ class Shell:
             ("Applications…", lambda: launch(SEARCH), "view-app-grid", "Super+Space"),
             ("Tidelight Help", lambda: launch(HUB, "--help-page"), "help-browser"),
             None,
-            ("Lock Screen", lambda: launch("xflock4"), "system-lock-screen", "Super+L"),
-            ("Log Out or Shut Down…", lambda: launch("xfce4-session-logout"), "system-shutdown")])
+            ("Lock Screen", lambda: shell_config.open_page("lock") if shell_config.PRISM else launch("xflock4"), "system-lock-screen", "Super+L"),
+            ("Log Out or Shut Down…", lambda: shell_config.open_page("session") if shell_config.PRISM else launch("xfce4-session-logout"), "system-shutdown")])
 
     def application_menu(self, b):
         w = self.active
@@ -1010,6 +1019,11 @@ class Shell:
                                      lambda _:launch(SETTINGS,"power"))
                 self.charge.set_size_request(57,-1)
                 row.add(self.charge)
+        if shell_config.PRISM:
+            for page, title, name in (("tray", "Status Items", "go-down-symbolic"),
+                                      ("notifications", "Notifications", "preferences-system-notifications-symbolic")):
+                image = Gtk.Image.new_from_icon_name(name, Gtk.IconSize.BUTTON)
+                row.add(button(image, title, lambda _, action=page: shell_config.open_page(action)))
         row.add(button(symbol("controls"),"Control Center",self.controls))
         row.add(separator())
         self.time = button("","Calendar",self.calendar,"time")
@@ -1035,7 +1049,7 @@ class Shell:
         view.box.add(title)
         grid = Gtk.Grid(column_spacing=7,row_spacing=7,column_homogeneous=True)
         for i,(name,icon,command) in enumerate([
-                ("Network","network-wired-symbolic","network"),
+                ("Network","network-wireless-symbolic","network"),
                 ("Sound","audio-volume-high-symbolic","sound"),
                 ("Displays","video-display-symbolic","displays"),
                 ("Power","battery-symbolic","power"),
@@ -1055,22 +1069,12 @@ class Shell:
         switch.set_active(on("gtk-theme-name")=="Tidelight-Light")
         switch.get_accessible().set_name("Light mode")
 
-        def mode_applied(bus, result, *_):
-            try:
-                bus.call_finish(result)
-            except GLib.Error as error:
-                print(f"Tidelight could not switch theme: {error}", file=sys.stderr)
-                if switch.get_mapped():
-                    sync_mode()
-
         def change_mode(widget, _):
-            # Send rapid toggles in order on the same connection. The GTK
-            # notification below also covers changes from Settings.
-            theme = "Tidelight-Light" if widget.get_active() else "Tidelight"
-            self.bus.call("org.xfce.Xfconf", "/org/xfce/Xfconf", "org.xfce.Xfconf",
-                          "SetProperty", GLib.Variant("(ssv)", (
-                              "xsettings", "/Net/ThemeName", GLib.Variant("s", theme))),
-                          None, Gio.DBusCallFlags.NONE, 3000, None, mode_applied)
+            try:
+                set_theme("Tidelight-Light" if widget.get_active() else "Tidelight")
+            except ValueError as error:
+                print(error, file=sys.stderr)
+                sync_mode()
 
         switch_handler = switch.connect("notify::active", change_mode)
 
@@ -1105,7 +1109,7 @@ class Shell:
         row.pack_start(tint,True,True,0)
         row.add(Gtk.Label(label="Tinted"))
         view.box.add(row)
-        view.box.add(button("Glass and Accessibility…","Glass and Accessibility",
+        view.box.add(button("Prism glass…","Prism glass",
                             lambda _:open_tool(SETTINGS,"glass"),"tool"))
         view.present_at(self.area)
 
@@ -1142,6 +1146,11 @@ class Shell:
                 ("software","Software",("tidelight-software",)),("os","Tidelight Hub",(HUB,)),
                 ("settings","Settings",(SETTINGS,)),("trash","Trash",("tidelight-files","trash:///"))]
         cap = 38 if self.area.height <= 720 else 48 if self.area.height <= 800 else 60
+        available = {app[0]: app for app in apps}
+        apps = [available[k] for k in dict.fromkeys(self.config.get_strv("dock-pins")) if k in available]
+        if not apps:
+            apps = [available["applications"]]
+        cap = min(cap, self.config.get_int("dock-size") or cap)
         self.icon_size = max(22,min(cap,(self.area.width-80)//len(apps)-12))
         for key,title,cmd in apps:
             if key=="trash":

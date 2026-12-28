@@ -13,11 +13,8 @@ def stage(source, target):
         shutil.copyfile(file, target / file.name)
 
     # Explorer can omit links or extract the link target as a plain text file.
-    places = target / "overlay/usr/share/icons/Tidelight/scalable/places"
     branding = target / "image/live/etc/calamares/branding/tidelight"
     for link, destination in (
-        (places / "folder.svg", "../../../hicolor/scalable/apps/tidelight-files.svg"),
-        (places / "user-home.svg", "../../../hicolor/scalable/apps/tidelight-files.svg"),
         (branding / "tidelight-os.svg", "/usr/share/icons/hicolor/scalable/apps/tidelight-os.svg"),
     ):
         link.parent.mkdir(parents=True, exist_ok=True)

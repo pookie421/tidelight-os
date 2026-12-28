@@ -9,8 +9,10 @@
 | Run or report a desktop or installer test | [Testing guide](testing/README.md) |
 | Understand the ISO, overlay, and desktop | [Developer guide](development/README.md) · [Architecture](development/architecture.md) |
 | Follow planned desktop, installer, and package updates | [Roadmap](roadmap/README.md) |
-| Try 2.6 Beta 3 | [Release notes](releases/2.6-beta3.md) · [Daily use plan](roadmap/daily-use.md) |
+| Try 2.6 Beta 4 | [Release notes](releases/2.6-beta4.md) · [Desktop independence](roadmap/desktop-independence.md) |
+| Review 2.6 Beta 3 | [Release notes](releases/2.6-beta3.md) · [Daily use plan](roadmap/daily-use.md) |
 | Check what's in Update 2.5 and which tests ran | [Update 2.5 notes](releases/2.5.md) |
 | Look up the previous source preview | [1.1 release notes](releases/1.1.md) |
-| See the desktop | [Beta 3 screenshots](media/README.md) · [Legacy screenshots](media/legacy.md) · [Artwork notes](media/README.md#window-decorations) |
+| Design a Tidelight interface | [Prism UI/UX master specification, screenshots and components](design/README.md) |
+| See the desktop | [Desktop screenshots](media/README.md) · [Legacy screenshots](media/legacy.md) · [Artwork notes](media/README.md#window-decorations) |
 | Report a security issue privately | [Security policy](../SECURITY.md) |

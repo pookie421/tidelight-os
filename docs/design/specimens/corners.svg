@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="257" viewBox="0 0 1080 257" font-family="Arial, sans-serif">
+<title>Prism / corners</title>
+<rect x="0" y="0" width="1080" height="257" rx="20" fill="#eff4fa" stroke="none" stroke-width="1"/>
+<rect x="28" y="37" width="225" height="100" rx="12" fill="#fff" stroke="#165eb7" stroke-width="2"/>
+<text x="32" y="185" font-size="23" font-weight="600" fill="#142032" text-anchor="start">Keycap</text>
+<text x="32" y="218" font-size="22" font-weight="400" fill="#47586d" text-anchor="start">6 px</text>
+<rect x="292" y="37" width="225" height="100" rx="20" fill="#fff" stroke="#165eb7" stroke-width="2"/>
+<text x="296" y="185" font-size="23" font-weight="600" fill="#142032" text-anchor="start">Control</text>
+<text x="296" y="218" font-size="22" font-weight="400" fill="#47586d" text-anchor="start">10 px</text>
+<rect x="556" y="37" width="225" height="100" rx="28" fill="#fff" stroke="#165eb7" stroke-width="2"/>
+<text x="560" y="185" font-size="23" font-weight="600" fill="#142032" text-anchor="start">Group</text>
+<text x="560" y="218" font-size="22" font-weight="400" fill="#47586d" text-anchor="start">14 px</text>
+<rect x="820" y="37" width="225" height="100" rx="40" fill="#fff" stroke="#165eb7" stroke-width="2"/>
+<text x="824" y="185" font-size="23" font-weight="600" fill="#142032" text-anchor="start">Drawer</text>
+<text x="824" y="218" font-size="22" font-weight="400" fill="#47586d" text-anchor="start">20 px</text>
+</svg>

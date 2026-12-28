@@ -4,6 +4,7 @@ from pathlib import Path
 import platform
 import shutil
 
+import shell_preferences as shell_config
 from settings_backend import command
 from settings_ui import combo, entry
 from workspace import button
@@ -15,6 +16,11 @@ PREFIX = "/xfce4-power-manager/"
 
 
 def power(p):
+    if shell_config.PRISM:
+        prefs = shell_config.settings()
+        p.section("Battery")
+        p.choice("Low battery alert", [(n, f"{n}%") for n in (5, 10, 15, 20, 25, 30)],
+                 prefs.get_int("battery-warning"), lambda n: prefs.set_int("battery-warning", int(n)))
     p.section("Energy")
     p.switch("Presentation mode", POWER, PREFIX + "presentation-mode", False, "Keep the display awake.")
     p.switch("Display power management", POWER, PREFIX + "dpms-enabled", True)
@@ -35,12 +41,29 @@ def power(p):
     p.number("Idle delay (minutes)", saver, "/saver/idle-activation/delay", 5, 1, 480)
     p.switch("Lock on screensaver activation", saver, "/lock/saver-activation/enabled", True)
     p.number("Lock delay (minutes)", saver, "/lock/saver-activation/delay", 0, 0, 480)
+    if shell_config.PRISM:
+        p.note("Prism requests a screen lock before sleep.")
+        return
     p.toggle("Lock on sleep", p.prefs.get(POWER, PREFIX + "lock-screen-suspend-hibernate", True),
              lambda v: p.prefs.change([(POWER, PREFIX + "lock-screen-suspend-hibernate", v),
                                        (saver, "/lock/sleep-activation", v), ("xfce4-session", "/shutdown/LockScreen", v)]))
 
 
 def notifications(p):
+    if shell_config.PRISM:
+        prefs = shell_config.settings()
+        p.section("Notification Center")
+        p.action("Recent notifications", "Open", lambda: shell_config.open_page("notifications"))
+        quiet = p.row("Do not disturb", Gtk.Switch(), "Silence banners while you work.")
+        prefs.bind("quiet", quiet, "active", Gio.SettingsBindFlags.DEFAULT)
+        p.choice("Default banner duration", [(s, f"{s} seconds") for s in (3, 5, 8, 15, 30, 60)],
+                 prefs.get_int("timeout"), lambda v: prefs.set_int("timeout", int(v)))
+        p.section("History")
+        p.toggle("Keep recent notifications", prefs.get_boolean("history"),
+                 lambda v: prefs.set_boolean("history", v), "History is cleared when you sign out.")
+        p.choice("Maximum entries", [(n, str(n)) for n in (10, 25, 50, 100, 200, 500)],
+                 prefs.get_int("history-limit"), lambda v: prefs.set_int("history-limit", int(v)))
+        return
     channel = "xfce4-notifyd"
     p.section("Banners")
     p.switch("Do not disturb", channel, "/do-not-disturb")
@@ -146,8 +169,12 @@ def session(p):
             marker.unlink(missing_ok=True)
 
     p.toggle("Show Tidelight Hub at sign-in", marker.is_file(), show_hub)
-    p.switch("Save session at logout", "xfce4-session", "/general/SaveOnExit")
-    p.switch("Confirm logout", "xfce4-session", "/general/PromptOnLogout", True)
+    if shell_config.PRISM:
+        p.action("Log out, restart or shut down", "Review…", lambda: shell_config.open_page("session"),
+                 "Save your work and close all windows before signing out.")
+    else:
+        p.switch("Save session at logout", "xfce4-session", "/general/SaveOnExit")
+        p.switch("Confirm logout", "xfce4-session", "/general/PromptOnLogout", True)
     p.section("Startup applications")
     autostart = CONFIG / "autostart"
     files = {}
@@ -295,7 +322,7 @@ def advanced(p):
         original = values[key]
         kind = original.get_type_string()
         if reset:
-            if p.form("Reset property?", [], "Reset", key) is not None:
+            if p.form("Reset property?", [], "Reset", key, destructive=True) is not None:
                 p.prefs.reset(current, key)
                 p.window.reload_page()
             return
@@ -331,12 +358,17 @@ def advanced(p):
 
 
 def media(p):
-    p.section("Tidelight Files")
     prefs = Gio.Settings.new("org.tidelight.files")
+    if shell_config.PRISM:
+        from removable import settings_page
+        settings_page(p, prefs)
+    p.section("Tidelight Files")
     p.toggle("Show hidden files in new windows", prefs.get_boolean("show-hidden"),
              lambda active: prefs.set_boolean("show-hidden", active))
     p.toggle("Open with one click", prefs.get_boolean("single-click"),
              lambda active: prefs.set_boolean("single-click", active))
+    if shell_config.PRISM:
+        return
     p.section("Removable storage")
     p.switch("Manage removable devices", "thunar", "/misc-volume-management", True)
     for name, title in (("automount-drives", "Mount drives when connected"),

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Stop with the session. Only start the fallback on a real desktop failure.
+if [ "${XDG_SESSION_TYPE:-x11}" = x11 ] && [ "${TIDELIGHT_DESKTOP:-}" != xfdesktop ]; then
+    /usr/lib/tidelight/prism-desktop &
+    child=$!
+    trap 'kill "$child" 2>/dev/null; exit 0' HUP INT TERM
+    wait "$child" && exit 0
+    status=$?
+    trap - HUP INT TERM
+    case "$status" in 129|143) exit 0 ;; esac
+fi
+# Keep the original desktop for unsupported wallpaper profiles and on startup failure.
+exec xfdesktop

@@ -76,6 +76,7 @@ gnome-themes-extra
 libgtk-3-bin
 python3
 python3-gi
+python3-dbus
 gir1.2-gtk-3.0
 orca
 # Engines used by the native Tidelight tools

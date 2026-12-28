@@ -1,52 +1,57 @@
-#include "ui.hpp"
+#include "file_tasks.hpp"
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
 
 constexpr auto attributes = "standard::name,standard::display-name,standard::type,standard::is-hidden,"
-                            "standard::size,standard::icon,time::modified,trash::orig-path";
+                            "standard::size,standard::icon,time::modified";
 using Paths = vector<string>;
 GSettings *prefs;
-const char *display() { return gdk_display_get_name(gdk_display_get_default()); }
-void service(const char *method, GVariant *args, const char *interface = "org.xfce.FileManager") {
-    GError *e = nullptr;
-    auto bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &e);
-    if (failed(e)) {
-        g_variant_unref(args);
-        return;
-    }
-    g_dbus_connection_call(
-        bus, "org.xfce.FileManager", "/org/xfce/FileManager", interface, method, args, nullptr,
-        G_DBUS_CALL_FLAGS_NONE, -1, nullptr,
-        +[](GObject *bus, GAsyncResult *result, gpointer) {
-            GError *e = nullptr;
-            auto reply = g_dbus_connection_call_finish(G_DBUS_CONNECTION(bus), result, &e);
-            if (reply)
-                g_variant_unref(reply);
-            failed(e);
-        },
-        nullptr);
-    g_object_unref(bus);
-}
-vector<const char *> pointers(const Paths &files) {
-    vector<const char *> out;
-    for (auto &f : files)
-        out.push_back(f.c_str());
-    out.push_back(nullptr);
-    return out;
-}
-void transfer(const Paths &files, string target, bool move) {
-    if (files.empty())
-        return;
-    service(move ? "MoveInto" : "CopyInto",
-            g_variant_new("(s^assss)", "/", pointers(files).data(), target.c_str(), display(), ""));
+using Op = fileops::Action;
+void transfer(const Paths &files, const string &target, bool move) {
+    if (!files.empty())
+        fileui::execute(move ? Op::Move : Op::Copy, files, target);
 }
 string fold(const string &s) { return take(g_utf8_casefold(s.c_str(), -1)); }
-enum Column { Name, Size, Modified, Uri, Folder, Hidden, Key, Bytes, Time, Icon, Origin, SortKey };
-W backButton, forwardButton;
+enum Column { Name, Size, Modified, Uri, Folder, Hidden, Key, Bytes, Time, Icon, SortKey };
+W backButton, forwardButton, nav, placesButton, createButton, filterButton;
+W parentButton, pathDivider, pathButton;
+constexpr int sortKeys[] = {Name, Bytes, Time};
+
+string folderName(GFile *file) {
+    if (g_file_peek_path(file) && g_str_equal(g_file_peek_path(file), g_get_home_dir()))
+        return "Home";
+    if (g_file_has_uri_scheme(file, "recent"))
+        return "Recent";
+    if (g_file_has_uri_scheme(file, "trash")) {
+        auto root = g_file_new_for_uri("trash:///");
+        bool trash = g_file_equal(root, file);
+        g_object_unref(root);
+        if (trash)
+            return "Trash";
+    }
+    auto name = take(g_file_get_basename(file));
+    return name.empty() ? "/" : take(g_filename_display_name(name.c_str()));
+}
+
+void newFolder(const string &uri) {
+    auto name = prompt("New folder", "New Folder");
+    if (!name.empty())
+        fileui::execute(Op::NewFolder, {uri}, name);
+}
+
+string quantity(size_t n, const char *singular, const char *plural) {
+    return std::to_string(n) + " " + (n == 1 ? singular : plural);
+}
 vector<std::pair<string, Action>> contextItems;
 struct Browser {
-    W page, tree, loc, query, fields, places;
+    W page, tree, loc, query, fields, places, sidebar, canvas;
+    W placesTitle, placeholder, illustration, heading, detail, recovery;
+    bool compact = false, showPlaces = false, hideSidebar = false;
+    bool loading = false, resumeField = false;
+    guint resizeTask = 0;
+    string parent, parentTitle, error;
+    Paths reselect;
     GtkListStore *store;
     GtkTreeModel *filtered;
     string uri, needle;
@@ -64,6 +69,8 @@ struct Browser {
     int column = Name;
     GtkSortType order = GTK_SORT_ASCENDING;
     ~Browser() {
+        if (resizeTask)
+            g_source_remove(resizeTask);
         stop();
         g_object_unref(filtered);
         g_object_unref(store);
@@ -95,8 +102,7 @@ struct Browser {
     }
     Paths selected(int col = Uri) {
         Paths result;
-        auto selection = gtk_tree_view_get_selection(GTK_TREE_VIEW(tree));
-        auto rows = gtk_tree_selection_get_selected_rows(selection, nullptr);
+        auto rows = gtk_tree_selection_get_selected_rows(selection(), nullptr);
         for (auto p = rows; p; p = p->next) {
             GtkTreeIter iter;
             if (gtk_tree_model_get_iter(filtered, &iter, static_cast<GtkTreePath *>(p->data)))
@@ -105,16 +111,189 @@ struct Browser {
         g_list_free_full(rows, reinterpret_cast<GDestroyNotify>(gtk_tree_path_free));
         return result;
     }
+    GtkTreeSelection *selection() const { return gtk_tree_view_get_selection(GTK_TREE_VIEW(tree)); }
+    bool inTrash() const { return uri.rfind("trash:", 0) == 0; }
+    bool canCreate() const { return !inTrash() && uri.rfind("recent:", 0) != 0 && error.empty(); }
+
+    void emptyView(const char *icon, int pixels, const char *title, const char *message,
+                   const char *action = nullptr) {
+        gtk_image_set_from_icon_name(GTK_IMAGE(illustration), icon, GTK_ICON_SIZE_DIALOG);
+        gtk_image_set_pixel_size(GTK_IMAGE(illustration), pixels);
+        auto style = gtk_widget_get_style_context(illustration);
+        if (error.empty())
+            gtk_style_context_remove_class(style, "warning");
+        else
+            gtk_style_context_add_class(style, "warning");
+        gtk_label_set_text(GTK_LABEL(heading), title);
+        gtk_label_set_text(GTK_LABEL(detail), message);
+        gtk_widget_set_visible(recovery, action != nullptr);
+        if (action) {
+            gtk_button_set_label(GTK_BUTTON(recovery), action);
+            if (gtk_widget_has_focus(tree))
+                gtk_widget_grab_focus(recovery);
+        }
+    }
     void count() {
-        if (page == current())
-            say(gtk_tree_model_iter_n_children(filtered, nullptr) ? ""
-                : needle.empty()                                  ? "Empty folder"
-                                                                  : "No matching files");
+        if (page != current())
+            return;
+        int n = gtk_tree_model_iter_n_children(filtered, nullptr);
+        int chosen = gtk_tree_selection_count_selected_rows(selection());
+        if (showPlaces) {
+            say("Choose a location");
+            return;
+        }
+        gtk_widget_set_sensitive(createButton, canCreate() && !loading);
+        gtk_widget_set_visible(placeholder, !n && !loading);
+        if (loading) {
+            say("Loading " + title + "…");
+            return;
+        }
+        if (!n) {
+            if (!error.empty())
+                emptyView("tidelight-warning-symbolic", 48, "Could not open folder", error.c_str(),
+                          "Try again");
+            else if (!needle.empty())
+                emptyView("edit-find-symbolic", 48, "No matching files",
+                          "Try a shorter name or clear the filter.", "Clear filter");
+            else if (inTrash())
+                emptyView("tidelight-trash", 72, "Trash is empty",
+                          "Items moved to Trash will appear here.");
+            else if (canCreate())
+                emptyView("tidelight-files", 72, "This folder is empty",
+                          "Drag files here to copy them.", "New folder…");
+            else
+                emptyView("tidelight-files", 72, "No recent files",
+                          "Files you open will appear here.");
+        }
+        string summary = quantity(n, "item", "items");
+        if (!error.empty())
+            summary = "Folder unavailable";
+        else if (!needle.empty())
+            summary = quantity(n, "match", "matches");
+        if (chosen)
+            summary = std::to_string(chosen) + " of " + summary + " selected";
+        auto view = GTK_TREE_VIEW(tree);
+        if (column == Bytes && !gtk_tree_view_column_get_visible(gtk_tree_view_get_column(view, 1)))
+            summary += order == GTK_SORT_ASCENDING ? "   ·   Smallest first" : "   ·   Largest first";
+        if (column == Time && !gtk_tree_view_column_get_visible(gtk_tree_view_get_column(view, 2)))
+            summary += order == GTK_SORT_ASCENDING ? "   ·   Oldest first" : "   ·   Newest first";
+        if (g_settings_get_boolean(prefs, "show-hidden"))
+            summary += "   ·   Hidden files shown";
+        say(summary, !error.empty());
+    }
+    void loadFailed(GError *e) {
+        busy = loading = false;
+        if (g_error_matches(e, G_IO_ERROR, G_IO_ERROR_NOT_FOUND))
+            error = "The folder may have been moved or renamed.";
+        else if (g_error_matches(e, G_IO_ERROR, G_IO_ERROR_PERMISSION_DENIED))
+            error = "You don’t have permission to view this folder.";
+        else
+            error = e->message;
+        count();
     }
     void updateHeader() {
         gtk_header_bar_set_title(GTK_HEADER_BAR(header), title.c_str());
         gtk_widget_set_sensitive(backButton, !history.empty());
         gtk_widget_set_sensitive(forwardButton, !future.empty());
+        gtk_widget_set_visible(nav, !compact);
+        gtk_widget_set_visible(placesButton, compact);
+        gtk_button_set_label(GTK_BUTTON(placesButton), showPlaces ? "Files" : "Places");
+        describe(placesButton, showPlaces ? "Files (F9)" : "Places (F9)");
+        gtk_widget_set_visible(createButton, !compact);
+        gtk_widget_set_visible(parentButton, !compact && !parent.empty());
+        gtk_widget_set_visible(pathDivider, !compact && !parent.empty());
+        gtk_label_set_text(GTK_LABEL(gtk_bin_get_child(GTK_BIN(parentButton))), parentTitle.c_str());
+        gtk_label_set_text(GTK_LABEL(gtk_bin_get_child(GTK_BIN(pathButton))),
+                           showPlaces ? "Places" : title.c_str());
+        describe(parentButton, "Go to " + parentTitle);
+        describe(pathButton, showPlaces ? "Return to files" : title + " · Edit location (Ctrl+L)");
+        auto style = gtk_widget_get_style_context(filterButton);
+        if (!showPlaces && gtk_widget_get_visible(fields) && gtk_widget_get_visible(query))
+            gtk_style_context_add_class(style, "filter-open");
+        else
+            gtk_style_context_remove_class(style, "filter-open");
+    }
+    void layout() {
+        gtk_widget_set_visible(placesTitle, !compact);
+        gtk_widget_set_visible(sidebar, compact ? showPlaces : !hideSidebar);
+        gtk_widget_set_visible(canvas, !showPlaces);
+        gtk_box_set_child_packing(GTK_BOX(gtk_widget_get_parent(sidebar)), sidebar,
+                                  compact, true, 0, GTK_PACK_START);
+        if (page == current()) {
+            updateHeader();
+            count();
+        }
+    }
+    void togglePlaces() {
+        if (!compact) {
+            hideSidebar = !hideSidebar;
+            layout();
+            return;
+        }
+        if (!showPlaces)
+            resumeField = gtk_widget_has_focus(query) || gtk_widget_has_focus(loc);
+        showPlaces = !showPlaces;
+        layout();
+        if (showPlaces)
+            gtk_widget_child_focus(places, GTK_DIR_TAB_FORWARD);
+        else if (resumeField && gtk_widget_get_visible(fields))
+            gtk_widget_grab_focus(gtk_widget_get_visible(query) ? query : loc);
+        else {
+            // GtkTreeView can select the first row on focus. Returning from
+            // Places must not silently add an item to a future file operation.
+            bool empty = !gtk_tree_selection_count_selected_rows(selection());
+            gtk_widget_grab_focus(tree);
+            if (empty)
+                gtk_tree_selection_unselect_all(selection());
+        }
+    }
+    void resize(int width) {
+        auto view = GTK_TREE_VIEW(tree);
+        auto modified = gtk_tree_view_get_column(view, 2);
+        auto size = gtk_tree_view_get_column(view, 1);
+        if (compact == (width < 760) && gtk_tree_view_column_get_visible(modified) == (width >= 500) &&
+            gtk_tree_view_column_get_visible(size) == (width >= 380))
+            return;
+        gtk_tree_view_column_set_visible(modified, width >= 500);
+        gtk_tree_view_column_set_visible(size, width >= 380);
+        if (compact != (width < 760)) {
+            compact = width < 760;
+            showPlaces = false;
+            layout();
+        } else
+            count();
+    }
+    // GTK 3 can discard a child's resize request during its parent's allocation.
+    // Apply only the latest width once allocation has finished.
+    void queueResize() {
+        if (resizeTask)
+            return;
+        resizeTask = g_idle_add(+[](gpointer data) -> gboolean {
+            auto b = static_cast<Browser *>(data);
+            b->resizeTask = 0;
+            int width = gtk_widget_get_allocated_width(b->page);
+            if (width > 1)
+                b->resize(width);
+            return false;
+        }, this);
+    }
+    void closeFields() {
+        set(query, "");
+        reveal(fields, false);
+        updateHeader();
+        gtk_widget_grab_focus(tree);
+    }
+    void sort(int key) {
+        order = key == column && order == GTK_SORT_ASCENDING ? GTK_SORT_DESCENDING : GTK_SORT_ASCENDING;
+        column = key;
+        if (!batch)
+            gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(store), column, order);
+        for (int i = 0; i < 3; ++i) {
+            auto c = gtk_tree_view_get_column(GTK_TREE_VIEW(tree), i);
+            gtk_tree_view_column_set_sort_indicator(c, sortKeys[i] == column);
+            gtk_tree_view_column_set_sort_order(c, order);
+        }
+        count();
     }
     void insert(GFile *dir, GFileInfo *info) {
         auto child = g_file_get_child(dir, g_file_info_get_name(info));
@@ -136,7 +315,7 @@ struct Browser {
             Modified, stamp.c_str(), Uri, path.c_str(), Folder, folder, Hidden,
             g_file_info_get_is_hidden(info), Key, key.c_str(), Bytes, size, Time,
             g_file_info_get_attribute_uint64(info, "time::modified"), Icon, g_file_info_get_icon(info),
-            Origin, g_file_info_get_attribute_byte_string(info, "trash::orig-path"), SortKey, sortKey.c_str(), -1);
+            SortKey, sortKey.c_str(), -1);
     }
 
     void scheduleChanges() {
@@ -217,7 +396,15 @@ struct Browser {
         g_clear_pointer(&pending, g_ptr_array_unref);
         batch = 0;
         gtk_tree_sortable_set_sort_column_id(GTK_TREE_SORTABLE(store), column, order);
-        busy = false;
+        for (auto &path : reselect) {
+            GtkTreeIter visible;
+            auto found = rows.find(path);
+            if (found != rows.end() && gtk_tree_model_filter_convert_child_iter_to_iter(
+                    GTK_TREE_MODEL_FILTER(filtered), &visible, &found->second))
+                gtk_tree_selection_select_iter(selection(), &visible);
+        }
+        reselect.clear();
+        busy = loading = false;
         count();
         scheduleChanges();
         return false;
@@ -231,21 +418,36 @@ struct Browser {
             history.push_back(uri);
             future.clear();
         }
+        loading = busy = true;
+        error.clear();
         if (next != uri)
+            reselect.clear();
+        else if (reselect.empty())
+            reselect = selected();
+        if (showPlaces) {
+            showPlaces = false;
+            layout();
+        }
+        if (next != uri) {
             set(query, "");
+            reveal(fields, false);
+        }
         uri = next;
         set(loc, take(g_file_get_parse_name(dir)));
-        auto name = take(g_file_get_basename(dir));
-        if (name.empty())
-            name = "/";
-        title = text(loc) == g_get_home_dir() ? "Home" : name;
+        title = folderName(dir);
+        parent.clear();
+        parentTitle.clear();
+        if (auto up = g_file_get_parent(dir)) {
+            parent = take(g_file_get_uri(up));
+            parentTitle = folderName(up);
+            g_object_unref(up);
+        }
         gtk_places_sidebar_set_location(GTK_PLACES_SIDEBAR(places), dir);
         tabTitle(page, title);
         if (current() == page)
             updateHeader();
         gtk_list_store_clear(store);
-        say("Loading…");
-        busy = true;
+        count();
         // Start watching before enumeration so changes during a long load are replayed.
         monitor = g_file_monitor_directory(dir, G_FILE_MONITOR_NONE, cancel, nullptr);
         if (monitor)
@@ -279,11 +481,12 @@ struct Browser {
                                 static_cast<Browser *>(g_async_result_get_user_data(G_ASYNC_RESULT(t)));
                             GError *e = nullptr;
                             g_file_mount_enclosing_volume_finish(G_FILE(obj), res, &e);
-                            if (!g_cancellable_is_cancelled(g_task_get_cancellable(t)) &&
-                                (!e || g_error_matches(e, G_IO_ERROR, G_IO_ERROR_ALREADY_MOUNTED)))
-                                b->visit(b->uri, false, false);
-                            else if (e)
-                                say(e->message);
+                            if (!g_cancellable_is_cancelled(g_task_get_cancellable(t))) {
+                                if (!e || g_error_matches(e, G_IO_ERROR, G_IO_ERROR_ALREADY_MOUNTED))
+                                    b->visit(b->uri, false, false);
+                                else
+                                    b->loadFailed(e);
+                            }
                             g_clear_error(&e);
                             g_object_unref(t);
                         },
@@ -291,8 +494,11 @@ struct Browser {
                     g_object_unref(op);
                     return;
                 }
-                if (failed(e))
+                if (e) {
+                    b->loadFailed(e);
+                    g_error_free(e);
                     return;
+                }
                 auto sortable = GTK_TREE_SORTABLE(b->store);
                 gtk_tree_sortable_get_sort_column_id(sortable, &b->column, &b->order);
                 gtk_tree_sortable_set_sort_column_id(sortable, GTK_TREE_SORTABLE_UNSORTED_SORT_COLUMN_ID,
@@ -368,6 +574,7 @@ struct Browser {
                 }
             },
             +[](GtkClipboard *, gpointer p) { delete static_cast<Clip *>(p); }, new Clip{paths, cut});
+        say(quantity(paths.size(), "item", "items") + (cut ? " ready to move" : " copied to clipboard"));
     }
     void paste() {
         auto clip = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
@@ -393,44 +600,77 @@ struct Browser {
                 paths.push_back(list[i]);
             g_strfreev(list);
         }
-        if (!paths.empty() && (!cut || ask("Move " + std::to_string(paths.size()) + " items here?")))
+        if (!paths.empty() &&
+            (!cut || ask("Move " + quantity(paths.size(), "item", "items") + " here?", "Move")))
             transfer(paths, uri, cut);
     }
 };
 Browser *active() { return static_cast<Browser *>(g_object_get_data(G_OBJECT(current()), "browser")); }
+void showContext(GtkTreeView *tree, GdkEvent *event) {
+    auto b = active();
+    int n = gtk_tree_selection_count_selected_rows(b->selection());
+    auto menu = gtk_menu_new();
+    for (auto &[label, fn] : contextItems) {
+        if (!n && label != "Paste" && label != "New folder" && label != "Open in Terminal")
+            continue;
+        if (n != 1 && (label == "Rename" || label == "Properties" || label == "Extract"))
+            continue;
+        if (label == "Rename" && !b->canCreate())
+            continue;
+        if ((label == "Restore" && !b->inTrash()) || (label == "Move to Trash" && b->inTrash()))
+            continue;
+        if ((label == "New folder" || label == "Paste") && !b->canCreate())
+            continue;
+        auto option = gtk_menu_item_new_with_label(label.c_str());
+        on(option, "activate", fn);
+        gtk_menu_shell_append(GTK_MENU_SHELL(menu), option);
+    }
+    gtk_menu_attach_to_widget(GTK_MENU(menu), GTK_WIDGET(tree), nullptr);
+    on(menu, "selection-done", [menu] { gtk_widget_destroy(menu); });
+    gtk_widget_show_all(menu);
+    if (event) {
+        gtk_menu_popup_at_pointer(GTK_MENU(menu), event);
+        return;
+    }
+    GtkTreePath *cursor = nullptr;
+    gtk_tree_view_get_cursor(tree, &cursor, nullptr);
+    GdkRectangle cell{12, 6, 1, 1};
+    if (cursor) {
+        gtk_tree_view_get_cell_area(tree, cursor, gtk_tree_view_get_column(tree, 0), &cell);
+        gtk_tree_path_free(cursor);
+    }
+    gtk_menu_popup_at_rect(GTK_MENU(menu), gtk_tree_view_get_bin_window(tree), &cell,
+                           GDK_GRAVITY_SOUTH_WEST, GDK_GRAVITY_NORTH_WEST, nullptr);
+    gtk_menu_shell_select_first(GTK_MENU_SHELL(menu), true);
+}
+
 void tab(string path) {
     auto b = new Browser{};
     b->page = box(true);
+    gtk_box_set_spacing(GTK_BOX(b->page), 0);
     g_object_set_data_full(
         G_OBJECT(b->page), "browser", b, +[](gpointer p) { delete static_cast<Browser *>(p); });
-    W row = add(b->page, box());
-    b->fields = styled(row, "utility-strip");
-    gtk_widget_set_no_show_all(row, true);
-    b->loc = entry(row, "Path or network URL");
-    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(b->loc), GTK_ENTRY_ICON_PRIMARY, "folder-symbolic");
-    b->query = entry(row, "Filter");
-    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(b->query), GTK_ENTRY_ICON_PRIMARY, "edit-find-symbolic");
-    iconButton(row, "window-close-symbolic", "Hide location and filter", [b] {
-        set(b->query, "");
-        reveal(b->fields, false);
-        gtk_widget_grab_focus(b->tree);
-    });
     W layout = add(b->page, box(), true);
     gtk_box_set_spacing(GTK_BOX(layout), 0);
-    W places = b->places = add(layout, gtk_places_sidebar_new());
+    b->sidebar = add(layout, styled(box(true), "files-sidebar"));
+    gtk_box_set_spacing(GTK_BOX(b->sidebar), 0);
+    b->placesTitle = add(b->sidebar, styled(gtk_label_new("Places"), "places-title"));
+    gtk_label_set_xalign(GTK_LABEL(b->placesTitle), 0);
+    W places = b->places = add(b->sidebar, gtk_places_sidebar_new(), true);
     gtk_widget_set_hexpand(places, false);
-    gtk_widget_set_size_request(places, 182, -1);
+    gtk_widget_set_size_request(places, 196, -1);
     styled(places, "places");
     gtk_places_sidebar_set_show_trash(GTK_PLACES_SIDEBAR(places), true);
     gtk_places_sidebar_set_show_recent(GTK_PLACES_SIDEBAR(places), false);
     g_signal_connect(places, "open-location",
                      G_CALLBACK(+[](GtkPlacesSidebar *, GFile *f, GtkPlacesOpenFlags, Browser *b) {
                          b->visit(take(g_file_get_uri(f)));
+                         gtk_widget_grab_focus(b->tree);
                      }),
                      b);
-    b->store = gtk_list_store_new(12, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING,
+    b->store = gtk_list_store_new(11, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING, G_TYPE_STRING,
                                   G_TYPE_BOOLEAN, G_TYPE_BOOLEAN, G_TYPE_STRING, G_TYPE_INT64,
-                                  G_TYPE_UINT64, G_TYPE_ICON, G_TYPE_STRING, G_TYPE_STRING);
+                                  G_TYPE_UINT64, G_TYPE_ICON, G_TYPE_STRING);
     auto sortable = GTK_TREE_SORTABLE(b->store);
     gtk_tree_sortable_set_sort_func(
         sortable, Name,
@@ -464,7 +704,21 @@ void tab(string path) {
     b->tree = gtk_tree_view_new_with_model(b->filtered);
     auto tree = GTK_TREE_VIEW(b->tree);
     g_settings_bind(prefs, "single-click", tree, "activate-on-single-click", G_SETTINGS_BIND_GET);
-    gtk_tree_selection_set_mode(gtk_tree_view_get_selection(tree), GTK_SELECTION_MULTIPLE);
+    atk_object_set_name(gtk_widget_get_accessible(b->tree), "Folder contents");
+    gtk_tree_selection_set_mode(b->selection(), GTK_SELECTION_MULTIPLE);
+    // Filenames may contain markup characters. Use plain text for the full name.
+    gtk_widget_set_has_tooltip(b->tree, true);
+    g_signal_connect(tree, "query-tooltip", G_CALLBACK(+[](GtkTreeView *tree, gint x, gint y,
+            gboolean keyboard, GtkTooltip *tooltip, Browser *b) -> gboolean {
+        GtkTreeIter iter;
+        GtkTreePath *path;
+        if (!gtk_tree_view_get_tooltip_context(tree, &x, &y, keyboard, nullptr, &path, &iter))
+            return false;
+        gtk_tooltip_set_text(tooltip, b->value(iter, Name).c_str());
+        gtk_tree_view_set_tooltip_row(tree, tooltip, path);
+        gtk_tree_path_free(path);
+        return true;
+    }), b);
     for (int i = 0; i < 3; i++) {
         auto c = gtk_tree_view_column_new();
         gtk_tree_view_column_set_title(c, i == 0 ? "Name" : i == 1 ? "Size" : "Modified");
@@ -476,36 +730,86 @@ void tab(string path) {
             gtk_tree_view_column_set_expand(c, true);
         }
         auto r = gtk_cell_renderer_text_new();
-        g_object_set(r, "ypad", 7, "xpad", 9, nullptr);
+        g_object_set(r, "ypad", 9, "xpad", i ? 14 : 4, nullptr);
+        if (i) {
+            gtk_tree_view_column_set_alignment(c, 1.0f);
+            g_object_set(r, "xalign", 1.0f, nullptr);
+        }
         if (!i)
             g_object_set(r, "ellipsize", PANGO_ELLIPSIZE_MIDDLE, nullptr);
         gtk_tree_view_column_pack_start(c, r, true);
         gtk_tree_view_column_add_attribute(c, r, "text", i);
         gtk_tree_view_append_column(tree, c);
-        int sort = i == 0 ? Name : i == 1 ? Bytes : Time;
         gtk_tree_view_column_set_clickable(c, true);
-        g_signal_connect(c, "clicked", G_CALLBACK(+[](GtkTreeViewColumn *, gpointer p) {
-                             auto b = active();
-                             if (b->batch) {
-                                 int next = GPOINTER_TO_INT(p);
-                                 b->order = next == b->column && b->order == GTK_SORT_ASCENDING
-                                                ? GTK_SORT_DESCENDING : GTK_SORT_ASCENDING;
-                                 b->column = next;
-                                 return;
-                             }
-                             auto sortable = GTK_TREE_SORTABLE(b->store);
-                             int col;
-                             GtkSortType order;
-                             gtk_tree_sortable_get_sort_column_id(sortable, &col, &order);
-                             gtk_tree_sortable_set_sort_column_id(sortable, GPOINTER_TO_INT(p),
-                                                                  col == GPOINTER_TO_INT(p) &&
-                                                                          order == GTK_SORT_ASCENDING
-                                                                      ? GTK_SORT_DESCENDING
-                                                                      : GTK_SORT_ASCENDING);
-                         }),
-                         GINT_TO_POINTER(sort));
+        gtk_tree_view_column_set_sort_indicator(c, i == 0);
+        gtk_tree_view_column_set_sort_order(c, GTK_SORT_ASCENDING);
+        g_signal_connect(c, "clicked", G_CALLBACK(+[](GtkTreeViewColumn *, gpointer key) {
+            active()->sort(GPOINTER_TO_INT(key));
+        }), GINT_TO_POINTER(sortKeys[i]));
     }
-    add(layout, styled(scroll(b->tree), "canvas"), true);
+    b->canvas = add(layout, box(true), true);
+    gtk_box_set_spacing(GTK_BOX(b->canvas), 0);
+    W row = add(b->canvas, box());
+    b->fields = styled(row, "utility-strip");
+    gtk_widget_set_no_show_all(row, true);
+    b->loc = entry(row, "Path or network URL");
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(b->loc), GTK_ENTRY_ICON_PRIMARY, "folder-symbolic");
+    b->query = entry(row, "Filter this folder");
+    gtk_entry_set_icon_from_icon_name(GTK_ENTRY(b->query), GTK_ENTRY_ICON_PRIMARY, "edit-find-symbolic");
+    iconButton(row, "window-close-symbolic", "Hide location and filter", [b] { b->closeFields(); });
+    W overlay = add(b->canvas, gtk_overlay_new(), true);
+    gtk_container_add(GTK_CONTAINER(overlay), styled(scroll(b->tree), "canvas"));
+    b->placeholder = styled(box(true), "files-placeholder");
+    gtk_overlay_add_overlay(GTK_OVERLAY(overlay), b->placeholder);
+    gtk_widget_set_halign(b->placeholder, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(b->placeholder, GTK_ALIGN_CENTER);
+    gtk_widget_set_margin_top(b->placeholder, 36);
+    gtk_widget_set_margin_start(b->placeholder, 12);
+    gtk_widget_set_margin_end(b->placeholder, 12);
+    b->illustration = add(b->placeholder, gtk_image_new());
+    b->heading = add(b->placeholder, styled(gtk_label_new(""), "app-title"));
+    b->detail = add(b->placeholder, styled(gtk_label_new(""), "muted"));
+    gtk_label_set_justify(GTK_LABEL(b->detail), GTK_JUSTIFY_CENTER);
+    gtk_label_set_line_wrap(GTK_LABEL(b->detail), true);
+    gtk_label_set_line_wrap_mode(GTK_LABEL(b->detail), PANGO_WRAP_WORD_CHAR);
+    gtk_label_set_max_width_chars(GTK_LABEL(b->detail), 36);
+    gtk_label_set_line_wrap(GTK_LABEL(b->heading), true);
+    gtk_label_set_justify(GTK_LABEL(b->heading), GTK_JUSTIFY_CENTER);
+    gtk_label_set_ellipsize(GTK_LABEL(b->detail), PANGO_ELLIPSIZE_END);
+    gtk_label_set_lines(GTK_LABEL(b->detail), 3);
+    b->recovery = styled(button(b->placeholder, "", [b] {
+        if (!b->error.empty())
+            b->visit(b->uri, false);
+        else if (!b->needle.empty())
+            b->closeFields();
+        else if (b->canCreate())
+            newFolder(b->uri);
+    }), "suggested-action");
+    gtk_widget_set_halign(b->recovery, GTK_ALIGN_CENTER);
+    for (auto w : {b->placeholder, b->sidebar, b->canvas}) {
+        gtk_widget_show_all(w);
+        gtk_widget_set_no_show_all(w, true);
+    }
+    gtk_widget_hide(b->placeholder);
+    g_signal_connect(b->page, "size-allocate", G_CALLBACK(+[](W, GtkAllocation *a, Browser *b) {
+        if (a->width > 1)
+            b->queueResize();
+    }), b);
+    g_signal_connect(b->selection(), "changed", G_CALLBACK(+[](GtkTreeSelection *, Browser *b) {
+        if (!b->loading)
+            b->count();
+    }), b);
+    on(b->page, "destroy", [b] {
+        g_signal_handlers_disconnect_by_data(b->selection(), b);
+        if (b->resizeTask) {
+            g_source_remove(b->resizeTask);
+            b->resizeTask = 0;
+        }
+    });
+    g_signal_connect(tree, "popup-menu", G_CALLBACK(+[](GtkTreeView *tree, gpointer) -> gboolean {
+        showContext(tree, nullptr);
+        return true;
+    }), nullptr);
     g_signal_connect(
         tree, "button-press-event",
         G_CALLBACK(+[](GtkTreeView *tree, GdkEventButton *e, gpointer) -> gboolean {
@@ -521,21 +825,7 @@ void tab(string path) {
                 gtk_tree_path_free(path);
             } else
                 gtk_tree_selection_unselect_all(gtk_tree_view_get_selection(tree));
-            auto menu = gtk_menu_new();
-            bool selected =
-                gtk_tree_selection_count_selected_rows(gtk_tree_view_get_selection(tree)) > 0;
-            for (auto &pair : contextItems) {
-                if (!selected && pair.first != "Paste" && pair.first != "New folder" &&
-                    pair.first != "Open in Terminal")
-                    continue;
-                auto option = gtk_menu_item_new_with_label(pair.first.c_str());
-                on(option, "activate", pair.second);
-                gtk_menu_shell_append(GTK_MENU_SHELL(menu), option);
-            }
-            gtk_menu_attach_to_widget(GTK_MENU(menu), GTK_WIDGET(tree), nullptr);
-            on(menu, "selection-done", [menu] { gtk_widget_destroy(menu); });
-            gtk_widget_show_all(menu);
-            gtk_menu_popup_at_pointer(GTK_MENU(menu), reinterpret_cast<GdkEvent *>(e));
+            showContext(tree, reinterpret_cast<GdkEvent *>(e));
             return true;
         }),
         nullptr);
@@ -560,11 +850,17 @@ void tab(string path) {
             g_object_unref(child);
             g_object_unref(f);
         }
-        b->visit(path);
         reveal(b->fields, false);
+        b->visit(path);
         gtk_widget_grab_focus(b->tree);
     });
     static GtkTargetEntry target = {const_cast<char *>("text/uri-list"), 0, 0};
+    g_signal_connect(tree, "drag-begin", G_CALLBACK(+[](W, GdkDragContext *, gpointer) {
+        say("Drag to copy to another folder");
+    }), nullptr);
+    g_signal_connect(tree, "drag-end", G_CALLBACK(+[](W, GdkDragContext *, Browser *b) {
+        b->count();
+    }), b);
     gtk_drag_source_set(b->tree, GDK_BUTTON1_MASK, &target, 1, GDK_ACTION_COPY);
     gtk_drag_dest_set(b->tree, GTK_DEST_DEFAULT_ALL, &target, 1, GDK_ACTION_COPY);
     g_signal_connect(
@@ -610,11 +906,28 @@ void tab(string path) {
 }
 int main(int argc, char **argv) {
     init("Files", "files", 1020, 610);
+    // Prism desktop uses the same GTK conflict dialogs and worker as Files.
+    if (argc >= 5 && string(argv[1]) == "--desktop-operation") {
+        string mode = argv[2];
+        if (mode != "move" && mode != "copy" && mode != "trash")
+            return 2;
+        Paths files(argv + 4, argv + argc);
+        bool complete = fileui::execute(mode == "move" ? Op::Move : mode == "copy" ? Op::Copy : Op::Trash,
+                                        files, argv[3]);
+        return complete ? 0 : 1;
+    }
     prefs = g_settings_new("org.tidelight.files");
     notebook();
-    W nav = cluster(tools);
+    styled(window, "files");
+    nav = historyGroup(tools);
+    placesButton = styled(button(tools, "Places", [] { active()->togglePlaces(); }), "flat");
+    styled(placesButton, "places-link");
+    gtk_button_set_image(GTK_BUTTON(placesButton), glyph("go-previous-symbolic"));
+    gtk_button_set_always_show_image(GTK_BUTTON(placesButton), true);
     auto fields = [](bool filter) {
         auto b = active();
+        if (b->showPlaces)
+            b->togglePlaces();
         reveal(b->fields, true);
         gtk_widget_set_visible(b->loc, !filter);
         gtk_widget_set_visible(b->query, filter);
@@ -624,27 +937,80 @@ int main(int argc, char **argv) {
             set(b->loc, take(g_file_get_parse_name(dir)));
             g_object_unref(dir);
         }
+        b->updateHeader();
         auto w = filter ? b->query : b->loc;
         gtk_widget_grab_focus(w);
         gtk_editable_select_region(GTK_EDITABLE(w), 0, -1);
     };
-    iconButton(trailing, "edit-find-symbolic", "Filter files", [=] { fields(true); });
+    W trail = styled(box(), "file-path");
+    gtk_box_set_spacing(GTK_BOX(trail), 0);
+    gtk_header_bar_set_custom_title(GTK_HEADER_BAR(header), trail);
+    auto goUp = [] {
+        auto b = active();
+        if (!b->parent.empty())
+            b->visit(b->parent);
+    };
+    parentButton = styled(button(trail, "Parent", goUp), "flat");
+    styled(parentButton, "parent-folder");
+    pathDivider = add(trail, glyph("go-next-symbolic"));
+    pathButton = styled(button(trail, "Folder", [=] {
+        if (active()->showPlaces)
+            active()->togglePlaces();
+        else
+            fields(false);
+    }), "flat");
+    for (auto w : {parentButton, pathButton}) {
+        auto label = GTK_LABEL(gtk_bin_get_child(GTK_BIN(w)));
+        gtk_label_set_ellipsize(label, PANGO_ELLIPSIZE_MIDDLE);
+        gtk_label_set_max_width_chars(label, w == parentButton ? 14 : 22);
+    }
+    auto create = [] {
+        auto b = active();
+        if (b->canCreate() && !b->loading && !b->showPlaces)
+            newFolder(b->uri);
+    };
+    createButton = iconButton(trailing, "folder-new-symbolic", "New folder", create);
+    filterButton = iconButton(trailing, "edit-find-symbolic", "Filter files", [=] {
+        auto b = active();
+        if (!b->showPlaces && gtk_widget_get_visible(b->fields) && gtk_widget_get_visible(b->query))
+            b->closeFields();
+        else
+            fields(true);
+    });
     W fileMenu = overflow(trailing, "File actions");
     command("View", "Go to location…", [=] { fields(false); }, "<Ctrl>l");
     command("View", "Filter files", [=] { fields(true); }, "<Ctrl>f");
     item(fileMenu, "Go to location…", [=] { fields(false); });
     auto action = [=](string group, string title, string key, Action fn) {
+        if (title == "Back" || title == "Forward") {
+            W entry = item(fileMenu, title, fn);
+            gtk_widget_set_no_show_all(entry, true);
+            on(fileMenu, "map", [entry, title] {
+                auto b = active();
+                gtk_widget_set_visible(entry, b->compact);
+                gtk_widget_set_sensitive(entry, !(title == "Back" ? b->history : b->future).empty());
+            });
+        }
         if (title == "Back")
             backButton = iconButton(nav, "go-previous-symbolic", title, fn);
         else if (title == "Forward")
             forwardButton = iconButton(nav, "go-next-symbolic", title, fn);
         else if (group == "View" || title == "New tab" || title == "New folder" ||
-                 title == "Connect to server…" || title == "Open in Terminal")
-            item(fileMenu, title, fn);
+                 title == "Connect to server…" || title == "Open in Terminal") {
+            auto entry = item(fileMenu, title, fn);
+            if (title == "New folder")
+                on(fileMenu, "map", [entry] {
+                    auto b = active();
+                    gtk_widget_set_sensitive(entry, !b->showPlaces && b->canCreate() && !b->loading);
+                });
+        }
         if (group == "Edit" || title == "Properties" || title == "New folder" ||
             title == "Open in Terminal" || title == "Archive" || title == "Extract")
             contextItems.emplace_back(title, fn);
         Action invoke = [=] {
+            if (active()->showPlaces && (group == "Edit" || title == "Properties" ||
+                                        title == "Archive" || title == "Extract"))
+                return;
             auto focus = gtk_window_get_focus(GTK_WINDOW(window));
             if (GTK_IS_EDITABLE(focus)) {
                 if (key == "<Ctrl>c")
@@ -675,23 +1041,10 @@ int main(int argc, char **argv) {
             (back ? b->future : b->history).push_back(b->uri);
             b->visit(path, false);
         });
-    action("View", "Toggle sidebar", "F9", [] {
-        auto sidebar = active()->places;
-        gtk_widget_set_visible(sidebar, !gtk_widget_get_visible(sidebar));
-    });
-    action("File", "New folder", "<Ctrl><Shift>n", [] {
-        service("CreateFile",
-                g_variant_new("(ssss)", active()->uri.c_str(), "inode/directory", display(), ""));
-    });
+    action("View", "Toggle Places", "F9", [] { active()->togglePlaces(); });
+    action("File", "New folder", "<Ctrl><Shift>n", create);
     action("File", "New window", "<Ctrl>n", [] { launch({"tidelight-files", active()->uri}); });
-    action("View", "Parent folder", "<Alt>Up", [] {
-        auto dir = g_file_new_for_uri(active()->uri.c_str());
-        if (auto parent = g_file_get_parent(dir)) {
-            active()->visit(take(g_file_get_uri(parent)));
-            g_object_unref(parent);
-        }
-        g_object_unref(dir);
-    });
+    action("View", "Parent folder", "<Alt>Up", goUp);
     action("View", "Refresh", "F5", [] { active()->visit(active()->uri, false); });
     action("File", "New tab", "<Ctrl>t", [] { tab(active()->uri); });
     action("File", "Close tab", "<Ctrl>w", closeTab);
@@ -729,38 +1082,55 @@ int main(int argc, char **argv) {
     for (bool prop : {false, true})
         action(prop ? "File" : "Edit", prop ? "Properties" : "Rename", prop ? "<Alt>Return" : "F2", [=] {
             auto files = active()->selected();
-            if (!files.empty())
-                service(prop ? "DisplayFileProperties" : "RenameFile",
-                        g_variant_new("(sss)", files.front().c_str(), display(), ""));
+            if (files.size() != 1)
+                return;
+            if (prop)
+                fileui::execute(Op::Properties, files);
+            else if (active()->canCreate()) {
+                auto names = active()->selected(Name);
+                auto name = prompt("Rename", names.front());
+                if (!name.empty() && name != names.front())
+                    fileui::execute(Op::Rename, files, name);
+            }
         });
     action("Edit", "Copy", "<Ctrl>c", [] { active()->copy(false); });
     action("Edit", "Cut", "<Ctrl>x", [] { active()->copy(true); });
-    action("Edit", "Paste", "<Ctrl>v", [] { active()->paste(); });
-    action("Edit", "Trash", "Delete", [] {
+    action("Edit", "Paste", "<Ctrl>v", [] {
+        if (active()->canCreate())
+            active()->paste();
+    });
+    action("Edit", "Move to Trash", "Delete", [] {
+        if (active()->inTrash())
+            return;
         auto files = active()->selected();
-        if (!files.empty() && ask("Move selected items to Trash?"))
-            service("MoveToTrash", g_variant_new("(^asss)", pointers(files).data(), display(), ""),
-                    "org.xfce.Trash");
+        if (!files.empty() && ask("Move " + quantity(files.size(), "item", "items") +
+                                  " to Trash?", "Move to Trash", true))
+            fileui::execute(Op::Trash, files);
     });
     action("Edit", "Restore", "<Ctrl>r", [] {
-        auto origins = active()->selected(Origin), files = active()->selected();
-        for (size_t i = 0; i < files.size(); i++)
-            if (!origins[i].empty())
-                transfer({files[i]}, take(g_path_get_dirname(origins[i].c_str())), true);
+        if (active()->inTrash())
+            fileui::execute(Op::Restore, active()->selected());
     });
     bindKey("<Ctrl>l", [=] { fields(false); });
     bindKey("<Ctrl>f", [=] { fields(true); });
     bindKey("Escape", [] {
         auto b = active();
-        set(b->query, "");
-        reveal(b->fields, false);
-        gtk_widget_grab_focus(b->tree);
+        if (b->showPlaces)
+            b->togglePlaces();
+        else
+            b->closeFields();
     });
+    for (auto w : {nav, placesButton, createButton, parentButton, pathDivider}) {
+        gtk_widget_show_all(w);
+        gtk_widget_set_no_show_all(w, true);
+    }
     g_signal_connect_after(tabs, "switch-page", G_CALLBACK(+[](GtkNotebook *, W w, guint, gpointer) {
                                auto b =
                                    static_cast<Browser *>(g_object_get_data(G_OBJECT(w), "browser"));
-                               b->updateHeader();
-                               b->count();
+                               int width = gtk_widget_get_allocated_width(tabs);
+                               if (width > 1)
+                                   b->resize(width);
+                               b->layout();
                            }),
                            nullptr);
     tab(argc > 1 ? argv[1] : g_get_home_dir());

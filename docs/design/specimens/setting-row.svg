@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="280" viewBox="0 0 1080 280" font-family="Arial, sans-serif">
+<title>Prism / setting-row</title>
+<rect x="0" y="0" width="1080" height="280" rx="24" fill="#eff4fa" stroke="none" stroke-width="1"/>
+<rect x="32" y="32" width="620" height="216" rx="18" fill="#fff" stroke="none" stroke-width="1"/>
+<text x="62" y="83" font-size="24" font-weight="600" fill="#142032" text-anchor="start">Reduce motion</text>
+<text x="62" y="118" font-size="21" font-weight="400" fill="#47586d" text-anchor="start">Keep the Dock still.</text>
+<rect x="542" y="72" width="80" height="42" rx="21" fill="#165eb7" stroke="#165eb7" stroke-width="2"/>
+<circle cx="601" cy="93" r="18" fill="#fff"/>
+<path d="M62 143 L621 143" fill="none" stroke="#b9ccdf" stroke-width="1" stroke-linecap="round"/>
+<text x="62" y="201" font-size="23" font-weight="400" fill="#142032" text-anchor="start">Reduce transparency</text>
+<rect x="542" y="173" width="80" height="42" rx="21" fill="#e5ecf5" stroke="#667a91" stroke-width="2"/>
+<circle cx="563" cy="194" r="18" fill="#fff"/>
+<circle cx="355" cy="64" r="5" fill="#165eb7"/>
+<path d="M355 64 L720 64" fill="none" stroke="#165eb7" stroke-width="2" stroke-linecap="round"/>
+<text x="738" y="72" font-size="22" font-weight="600" fill="#142032" text-anchor="start">Label and description</text>
+<circle cx="620" cy="145" r="5" fill="#165eb7"/>
+<path d="M620 145 L720 145" fill="none" stroke="#165eb7" stroke-width="2" stroke-linecap="round"/>
+<text x="738" y="153" font-size="22" font-weight="600" fill="#142032" text-anchor="start">Inset divider</text>
+<circle cx="634" cy="216" r="5" fill="#165eb7"/>
+<path d="M634 216 L720 216" fill="none" stroke="#165eb7" stroke-width="2" stroke-linecap="round"/>
+<text x="738" y="224" font-size="22" font-weight="600" fill="#142032" text-anchor="start">Immediate change</text>
+</svg>

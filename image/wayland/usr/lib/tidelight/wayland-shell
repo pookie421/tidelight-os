@@ -1,0 +1,512 @@
+#!/usr/bin/python3
+"""Prism for Hyprland. Each output owns its own layer surfaces."""
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import dbus.service
+from dbus.mainloop.glib import DBusGMainLoop
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+from gi.repository import Gdk, GdkPixbuf, Gio, GLib, Gtk, GtkLayerShell as Layer, Pango
+
+from prism_notifications import Notifications, style
+from prism_tray import Tray
+import removable
+from wayland_settings import restore
+from appearance import wallpaper_colors
+
+APPS = {
+    "settings": ("Settings", "tidelight-settings"),
+    "calculator": ("Calculator", "tidelight-calculator"),
+    "screenshot": ("Screenshot", "tidelight-screenshot"),
+    "applications": ("Applications", "tidelight-launcher"),
+    "files": ("Files", "tidelight-files"),
+    "web": ("Web", "/usr/lib/tidelight/open-browser"),
+    "terminal": ("Terminal", "tidelight-terminal"),
+    "notes": ("Text Editor", "tidelight-editor"),
+    "preview": ("Preview", "tidelight-preview"),
+    "software": ("Software", "tidelight-software"),
+    "os": ("Tidelight Hub", "tidelight-welcome"),
+    "trash": ("Trash", "tidelight-files", "trash:///"),
+}
+
+
+def launch(*command):
+    Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE)
+
+
+def surface(monitor, level, name, edges):
+    window = Gtk.Window()
+    window.set_visual(window.get_screen().get_rgba_visual())
+    window.get_style_context().add_class("prism-layer")
+    Layer.init_for_window(window)
+    Layer.set_namespace(window, name)
+    Layer.set_monitor(window, monitor)
+    Layer.set_layer(window, level)
+    for edge in edges:
+        Layer.set_anchor(window, edge, True)
+    return window
+
+
+SESSION = "org.tidelight.Session"
+LOCK = ("swaylock", "-f", "-c", "101827")
+INSTALL = "/usr/lib/tidelight/start-installer"
+
+
+def query(name):
+    try:
+        return json.loads(subprocess.check_output(["hyprctl", "-j", name], timeout=2))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def finish(action):
+    ready = query("clients") == []
+    message = action + "?" if ready else "Close your windows and save your work first."
+    dialog = Gtk.MessageDialog(text=message, buttons=Gtk.ButtonsType.CANCEL)
+    if ready:
+        dialog.add_button(action, Gtk.ResponseType.OK)
+    accepted = dialog.run() == Gtk.ResponseType.OK
+    dialog.destroy()
+    if accepted and ready and query("clients") == []:
+        launch(*{"Log Out": ("hyprctl", "dispatch", "exit"), "Restart": ("systemctl", "reboot"),
+                 "Shut Down": ("systemctl", "poweroff")}[action])
+
+
+def banner(window):
+    Layer.init_for_window(window)
+    window.set_size_request(355, -1)
+    Layer.set_namespace(window, "prism-banner")
+    Layer.set_layer(window, Layer.Layer.OVERLAY)
+    Layer.set_exclusive_zone(window, -1)
+    for edge, margin in [(Layer.Edge.TOP, 58), (Layer.Edge.RIGHT, 14)]:
+        Layer.set_anchor(window, edge, True)
+        Layer.set_margin(window, edge, margin)
+
+
+def invoke(callback):
+    if callable(callback):
+        callback()
+    else:
+        launch(*callback)
+
+
+def menu(widget, entries, event=None):
+    popup = Gtk.Menu()
+    for entry in entries:
+        if not entry:
+            popup.append(Gtk.SeparatorMenuItem())
+            continue
+        title, callback = entry
+        item = Gtk.MenuItem(label=title)
+        item.connect("activate", lambda _, fn=callback: invoke(fn))
+        popup.append(item)
+    popup.attach_to_widget(widget, None)
+    popup.connect("selection-done", lambda w: w.destroy())
+    popup.show_all()
+    if event:
+        popup.popup_at_pointer(event)
+    else:
+        popup.popup_at_widget(widget, Gdk.Gravity.SOUTH_WEST, Gdk.Gravity.NORTH_WEST, None)
+
+
+def control(row, title, callback, image=None):
+    button = Gtk.Button(relief=Gtk.ReliefStyle.NONE)
+    button.add(image if image else Gtk.Label(label=title))
+    if image:
+        button.set_tooltip_text(title)
+    button.get_accessible().set_name(title)
+    button.connect("clicked", callback)
+    row.add(button)
+    return button
+
+
+def tick(widget):
+    widget.set_label(datetime.now().strftime("%a %d %b   %H:%M"))
+    return True
+
+
+def symbol(name, light):
+    path = Path("/usr/share/tidelight/symbols") / (name + ".svg")
+    if path.exists():
+        data = path.read_bytes().replace(b"white", b"#182339" if light else b"#f5f5f5")
+        icon = Gtk.Image.new_from_gicon(Gio.BytesIcon.new(GLib.Bytes.new(data)), Gtk.IconSize.MENU)
+    else:
+        icon = Gtk.Image.new_from_icon_name(name + "-symbolic", Gtk.IconSize.MENU)
+    icon.set_pixel_size(22 if name == "wave" else 18)
+    return icon
+
+
+def appkey(client):
+    key = client.get("class", "").lower().removeprefix("tidelight-")
+    return {"editor": "notes", "welcome": "os", "launcher": "applications"}.get(key, key)
+
+
+def focus(client):
+    launch("hyprctl", "--batch", "dispatch focuswindow address:" + client["address"]
+           + " ; dispatch bringactivetotop")
+
+
+class Shell(dbus.service.Object):
+    def __init__(self):
+        bus = dbus.SessionBus()
+        self.name = dbus.service.BusName(SESSION, bus, do_not_queue=True)
+        super().__init__(bus, "/org/tidelight/Session")
+        self.display = Gdk.Display.get_default()
+        self.config = Gio.Settings.new("org.tidelight.shell")
+        self.glass = Gio.Settings.new("org.tidelight.glass")
+        self.appearance = Gio.Settings.new("org.tidelight.appearance")
+        self.interface = Gio.Settings.new("org.gnome.desktop.interface")
+        style()
+        self.notices = Notifications(bus, self.config, banner)
+        self.tray = Tray(bus)
+        self.network = Gio.NetworkMonitor.get_default()
+        self.network.connect("network-changed", self.changed)
+        css = Gtk.CssProvider()
+        css.load_from_data(b"""
+            window.prism-layer { background: transparent; }
+            .prism-plate { background: @theme_bg_color; color: @theme_fg_color;
+                border-radius: 22px; padding: 3px 6px; border: 1px solid alpha(currentColor,.25); }
+            .prism-plate.prism-theme {
+                background: linear-gradient(to bottom,alpha(@tide_header_start,.96),alpha(@tide_header_end,.96));
+                color: @tide_ink; border-color: @tide_tray_border; }
+            .prism-plate.prism-theme.solid { background: @tide_tray; }
+            .prism-plate.prism-theme.contrast { border-color: @tide_edge; }
+            .prism-plate button { background: transparent; color: inherit; padding: 3px 8px;
+                border: none; border-radius: 14px; box-shadow: none; text-shadow: none;
+                font-size: 14px; min-height: 22px; min-width: 12px; }
+            .prism-plate button label {color: inherit;}
+            .prism-plate button.primary {font-weight: bold;}
+            .prism-plate button:hover, .prism-plate button.current { background: alpha(currentColor,.13); }
+            .prism-plate.dock { border-radius: 24px; padding: 5px 9px; }
+            .prism-plate.dock button { padding: 3px 6px 6px; }
+            .prism-plate.dock button.running { box-shadow: inset 0 -2px alpha(currentColor,.62); }
+            .prism-plate separator { background: alpha(currentColor,.24); min-width: 1px; margin: 6px 5px; }
+        """)
+        Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.windows = []
+        self.pending = self.refresh_id = self.watch = 0
+        self.owner = self.model = self.actions = None
+        self.clients, self.commands, self.active = [], {}, {}
+        self.display.connect("monitor-added", self.changed)
+        self.display.connect("monitor-removed", self.changed)
+        for key in ("dock-pins", "dock-size", "wallpapers"):
+            self.config.connect("changed::" + key, self.changed)
+        self.appearance.connect("changed::theme", self.changed)
+        for key in ("contrast", "opaque"):
+            self.glass.connect("changed::" + key, self.changed)
+        self.interface.set_string("cursor-theme", "Bibata-Modern-Ice")
+        if self.interface.get_user_value("icon-theme") is None:
+            self.interface.set_string("icon-theme", "Tidelight")
+        self.storage = removable.Storage(self.notices, self.update_drives)
+        self.drive_layer = None
+        self.build()
+        path = Path(os.environ["XDG_RUNTIME_DIR"]) / "hypr" / os.environ["HYPRLAND_INSTANCE_SIGNATURE"]
+        self.stream = Gio.SocketClient.new().connect(Gio.UnixSocketAddress.new(str(path / ".socket2.sock")), None)
+        self.events = Gio.DataInputStream.new(self.stream.get_input_stream())
+        self.events.read_line_async(0, None, self.event)
+        self.refresh()
+
+    @dbus.service.method(SESSION, in_signature="s")
+    def Open(self, page):
+        actions = {"notifications": self.notices.show, "tray": self.tray.show,
+                   "session": lambda: finish("Log Out"), "lock": lambda: launch(*LOCK)}
+        if page in actions:
+            actions[page]()
+
+    def event(self, stream, result):
+        line, _ = stream.read_line_finish_utf8(result)
+        if line is None:
+            Gtk.main_quit()
+            return
+        stream.read_line_async(0, None, self.event)
+        name, _, data = line.partition(">>")
+        if name in ("locksession", "sessionlock"):
+            self.notices.screen(data == "1")
+        if name in ("activewindow", "openwindow", "closewindow", "workspace", "movewindow", "windowtitle"):
+            if not self.refresh_id:
+                self.refresh_id = GLib.timeout_add(100, self.refresh)
+
+    def refresh(self):
+        self.refresh_id = 0
+        self.clients = query("clients") or []
+        self.active = query("activewindow") or {}
+        pid = self.active.get("pid")
+        if pid != self.owner:
+            self.owner = pid
+            if self.watch:
+                Gio.bus_unwatch_name(self.watch)
+                self.watch = 0
+            self.bind_commands()
+            if pid and pid > 0:
+                self.watch = Gio.bus_watch_name(Gio.BusType.SESSION, f"org.tidelight.Menu.p{pid}",
+                    Gio.BusNameWatcherFlags.NONE, self.bind_commands, self.bind_commands)
+        self.indicators()
+        return False
+
+    def bind_commands(self, bus=None, name=None, owner=None):
+        if self.model:
+            self.model.disconnect(self.handler)
+        self.model = self.actions = None
+        if owner:
+            self.actions = Gio.DBusActionGroup.get(bus, owner, "/Actions")
+            self.actions.list_actions()
+            self.model = Gio.DBusMenuModel.get(bus, owner, "/Menu")
+            self.handler = self.model.connect("items-changed", self.layout)
+        self.layout()
+
+    def layout(self, *_):
+        self.commands = {}
+        for i in range(self.model.get_n_items() if self.model else 0):
+            def attr(key):
+                value = self.model.get_item_attribute_value(i, key, GLib.VariantType.new("s"))
+                return value.get_string() if value else ""
+            action, title = attr("action"), attr("label")
+            if action and title:
+                callback = lambda a=action, group=self.actions: group.activate_action(a, None)
+                self.commands.setdefault(attr("group"), []).append((title, callback))
+        self.indicators()
+
+    def indicators(self):
+        key = appkey(self.active)
+        title = APPS[key][0] if key in APPS else self.active.get("class", "")[:14] or "Desktop"
+        if key == "xdg-desktop-portal-gtk":
+            title = "File Chooser"
+        for button, app in self.pins:
+            ctx = button.get_style_context()
+            for cls, on in (("current", key == app), ("running", any(appkey(c) == app for c in self.clients))):
+                (ctx.add_class if on else ctx.remove_class)(cls)
+        for button, group in self.menus:
+            button.set_label(title)
+            for child in group.get_children():
+                child.destroy()
+            commands = self.commands or {"File": [("Open Files", ("tidelight-files",)),
+                ("New Document", ("tidelight-editor",)), ("New Terminal", ("tidelight-terminal",))],
+                "Go": self.locations()}
+            for label, actions in sorted(commands.items(), key=lambda item: {"File": 0, "Edit": 1, "View": 2}.get(item[0], 3))[:4]:
+                control(group, label, lambda b, items=actions: menu(b, items))
+            group.show_all()
+
+    def locations(self):
+        return [(title, ("tidelight-files", str(path))) for title, path in
+                [("Home", Path.home()), ("Desktop", GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP)),
+                 ("Downloads", GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD))] if path]
+
+    def tasks(self):
+        return [(c["title"][:55] or c["class"], lambda client=c: focus(client))
+                for c in self.clients if c.get("mapped")]
+
+    def context(self, widget, event):
+        if event.button == 2:
+            menu(widget, self.tasks() or [("Applications", ("tidelight-launcher",))], event)
+        elif event.button == 3:
+            menu(widget, [("Applications", ("tidelight-launcher",)), ("Open Desktop", ("tidelight-files", GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or str(Path.home()))),
+                 ("Open Terminal", ("tidelight-terminal",)), ("Files and Media…", ("tidelight-settings", "media")), None,
+                 ("Change Wallpaper…", ("tidelight-settings", "desktop")),
+                 ("Display Settings…", ("tidelight-settings", "displays")),
+                 ("Appearance…", ("tidelight-settings", "appearance")), None,
+                 ("Settings…", ("tidelight-settings",))], event)
+        else:
+            return False
+        return True
+
+    def system(self, widget):
+        entries = [("Tidelight Hub", ("tidelight-welcome",)), ("Settings…", ("tidelight-settings",))]
+        if Path(INSTALL).is_file():
+            entries.append(("Install Tidelight OS…", (INSTALL,)))
+        menu(widget, entries + [None, ("Lock Screen", LOCK), ("Log Out…", lambda: finish("Log Out")),
+            ("Restart…", lambda: finish("Restart")), ("Shut Down…", lambda: finish("Shut Down"))])
+
+    def controls(self, monitor):
+        width = monitor.get_geometry().width
+        left, right = Gtk.Box(), Gtk.Box()
+        control(left, "Tidelight", self.system, symbol("wave", self.light))
+        title = control(left, "Desktop", lambda b: menu(b, self.tasks() or self.locations()))
+        title.get_style_context().add_class("primary")
+        group = Gtk.Box()
+        self.menus.append((title, group))
+        if width >= 960:
+            left.add(group)
+        if width >= 760:
+            control(left, "Window", lambda b: menu(b, self.tasks() + (
+                [None, ("Float or Tile", ("hyprctl", "dispatch", "togglefloating")),
+                 ("Maximize or Restore", ("hyprctl", "dispatch", "fullscreen", "1"))] if self.active else
+                [("New Window", ("tidelight-files",))])))
+        for name, caption, action in [
+            ("search", "Applications", ("tidelight-launcher",)),
+            ("network" if self.network.get_network_available() else "offline", "Network", ("tidelight-settings", "network")),
+            ("volume", "Sound", ("tidelight-settings", "sound")),
+            ("preferences-system-notifications", "Notifications", self.notices.show)]:
+            if width >= 680:
+                control(right, caption, lambda _, fn=action: invoke(fn), symbol(name, self.light))
+        control(right, "Control Center", lambda b: menu(b, [
+            ("Network", ("tidelight-settings", "network")), ("Sound", ("tidelight-settings", "sound")),
+            ("Displays", ("tidelight-settings", "displays")), ("Files and Media", ("tidelight-settings", "media")),
+            ("Status Items", self.tray.show),
+            ("Switch to Dark" if self.light else "Switch to Light", lambda: self.appearance.set_string(
+                "theme", "Tidelight" if self.light else "Tidelight-Light")), None,
+            ("Settings…", ("tidelight-settings",)), ("Lock Screen", LOCK)]), symbol("controls", self.light))
+        if width > 500:
+            right.add(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+            clock = control(right, "", lambda b: self.notices.show())
+            tick(clock)
+            timer = GLib.timeout_add_seconds(10, tick, clock)
+            clock.connect("destroy", lambda *_: GLib.source_remove(timer))
+        for row, edge in [(left, Layer.Edge.LEFT), (right, Layer.Edge.RIGHT)]:
+            window = surface(monitor, Layer.Layer.TOP, "prism-bar", (Layer.Edge.TOP, edge))
+            Layer.set_margin(window, Layer.Edge.TOP, 10)
+            Layer.set_margin(window, edge, 14)
+            self.plate(window, row)
+
+    def plate(self, window, row):
+        row.get_style_context().add_class("prism-plate")
+        if self.appearance.get_string("theme") in ("Tidelight", "Tidelight-Light"):
+            row.get_style_context().add_class("prism-theme")
+        if self.glass.get_boolean("contrast"):
+            row.get_style_context().add_class("contrast")
+        if self.glass.get_boolean("opaque") or self.glass.get_boolean("contrast"):
+            row.get_style_context().add_class("solid")
+        window.add(row)
+        self.windows.append(window)
+
+    def changed(self, *_):
+        if not self.pending:
+            self.pending = GLib.timeout_add(180, self.build)
+
+    def activate(self, key, args):
+        match = next((c for c in self.clients if appkey(c) == key and c.get("mapped")), None)
+        if match:
+            focus(match)
+        else:
+            launch(*args)
+
+    def update_drives(self):
+        if self.drive_layer:
+            self.drive_layer.destroy()
+            self.drive_layer = None
+        if not self.display.get_n_monitors() or not self.storage.settings.get_boolean("show-drives"):
+            return
+        drives = removable.volumes(self.storage.monitor)
+        if not drives:
+            return
+        layer = self.drive_layer = surface(self.display.get_monitor(0), Layer.Layer.BOTTOM,
+                                          "prism-drives", (Layer.Edge.LEFT, Layer.Edge.TOP))
+        Layer.set_margin(layer, Layer.Edge.LEFT, 12)
+        Layer.set_margin(layer, Layer.Edge.TOP, 62)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        def activate(_, volume):
+            mount = volume.get_mount()
+            if mount:
+                removable.open_mount(mount)
+            else:
+                launch("tidelight-settings", "media")
+        for volume in drives:
+            button = Gtk.Button(relief=Gtk.ReliefStyle.NONE)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            image = Gtk.Image.new_from_icon_name("drive-removable-media", Gtk.IconSize.DIALOG)
+            image.set_pixel_size(44)
+            box.add(image)
+            label = Gtk.Label(label=volume.get_name(), width_chars=11, max_width_chars=11)
+            label.set_ellipsize(Pango.EllipsizeMode.END)
+            box.add(label)
+            button.add(box)
+            button.set_tooltip_text(volume.get_name())
+            button.connect("clicked", activate, volume)
+            column.add(button)
+        layer.add(column)
+        column.get_style_context().add_class("prism-plate")
+        if self.appearance.get_string("theme") in ("Tidelight", "Tidelight-Light"):
+            column.get_style_context().add_class("prism-theme")
+        layer.show_all()
+
+    def build(self):
+        self.pending = 0
+        for window in self.windows:
+            window.destroy()
+        self.windows.clear()
+        self.pins, self.menus = [], []
+        theme = self.appearance.get_string("theme")
+        self.light = theme == "Tidelight-Light"
+        self.interface.set_string("gtk-theme", theme)
+        self.interface.set_string("color-scheme", "prefer-light" if self.light else "prefer-dark")
+        gtk = Gtk.Settings.get_default()
+        gtk.set_property("gtk-theme-name", theme)
+        gtk.set_property("gtk-icon-theme-name", "Tidelight")
+        file = "prism-light.jpg" if self.light else "prism.jpg"
+        fallback = Path("/usr/share/backgrounds/tidelight") / file
+        backgrounds = self.config.get_value("wallpapers").unpack()
+        for i in range(self.display.get_n_monitors()):
+            monitor = self.display.get_monitor(i)
+            edges = (Layer.Edge.LEFT, Layer.Edge.RIGHT, Layer.Edge.TOP, Layer.Edge.BOTTOM)
+            background = surface(monitor, Layer.Layer.BACKGROUND, "prism-background", edges)
+            Layer.set_exclusive_zone(background, -1)
+            background.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
+            background.connect("button-press-event", self.context)
+            key = "/backdrop/screen0/monitor%s/workspace0/last-image" % monitor.get_model()
+            for filename in (backgrounds.get(key), str(fallback)):
+                if filename:
+                    try:
+                        image = GdkPixbuf.Pixbuf.new_from_file_at_scale(filename, 2560, 1600, True)
+                        background.connect("draw", self.paint, wallpaper_colors(image, filename))
+                        break
+                    except GLib.Error:
+                        continue
+            self.windows.append(background)
+            self.controls(monitor)
+            dock = surface(monitor, Layer.Layer.TOP, "prism-dock", (Layer.Edge.BOTTOM,))
+            Layer.set_margin(dock, Layer.Edge.BOTTOM, 10)
+            Layer.auto_exclusive_zone_enable(dock)
+            row = Gtk.Box(spacing=1)
+            row.get_style_context().add_class("dock")
+            requested = self.config.get_strv("dock-pins")
+            pins = list(dict.fromkeys(k for k in requested if k in APPS)) or ["applications"]
+            size = min(self.config.get_int("dock-size") or 46,
+                       max(16, (monitor.get_geometry().width - 80) // len(pins) - 14))
+            for key in pins:
+                title, *args = APPS[key]
+                if key == "trash" and len(pins) > 1:
+                    row.add(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+                icon = Gtk.Image.new_from_icon_name("tidelight-" + key, Gtk.IconSize.DIALOG)
+                icon.set_pixel_size(size)
+                button = control(row, title, lambda _, k=key, cmd=args: self.activate(k, cmd), icon)
+                self.pins.append((button, key))
+            self.plate(dock, row)
+        self.update_drives()
+        self.indicators()
+        for window in self.windows:
+            window.show_all()
+        return False
+
+    @staticmethod
+    def paint(widget, cr, image):
+        width, height = widget.get_allocated_width(), widget.get_allocated_height()
+        iw, ih = image.get_width(), image.get_height()
+        scale = max(width / iw, height / ih)
+        cr.translate((width - iw * scale) / 2, (height - ih * scale) / 2)
+        cr.scale(scale, scale)
+        Gdk.cairo_set_source_pixbuf(cr, image, 0, 0)
+        cr.paint()
+        return True
+
+
+if __name__ == "__main__":
+    if "--logout" in sys.argv:
+        finish("Log Out")
+    else:
+        DBusGMainLoop(set_as_default=True)
+        subprocess.run(["dbus-update-activation-environment", "--systemd",
+                        *[name for name in ("WAYLAND_DISPLAY", "DISPLAY", "XDG_CURRENT_DESKTOP",
+                          "XDG_SESSION_TYPE", "TIDELIGHT_SESSION", "HYPRLAND_INSTANCE_SIGNATURE")
+                          if name in os.environ]], check=False)
+        if not Layer.is_supported():
+            sys.exit("This compositor does not provide layer surfaces.")
+        restore()
+        shell = Shell()
+        Gtk.main()

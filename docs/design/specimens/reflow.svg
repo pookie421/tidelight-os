@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="350" viewBox="0 0 1080 350" font-family="Arial, sans-serif">
+<title>Prism / reflow</title>
+<rect x="0" y="0" width="1080" height="350" rx="22" fill="#eff4fa" stroke="none" stroke-width="1"/>
+<text x="26" y="47" font-size="21" font-weight="600" fill="#142032" text-anchor="start">Regular  /  760 px and up</text>
+<rect x="26" y="73" width="620" height="246" rx="16" fill="#fff" stroke="#b9ccdf" stroke-width="1"/>
+<rect x="27" y="74" width="618" height="52" rx="15" fill="#dce7f5" stroke="none" stroke-width="1"/>
+<text x="336" y="107" font-size="23" font-weight="600" fill="#142032" text-anchor="middle">Files</text>
+<rect x="27" y="125" width="162" height="185" rx="6" fill="#e5ecf5" stroke="none" stroke-width="1"/>
+<rect x="35" y="146" width="146" height="52" rx="12" fill="#165eb7" stroke="none" stroke-width="1"/>
+<text x="108" y="180" font-size="22" font-weight="600" fill="#fff" text-anchor="middle">Home</text>
+<text x="56" y="240" font-size="21" font-weight="400" fill="#47586d" text-anchor="start">Recent</text>
+<rect x="206" y="159" width="29" height="22" rx="4" fill="#226ed5" stroke="none" stroke-width="1"/>
+<text x="249" y="178" font-size="21" font-weight="400" fill="#142032" text-anchor="start">Documents</text>
+<rect x="206" y="209" width="29" height="22" rx="4" fill="#226ed5" stroke="none" stroke-width="1"/>
+<text x="249" y="228" font-size="21" font-weight="400" fill="#142032" text-anchor="start">Downloads</text>
+<rect x="206" y="259" width="29" height="22" rx="4" fill="#226ed5" stroke="none" stroke-width="1"/>
+<text x="249" y="278" font-size="21" font-weight="400" fill="#142032" text-anchor="start">Pictures</text>
+<text x="694" y="47" font-size="21" font-weight="600" fill="#142032" text-anchor="start">Narrow  /  below 760 px</text>
+<rect x="694" y="73" width="360" height="246" rx="16" fill="#fff" stroke="#b9ccdf" stroke-width="1"/>
+<rect x="695" y="74" width="358" height="52" rx="15" fill="#dce7f5" stroke="none" stroke-width="1"/>
+<text x="874" y="107" font-size="23" font-weight="600" fill="#142032" text-anchor="middle">Files</text>
+<text x="714" y="106" font-size="20" font-weight="600" fill="#165eb7" text-anchor="start">‹ Places</text>
+<rect x="714" y="159" width="29" height="22" rx="4" fill="#226ed5" stroke="none" stroke-width="1"/>
+<text x="757" y="178" font-size="21" font-weight="400" fill="#142032" text-anchor="start">Documents</text>
+<rect x="714" y="209" width="29" height="22" rx="4" fill="#226ed5" stroke="none" stroke-width="1"/>
+<text x="757" y="228" font-size="21" font-weight="400" fill="#142032" text-anchor="start">Downloads</text>
+<rect x="714" y="259" width="29" height="22" rx="4" fill="#226ed5" stroke="none" stroke-width="1"/>
+<text x="757" y="278" font-size="21" font-weight="400" fill="#142032" text-anchor="start">Pictures</text>
+</svg>

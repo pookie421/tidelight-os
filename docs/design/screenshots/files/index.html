@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files · Tidelight Prism</title>
+<style>
+  * { box-sizing: border-box }
+  :root { --ink:#142032; --muted:#47586d; --paper:#eff4fa; --surface:#fff; --edge:#b9ccdf; --link:#0d559b }
+  @media (prefers-color-scheme:dark) {
+    :root { --ink:#f5f5f5; --muted:#c2c2c2; --paper:#191919; --surface:#262626; --edge:#565656; --link:#91caff }
+  }
+  body { margin:0 auto; max-width:1260px; padding:3rem 4vw; color:var(--ink); background:var(--paper); font:16px/1.5 system-ui,sans-serif }
+  h1,h2,h3,p { margin:0 }
+  h1 { letter-spacing:-.05em; font-size:clamp(2.75rem,6vw,4rem); line-height:1.2; margin:.3rem 0 .6rem }
+  h2 { letter-spacing:-.025em; font-size:1.55rem; margin:2.25rem 0 1rem }
+  h3 { font-size:1.06rem; margin-top:14px }
+  p { color:var(--muted); max-width:68ch }
+  header strong { font-size:.8rem; letter-spacing:.12em; color:var(--link); text-transform:uppercase }
+  nav, .bar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem }
+  nav { margin-top:1.5rem }
+  a { color:var(--link) }
+  button, nav a { background:var(--surface); border:1px solid var(--edge); border-radius:10px; font:inherit; font-size:.94rem; font-weight:550; color:var(--link); padding:.55rem .9rem; text-decoration:none; cursor:pointer }
+  button:hover,nav a:hover { border-color:var(--link) }
+  :focus-visible { outline:2px solid var(--link); outline-offset:3px }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.8rem 1.5rem }
+  .grid a { display:block; border-radius:16px; cursor:zoom-in }
+  .grid img { display:block; width:100%; height:auto; border-radius:16px; box-shadow:0 3px 10px #001c4317 }
+  .grid a:hover img { outline:2px solid var(--link); outline-offset:2px }
+  article p,footer { font-size:.94rem; margin-top:.2rem }
+  footer { border-top:1px solid var(--edge); padding-top:1rem; margin-top:2.8rem; color:var(--muted) }
+  dialog { width:min(96vw,1312px); padding:14px; border:1px solid var(--edge); border-radius:16px; background:var(--surface); color:var(--ink) }
+  dialog::backdrop { background:rgba(8,14,22,.83) }
+  dialog img { display:block; width:100%; max-height:72vh; object-fit:contain; margin:.7rem auto }
+  .bar strong { flex:1; min-width:12rem }
+  .bar a { margin-inline-end:.5rem }
+  @media (max-width:700px) {
+    body { padding-top:1.65rem }
+    .grid { grid-template-columns:1fr }
+    .bar strong { flex-basis:100% }
+    dialog { padding:10px }
+    .bar button { padding:.45rem .6rem }
+  }
+</style>
+</head>
+<body id="top">
+<header>
+  <strong>Tidelight OS &nbsp; / &nbsp; Prism</strong>
+  <h1>Files</h1>
+  <p>20 screenshots of the native file manager on the Tidelight desktop. Open a screenshot to compare views with the arrow keys or save the full 1280 × 800 PNG.</p>
+  <nav aria-label="Screenshots">
+    <a href="#browse">Browsing folders</a>
+    <a href="#compact">Compact windows</a>
+    <a href="#tasks">Selections and actions</a>
+    <a href="#recovery">Filtering and recovery</a>
+  </nav>
+</header>
+<main>
+<section id="browse">
+  <h2>Browsing folders</h2>
+  <div class="grid">
+    <article>
+      <a href="16-light.png"><img src="16-light.png" alt="Documents in light mode" width="1280" height="800"></a>
+      <h3>Documents in light mode</h3><p>The sidebar marks the current folder. Click Home to go up one level.</p>
+    </article>
+    <article>
+      <a href="01-documents.png"><img src="01-documents.png" alt="Documents in dark mode" width="1280" height="800"></a>
+      <h3>Documents in dark mode</h3><p>The active folder stays in the header while the list scrolls.</p>
+    </article>
+    <article>
+      <a href="14-wide-tabs.png"><img src="14-wide-tabs.png" alt="Two tabs, one window" width="1280" height="800"></a>
+      <h3>Two tabs, one window</h3><p>Ctrl+T opens another tab. Ctrl+H reveals hidden files such as .route-cache.</p>
+    </article>
+    <article>
+      <a href="15-location.png"><img src="15-location.png" alt="Edit the location" width="1280" height="800"></a>
+      <h3>Edit the location</h3><p>Select the current folder name or press Ctrl+L to enter a path.</p>
+    </article>
+    <article>
+      <a href="18-sort.png"><img src="18-sort.png" alt="Most recent changes first" width="1280" height="800"></a>
+      <h3>Most recent changes first</h3><p>Click Modified to sort by date. Click again to reverse the order.</p>
+    </article>
+    <article>
+      <a href="19-narrow-sort.png"><img src="19-narrow-sort.png" alt="Sorting at 465 pixels" width="1280" height="800"></a>
+      <h3>Sorting at 465 pixels</h3><p>The date column gives way to filenames. The status line still shows the sort order.</p>
+    </article>
+  </div>
+</section>
+<section id="compact">
+  <h2>Compact windows</h2>
+  <div class="grid">
+    <article>
+      <a href="09-compact.png"><img src="09-compact.png" alt="The file list at 532 pixels" width="1280" height="800"></a>
+      <h3>The file list at 532 pixels</h3><p>Below 760 pixels, Places moves into the header and the list uses the full window.</p>
+    </article>
+    <article>
+      <a href="20-dark-places.png"><img src="20-dark-places.png" alt="Places in dark mode" width="1280" height="800"></a>
+      <h3>Places in dark mode</h3><p>Use F9 or the Places button to switch from the list to saved locations.</p>
+    </article>
+    <article>
+      <a href="10-places.png"><img src="10-places.png" alt="Places in light mode" width="1280" height="800"></a>
+      <h3>Places in light mode</h3><p>Press Escape to return to the folder without choosing a new location.</p>
+    </article>
+    <article>
+      <a href="13-light-tabs.png"><img src="13-light-tabs.png" alt="Long names and hidden files" width="1280" height="800"></a>
+      <h3>Long names and hidden files</h3><p>The middle of a long name shortens first, keeping its extension visible.</p>
+    </article>
+    <article>
+      <a href="12-light-compact.png"><img src="12-light-compact.png" alt="Three folders selected" width="1280" height="800"></a>
+      <h3>Three folders selected</h3><p>Shrinking the window preserves the selected items and their count.</p>
+    </article>
+    <article>
+      <a href="11-resume.png"><img src="11-resume.png" alt="Returning to a filter" width="1280" height="800"></a>
+      <h3>Returning to a filter</h3><p>The query, selected file and five results survive a round trip through Places.</p>
+    </article>
+  </div>
+</section>
+<section id="tasks">
+  <h2>Selections and actions</h2>
+  <div class="grid">
+    <article>
+      <a href="17-light-select.png"><img src="17-light-select.png" alt="Selecting a range" width="1280" height="800"></a>
+      <h3>Selecting a range</h3><p>The white outline marks keyboard focus within the blue selection.</p>
+    </article>
+    <article>
+      <a href="04-selection.png"><img src="04-selection.png" alt="A mixed selection" width="1280" height="800"></a>
+      <h3>A mixed selection</h3><p>Two folders and a PDF are selected. The status line shows 3 of 11 items.</p>
+    </article>
+    <article>
+      <a href="05-menu.png"><img src="05-menu.png" alt="Keyboard actions" width="1280" height="800"></a>
+      <h3>Keyboard actions</h3><p>Shift+F10 opens the context menu at the focused row.</p>
+    </article>
+    <article>
+      <a href="06-trash.png"><img src="06-trash.png" alt="Confirm before moving" width="1280" height="800"></a>
+      <h3>Confirm before moving</h3><p>The question names the number of items. Cancel has focus by default.</p>
+    </article>
+  </div>
+</section>
+<section id="recovery">
+  <h2>Filtering and recovery</h2>
+  <div class="grid">
+    <article>
+      <a href="02-filtered.png"><img src="02-filtered.png" alt="Five matches in Documents" width="1280" height="800"></a>
+      <h3>Five matches in Documents</h3><p>Ctrl+F filters the current folder. The count changes with the query.</p>
+    </article>
+    <article>
+      <a href="03-no-matches.png"><img src="03-no-matches.png" alt="No matching files" width="1280" height="800"></a>
+      <h3>No matching files</h3><p>Revise the query or choose Clear filter to restore the full list.</p>
+    </article>
+    <article>
+      <a href="07-empty.png"><img src="07-empty.png" alt="An empty folder" width="1280" height="800"></a>
+      <h3>An empty folder</h3><p>Create the first folder or drag files here to copy them.</p>
+    </article>
+    <article>
+      <a href="08-unavailable.png"><img src="08-unavailable.png" alt="A missing folder" width="1280" height="800"></a>
+      <h3>A missing folder</h3><p>Try again checks the same path. The parent folder is still available in the header.</p>
+    </article>
+  </div>
+</section>
+</main>
+<footer>Captured with sample files in an offline Tidelight OS 2.6 Beta 3 live session running the revised Files build. The released ISO is unchanged. &nbsp; <a href="#top">Back to top</a></footer>
+<dialog aria-labelledby="title">
+  <div class="bar">
+    <strong id="title" aria-live="polite"></strong>
+    <a download id="save">Save PNG</a>
+    <button id="previous" aria-label="Previous screenshot">←</button>
+    <button id="next" aria-label="Next screenshot">→</button>
+    <button id="close" autofocus>Close</button>
+  </div>
+  <img id="view" alt="">
+  <p id="caption"></p>
+</dialog>
+<script>
+const dialog = document.querySelector('dialog');
+const links = Array.from(document.querySelectorAll('article a'));
+const byId = id => document.getElementById(id);
+let current = 0;
+function show(index) {
+  current = (index + links.length) % links.length;
+  const link = links[current];
+  const name = link.querySelector('img').alt;
+  byId('view').src = link.href;
+  byId('view').alt = name;
+  byId('title').textContent = (current + 1) + ' / ' + links.length + ' · ' + name;
+  byId('caption').textContent = link.parentElement.querySelector('p').textContent;
+  byId('save').href = link.href;
+}
+if (dialog.showModal) links.forEach((link,i) => link.addEventListener('click',event => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  show(i);
+  dialog.showModal();
+}));
+byId('previous').onclick = () => show(current - 1);
+byId('next').onclick = () => show(current + 1);
+byId('close').onclick = () => dialog.close();
+dialog.addEventListener('keydown',event => {
+  if (event.key === 'ArrowLeft') show(current - 1);
+  if (event.key === 'ArrowRight') show(current + 1);
+});
+</script>
+</body>
+</html>

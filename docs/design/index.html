@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-mode="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prism · Tidelight Design System</title>
+  <link rel="icon" href="../../overlay/usr/share/icons/hicolor/scalable/apps/tidelight-os.svg">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="gallery.css">
+  <script src="gallery.js" defer></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#overview"><img data-app="os" alt="" width="38" height="38">Tidelight <span>Prism</span></a>
+  <nav aria-label="Design system">
+    <a href="#overview">Overview</a>
+    <a href="#components">Components</a>
+    <a href="#foundations">Foundations</a>
+    <a href="#assets">Assets</a>
+  </nav>
+  <div class="mode segments" aria-label="Gallery appearance" role="group">
+    <button data-theme="light" aria-pressed="true" title="Light mode" aria-label="Light mode">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+    </button>
+    <button data-theme="dark" aria-pressed="false" title="Dark mode" aria-label="Dark mode">
+      <svg viewBox="0 0 24 24"><path d="M21 14A9.2 9.2 0 0 1 10 3 9.2 9.2 0 1 0 21 14Z"/></svg>
+    </button>
+  </div>
+</div></header>
+<main class="wrap">
+  <section id="overview" aria-label="Overview">
+    <div class="hero">
+      <div class="intro">
+        <div class="eyebrow">Design system &nbsp; / &nbsp; 1.1</div>
+        <h1>Prism</h1>
+        <p>A shared design language for Tidelight&nbsp;OS, from the Dock to the smallest control.</p>
+        <a class="primary" href="#components">Explore components <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="preview">
+        <div class="drawer">
+          <div class="drawer-title"><img data-symbol="controls" alt="">Control Center</div>
+          <label>Light mode<input type="checkbox" role="switch" id="light" checked></label>
+          <label>Reduce transparency<input type="checkbox" role="switch" id="solid"></label>
+          <label>Increase contrast<input type="checkbox" role="switch" id="contrast"></label>
+          <label>Glass tint<input type="range" id="tint" min="0" max="100" value="28"></label>
+        </div>
+        <div class="dock" aria-label="Dock icon samples">
+          <img data-app="files" alt="Files"><img data-app="web" alt="Web"><img data-app="notes" alt="Text Editor">
+          <img data-app="preview" alt="Preview"><img data-app="terminal" alt="Terminal"><img data-app="settings" alt="Settings">
+        </div>
+      </div>
+    </div>
+    <div class="sectionhead"><h2>Inside Prism</h2><a href="output/pdf/Tidelight-Prism-UI-UX.pdf">Read the specification ↗</a></div>
+    <div class="tiles">
+      <a href="#foundations" class="tile">
+        <div class="sample colors"><b>Aa</b><span></span><span></span><span></span><span></span></div>
+        <h3>Foundations <span>→</span></h3><p>Color, type, spacing and motion</p>
+      </a>
+      <a href="#components" class="tile">
+        <div class="sample"><span class="primary">Save</span><span class="example-switch"></span><kbd>Ctrl</kbd></div>
+        <h3>Components <span>→</span></h3><p>Controls, states and GTK examples</p>
+      </a>
+      <a href="#assets" class="tile">
+        <div class="sample icons"><img data-app="files" alt=""><img data-app="calculator" alt=""><img data-app="software" alt=""><img data-app="screenshot" alt=""></div>
+        <h3>Assets <span>→</span></h3><p>App icons, symbols and artwork</p>
+      </a>
+    </div>
+    <h2>Design rules</h2>
+    <div class="rules">
+      <div><h3>One layer of glass</h3><p>Reserve live refraction for Prism’s top strips and Dock. Keep reading and editing surfaces solid.</p></div>
+      <div><h3>One clear next action</h3><p>Use one blue action per task. Keep Cancel focused when an action can discard work.</p></div>
+      <div><h3>State beyond color</h3><p>Pair selection with a mark, errors with a message and keyboard focus with a two-pixel ring.</p></div>
+    </div>
+  </section>
+  <section id="components" hidden>
+    <div class="eyebrow">Prism / 01</div><h1>Components</h1>
+    <p>Try the controls and inspect the GTK examples. Changes stay in this preview.</p>
+    <div class="tabs" role="group" aria-label="Component family">
+      <button aria-pressed="true" data-panel="actions">Actions</button>
+      <button aria-pressed="false" data-panel="forms">Settings</button>
+      <button aria-pressed="false" data-panel="navigation">Navigation</button>
+      <button aria-pressed="false" data-panel="feedback">Feedback</button>
+      <button aria-pressed="false" data-panel="window">Windows</button>
+    </div>
+    <div id="examples"></div>
+  </section>
+  <section id="foundations" hidden>
+    <div class="eyebrow">Prism / 02</div><h1>Foundations</h1>
+    <p>Switch the theme to inspect each color pair. Select a swatch to copy its hex value.</p>
+    <div class="sectionhead"><h2>Semantic colors</h2><a href="tokens.json" download>Download tokens ↓</a></div>
+    <div id="palette"></div>
+    <h2>Typography</h2>
+    <p>Noto Sans is the desktop default. This preview uses the system sans if Noto Sans is unavailable.</p>
+    <div id="type" class="sheet"></div>
+    <div class="duo"><div><h2>Spacing</h2><div id="space" class="sheet"></div></div>
+    <div><h2>Corner radius</h2><div id="radius" class="sheet"></div></div></div>
+    <h2>Motion</h2>
+    <p>Spring values describe response time. Retarget from the current position and velocity. Reduce motion skips travel and fades.</p>
+    <div id="motion" class="sheet"></div>
+  </section>
+  <section id="assets" hidden>
+    <div class="eyebrow">Prism / 03</div><h1>Assets</h1>
+    <p>Select an icon or diagram to download its editable SVG. Colloid icons and Bibata Modern Ice cursors use GPL-3.0. Fluent symbols and original Tidelight artwork use MIT. See the <a href="../../THIRD_PARTY.md">artwork credits</a>.</p>
+    <h2>App icons</h2><div id="apps" class="assets"></div>
+    <h2>Shell symbols</h2><div id="symbols" class="assets"></div>
+    <h2>Status symbols</h2><div id="status" class="assets"></div>
+    <h2>Places</h2><div id="places" class="assets"></div>
+    <h2>File types</h2><div id="types" class="assets"></div>
+    <h2>Artwork and diagrams</h2><div id="art" class="assets"></div>
+    <h2>Prism Artwork ISO</h2>
+    <p>These captures show the rebuilt Beta 3 live desktop. Both modes use the Tidelight icon theme with Colloid apps and folders, Microsoft Fluent controls and the Bibata Modern Ice pointer.</p>
+    <div id="iso" class="duo"></div>
+    <h2>Earlier artwork preview</h2>
+    <p>These earlier captures use staged artwork with the original Beta 3 app binaries.</p><div id="artwork" class="duo"></div>
+    <h2>Earlier prototype screenshots</h2>
+    <p><a href="screenshots/files/index.html">Browse 20 Files screenshots →</a></p>
+    <p>Settings on the Beta 3 live desktop with the revised GTK controls. Download a 1280 × 800 PNG below.</p><div id="screens" class="duo"></div>
+  </section>
+</main>
+<footer class="wrap">
+  <span>Tidelight OS &nbsp; / &nbsp; Prism 1.1</span>
+  <a href="output/pdf/Tidelight-Prism-UI-UX.pdf#page=4">Platform research ↗</a><a href="output/pdf/Tidelight-Prism-UI-UX.pdf#page=19">Desktop rules ↗</a>
+  <a href="output/pdf/Tidelight-Prism-UI-UX.pdf#page=32">GTK guide ↗</a>
+</footer>
+<dialog id="confirm" aria-labelledby="question">
+  <h3 id="question">Discard changes?</h3>
+  <p>Changes to the sample document will be lost.</p>
+  <form method="dialog"><button value="cancel" autofocus>Cancel</button><button class="danger" value="discard">Discard changes</button></form>
+</dialog>
+<div id="message" role="status"></div>
+</body>
+</html>

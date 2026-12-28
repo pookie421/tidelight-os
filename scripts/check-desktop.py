@@ -10,13 +10,33 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
-from gi.repository import Gdk, GLib, Gtk
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
 
 
 software = runpy.run_path("/usr/bin/tidelight-software", run_name="software")
 
 
 class DesktopTests(unittest.TestCase):
+    def test_prism_icons(self):
+        theme = Gtk.IconTheme.new()
+        theme.set_custom_theme("Tidelight")
+        icons = Path("/usr/share/icons")
+        files = [*(icons / "Tidelight/scalable").glob("*/*.svg"),
+                 *(icons / "hicolor/scalable/apps").glob("tidelight-*.svg"),
+                 *(icons / "hicolor/scalable/status").glob("tidelight-*.svg")]
+        self.assertTrue((icons / "Tidelight/scalable/actions/edit-find-symbolic.svg") in files)
+        for path in files:
+            with self.subTest(name=path.stem):
+                size = 16 if path.stem.endswith("-symbolic") else 48
+                info = theme.lookup_icon(path.stem, size, Gtk.IconLookupFlags.FORCE_SIZE)
+                self.assertIsNotNone(info)
+                self.assertEqual(info.get_filename(), str(path))
+                image = info.load_icon()
+                self.assertEqual(image.get_width(), size)
+                if image.get_has_alpha():
+                    self.assertGreater(max(image.get_pixels()[3::4]), 100)
+
     def test_stylesheets(self):
         for name in ("themes/Tidelight/gtk-3.0/gtk.css", "themes/Tidelight-Light/gtk-3.0/gtk.css", "tidelight/desktop-apps.css", "tidelight/shell.css"):
             with self.subTest(name=name):
@@ -25,6 +45,21 @@ class DesktopTests(unittest.TestCase):
                 css.connect("parsing-error", lambda _css, _section, error: problems.append(str(error)))
                 css.load_from_path(str(Path("/usr/share") / name))
                 self.assertEqual(problems, [])
+
+    def test_notices(self):
+        from desktop_ui import notice
+        theme = Gtk.IconTheme.get_default()
+        for kind in ("info", "success", "warning", "error"):
+            item = notice("Example", kind)
+            self.addCleanup(item.destroy)
+            image, message = item.get_children()
+            name = image.get_icon_name()[0]
+            self.assertEqual(name, f"tidelight-{kind}-symbolic")
+            self.assertTrue(theme.has_icon(name))
+            self.assertTrue(item.get_style_context().has_class("notice-" + kind))
+            self.assertEqual(message.get_text(), "Example")
+            self.assertTrue(message.get_line_wrap())
+        self.assertRaises(ValueError, notice, "Example", "unknown")
 
     def test_dark_surfaces(self):
         gtk = Gtk.Settings.get_default()
@@ -42,6 +77,22 @@ class DesktopTests(unittest.TestCase):
                 self.assertAlmostEqual(color.green, color.blue)
         _, accent = context.lookup_color("tide_accent")
         self.assertGreater(accent.blue, accent.red)
+
+    def test_default_wallpaper_colors(self):
+        from appearance import wallpaper_colors
+        for path, neutral in (("/usr/share/backgrounds/tidelight/prism.jpg", True),
+                              ("/usr/share/tidelight/hd/prism.jpg", True),
+                              ("/usr/share/backgrounds/tidelight/prism-light.jpg", False),
+                              ("/home/tidelight/Pictures/prism.jpg", False)):
+            with self.subTest(path=path):
+                pixbuf = GdkPixbuf.Pixbuf.new(GdkPixbuf.Colorspace.RGB, False, 8, 32, 24)
+                pixbuf.fill(0x6080FFFF)
+                before = pixbuf.get_pixels()
+                after = wallpaper_colors(pixbuf, path).get_pixels()
+                if neutral:
+                    self.assertEqual(len(set(after[:3])), 1)
+                else:
+                    self.assertEqual(after, before)
 
     def test_shell_menu_type_and_theme(self):
         panel = runpy.run_path("/usr/lib/tidelight/panel-glass", run_name="panel")

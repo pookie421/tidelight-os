@@ -81,7 +81,7 @@ void shortcuts(bool edit) {
          [] {
              if (gtk_notebook_get_n_pages(GTK_NOTEBOOK(tabs)) == 1 ||
                  g_object_get_data(G_OBJECT(term()), "exited") ||
-                 ask("Close this terminal and its running programs?"))
+                 ask("Close this terminal and its running programs?", "Close terminal", true))
                  closeTab();
          }},
         {"Window", [] { launch({"tidelight-terminal"}); }}};
@@ -203,7 +203,7 @@ int main(int argc, char **argv) {
         window, "delete-event", G_CALLBACK(+[](W, GdkEvent *, gpointer) -> gboolean {
             for (int i = 0; W page = gtk_notebook_get_nth_page(GTK_NOTEBOOK(tabs), i); i++)
                 if (!g_object_get_data(G_OBJECT(g_object_get_data(G_OBJECT(page), "term")), "exited"))
-                    return !ask("Close all terminals and running programs?");
+                    return !ask("Close all terminals and running programs?", "Close all", true);
             return false;
         }),
         nullptr);

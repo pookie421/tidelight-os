@@ -25,20 +25,20 @@ window.tidelight-app { background-color: @tide_paper; color: @tide_ink; font-wei
   padding: 2px 12px;
 }
 .tidelight-app .app-tabs button:hover { background-color: @tide_hover; }
-.tidelight-app .app-tabs button:checked { background-color: @tide_border; }
+.tidelight-app .app-tabs button:checked { background-color: @tide_pressed; }
 .tidelight-app .action-card {
   font-weight: normal;
   min-height: 54px;
   background: @tide_surface;
   border: none;
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: none;
   text-shadow: none;
   color: @tide_ink;
   padding: 9px 14px;
 }
 .tidelight-app .action-card:hover { background: @tide_hover; }
-.tidelight-app .action-card:active { background: @tide_border; }
+.tidelight-app .action-card:active { background: @tide_pressed; }
 .tidelight-app .action-card:focus, .tidelight-app .app-tabs button:focus {
   outline: 2px solid @tide_glow;
   outline-offset: -3px;
@@ -53,17 +53,16 @@ window.tidelight-app { background-color: @tide_paper; color: @tide_ink; font-wei
   padding: 4px 8px;
 }
 .tidelight-app .muted { color: @tide_muted; font-weight: normal; }
-.tidelight-app .package-table { background-color: @tide_surface; border-radius: 12px; }
+.tidelight-app .package-table { background-color: @tide_surface; border-radius: 14px; }
 .tidelight-app .package-table row { border-bottom: 1px solid @tide_border; }
 .tidelight-app .package-table row:last-child { border-bottom: none; }
-window.tide-contrast .muted { color: white; }
 window.tide-contrast .action-card, window.tide-contrast .app-tabs button:checked {
-  box-shadow: inset 0 0 0 1px white;
+  box-shadow: inset 0 0 0 1px @tide_ink;
 }
 
 .tidelight-app .app-banner {
   background-color: #13294b; background-image: url("current.svg"); background-size: 100% 100%; background-repeat: no-repeat;
-  border-radius: 15px;
+  border-radius: 16px;
   padding: 21px 20px;
   color: white;
 }
@@ -111,12 +110,25 @@ window.workspace headerbar .title { font-size: 11pt; }
 .workspace .utility-strip button.flat:hover, .workspace notebook tab button:hover,
 .prism-menu button.flat:hover, .workspace .start-page button.flat:hover { background: @tide_hover; }
 .workspace .tools button.flat:disabled { color: @tide_muted; opacity: .48; }
-.workspace .tools button.flat:active { background: @tide_border; }
+.workspace .tools button.flat:active { background: @tide_pressed; }
+/* Two contiguous 32 px targets, centered in the 48 px header content area. */
+.workspace .tools .history-group {
+  padding: 0;
+  margin: 8px 0;
+  border-radius: 999px;
+}
+.workspace .tools .history-group button.flat {
+  min-width: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+}
+.workspace .tools .history-group button.flat:focus { -gtk-outline-radius: 16px; }
 .workspace headerbar entry, .workspace .utility-strip entry, .workspace .start-search {
   min-height: 34px;
   border-radius: 999px;
   background: mix(@tide_surface,@tide_field,.55);
-  border: 1px solid alpha(@tide_border,.46);
+  border: 1px solid @tide_edge;
   padding: 0 13px;
   box-shadow: inset 0 1px 2px alpha(@tide_field,.2);
   color: @tide_ink;
@@ -124,7 +136,7 @@ window.workspace headerbar .title { font-size: 11pt; }
 .workspace entry image { color: @tide_muted; margin-right: 5px; }
 .workspace entry:focus, .workspace headerbar entry:focus, .workspace .utility-strip entry:focus {
   border-color: @tide_glow;
-  box-shadow: 0 0 0 2px alpha(@tide_glow,.26);
+  box-shadow: inset 0 0 0 1px @tide_glow;
 }
 .workspace entry progress { background: transparent; box-shadow: none; min-width: 0; border: none; }
 .workspace entry.loading progress { box-shadow: inset 0 -2px @tide_glow; }
@@ -144,7 +156,7 @@ window.workspace headerbar .title { font-size: 11pt; }
   background: @tide_surface; color: @tide_ink;
   box-shadow: 0 1px 3px rgba(0,0,0,.12), inset 0 0 0 1px alpha(@tide_border,.36);
 }
-.workspace notebook tab button { min-height: 22px; min-width: 22px; padding: 0; }
+.workspace notebook tab button { min-height: 24px; min-width: 24px; padding: 0; }
 .workspace .start-page button.flat { padding: 2px 14px; background: @tide_surface; }
 .workspace .start-page .start-search { min-height: 44px; padding: 0 18px; font-size: 12pt; }
 .workspace .empty-state { padding: 32px; }
@@ -159,7 +171,56 @@ window.workspace headerbar .title { font-size: 11pt; }
   border-bottom: 1px solid alpha(@tide_border,.56); color: @tide_muted; padding: 7px 12px;
 }
 .workspace .places, .workspace .thumbnails { background: @tide_sidebar; padding: 8px; }
-.workspace placessidebar row.sidebar-row { border-radius: 9px; margin: 1px; padding: 0 6px; }
+.workspace placessidebar row.sidebar-row { border-radius: 10px; margin: 1px; padding: 0 6px; }
+.workspace.files .files-sidebar { background: @tide_sidebar; }
+.workspace.files .places-title {
+  padding: 12px 20px 4px;
+  font-weight: 600;
+  color: @tide_muted;
+}
+.workspace.files placessidebar row.sidebar-row { min-height: 38px; padding: 0 8px; }
+.workspace.files placessidebar row.sidebar-row:not(:selected) { color: @tide_ink; }
+.workspace.files placessidebar row.sidebar-row:not(:selected) image { color: @tide_muted; }
+.workspace.files placessidebar row.sidebar-row:focus, .workspace.files treeview.view:focus {
+  outline: 2px solid @tide_glow;
+  outline-offset: -2px;
+}
+.workspace.files placessidebar row.sidebar-row:focus { -gtk-outline-radius: 10px; }
+.workspace.files .canvas treeview.view:selected,
+.workspace.files .canvas treeview.view:selected:focus {
+  background: @tide_accent;
+  color: @tide_on_accent;
+}
+.workspace.files placessidebar row.sidebar-row:selected:focus,
+.workspace.files treeview.view:selected:focus { outline-color: @tide_on_accent; }
+.workspace.files .file-path { color: @tide_muted; }
+.workspace.files .file-path button.flat, .workspace.files .tools button.text-button {
+  min-height: 36px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: @tide_ink;
+  box-shadow: none;
+  text-shadow: none;
+  font-weight: 600;
+}
+.workspace.files .file-path button.parent-folder { font-weight: normal; color: @tide_muted; }
+.workspace.files .tools button.places-link { font-weight: 600; padding: 0 6px; color: @tide_glow; }
+.workspace.files .file-path button:hover, .workspace.files .tools button.text-button:hover {
+  background: @tide_hover;
+}
+.workspace.files .tools button.filter-open { background: @tide_pressed; color: @tide_glow; }
+.workspace.files .canvas treeview header button { min-height: 22px; font-weight: 600; }
+.workspace.files .canvas treeview header button arrow { color: @tide_glow; }
+.workspace.files .files-placeholder image { color: @tide_glow; margin-bottom: 6px; }
+.workspace.files .files-placeholder image.warning { color: @tide_warning; }
+.workspace.files .files-placeholder button:focus { -gtk-outline-radius: 18px; }
+.workspace.files .files-placeholder button { margin-top: 12px; }
+.workspace.files .files-placeholder .app-title { font-size: 15pt; }
+.workspace.files .status-line { background: @tide_sidebar; }
+window.workspace.files:not(.maximized) headerbar { border-radius: 16px 16px 0 0; }
+window.workspace.files:not(.maximized) .status-line { border-radius: 0 0 16px 16px; }
 .workspace .thumbnails button { background: transparent; border: 0; box-shadow: none; }
 .workspace .thumbnails button.current-page { background: @tide_hover; box-shadow: inset 0 0 0 2px @tide_glow; }
 .workspace .record { color: @tide_ink; }
@@ -175,11 +236,11 @@ window.workspace headerbar .title { font-size: 11pt; }
 }
 .workspace .keypad button.operation { font-weight: 600; background: @tide_sidebar; color: @tide_glow; }
 .workspace .keypad button:hover { background: @tide_hover; }
-.workspace .keypad button:active { background: @tide_border; }
+.workspace .keypad button:active { background: @tide_pressed; }
 .workspace .keypad button.suggested-action { background: @tide_accent; color: white; }
 .workspace .keypad button.suggested-action:hover { background: @tide_deep; }
 .prism-menu { background: @tide_surface; color: @tide_ink; border-radius: 16px; }
-.prism-menu button.flat { padding: 1px 12px; min-width: 172px; border-radius: 9px; }
+.prism-menu button.flat { padding: 1px 12px; min-width: 172px; border-radius: 10px; }
 .prism-menu separator { margin: 4px 6px; background: alpha(@tide_border,.6); }
 .prism-menu .section-title { padding: 6px; font-weight: 600; }
 .workspace button.flat:focus, .prism-menu button.flat:focus {
@@ -187,19 +248,56 @@ window.workspace headerbar .title { font-size: 11pt; }
 }
 window.workspace.tide-dim headerbar { background: @tide_sidebar; box-shadow: none; }
 window.workspace.tide-contrast .tool-group, window.workspace.tide-contrast button,
-window.workspace.tide-contrast entry { box-shadow: inset 0 0 0 1px @tide_ink; }
+window.workspace.tide-contrast entry:not(:focus) { box-shadow: inset 0 0 0 1px @tide_ink; }
 window.tidelight-app.tide-contrast .muted { color: @tide_ink; }
+window.tidelight-app.tide-contrast .app-banner .muted { color: white; }
+.tidelight-app .app-banner button.suggested-action:focus { outline-color: #112953; }
+
+/* A status icon and a sentence. Keep the message legible without color. */
+.tidelight-app .notice {
+  padding: 12px;
+  border-radius: 10px;
+  background: @tide_sidebar;
+  color: @tide_ink;
+}
+.tidelight-app .notice-info image { color: @tide_glow; }
+.tidelight-app .notice-success image { color: @tide_success; }
+.tidelight-app .notice-warning image { color: @tide_warning; }
+.tidelight-app .notice-error image, .workspace .status-line.notice-error { color: @tide_error; }
+.tidelight-app.tide-contrast .notice { box-shadow: inset 0 0 0 1px @tide_ink; }
 
 .settings-window .settings-nav {
   background: @tide_sidebar;
   padding: 14px 10px 12px;
-  border-radius: 0 0 0 15px;
+  border-radius: 0 0 0 16px;
 }
 .settings-window .settings-nav list { background: transparent; color: @tide_ink; }
 .settings-window .settings-nav row:not(:selected) { color: @tide_ink; background: transparent; }
-.settings-window .settings-nav row:not(:selected) image { color: @tide_muted; }
+/* A consistent white Fluent glyph keeps the category legible in either theme. */
+.settings-nav .category {
+  color: white;
+  background: #526782;
+  border-radius: 7px;
+  padding: 4px;
+}
+.settings-nav .category-appearance, .settings-nav .category-color,
+.settings-nav .category-workspaces, .settings-nav .category-shortcuts { background: #8051c6; }
+.settings-nav .category-network, .settings-nav .category-desktop,
+.settings-nav .category-apps, .settings-nav .category-mouse { background: #156ad5; }
+.settings-nav .category-sound, .settings-nav .category-notifications,
+.settings-nav .category-session { background: #cc3857; }
+.settings-nav .category-power, .settings-nav .category-accessibility { background: #008464; }
+.settings-nav .category-displays, .settings-nav .category-media,
+.settings-nav .category-windows { background: #057c9b; }
+.settings-window .settings-nav row:selected .category {
+  background: white;
+  color: @tide_accent;
+}
+.settings-window.tide-contrast .settings-nav .category {
+  box-shadow: inset 0 0 0 1px @tide_ink;
+}
 .settings-window .settings-nav row {
-  min-height: 33px;
+  min-height: 34px;
   padding: 3px 12px;
   margin: 1px 0;
   border-radius: 10px;
@@ -218,24 +316,24 @@ window.tidelight-app.tide-contrast .muted { color: @tide_ink; }
   border-radius: 14px;
   padding: 0 14px;
 }
-.settings-window .setting-row { min-height: 32px; padding: 9px 0; }
+.settings-window .setting-row { min-height: 32px; padding: 10px 0; }
 .settings-window .setting-row + .setting-row { border-top: 1px solid alpha(@tide_border, .55); }
 .settings-window .theme-choice {
   background: @tide_surface;
   color: @tide_ink;
   padding: 10px;
   border: none;
-  border-radius: 13px;
+  border-radius: 14px;
   box-shadow: inset 0 0 0 1px alpha(@tide_border,.65);
   text-shadow: none;
 }
 .settings-window .theme-choice:checked { box-shadow: inset 0 0 0 2px @tide_glow; }
-.settings-window .theme-choice:focus { -gtk-outline-radius: 13px; outline-offset: -2px; }
+.settings-window .theme-choice:focus { -gtk-outline-radius: 10px; outline-offset: -6px; }
 .settings-window .setting-row combobox button, .settings-window .setting-row fontbutton button {
   background: @tide_button;
   color: @tide_ink;
   border: 1px solid @tide_border;
-  border-radius: 9px;
+  border-radius: 10px;
   box-shadow: none;
   text-shadow: none;
 }

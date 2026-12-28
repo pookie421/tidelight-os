@@ -49,6 +49,23 @@ void click(string name) {
     assert(w);
     gtk_button_clicked(GTK_BUTTON(w));
 }
+#if defined(TEST_files) || defined(TEST_web)
+void verifyHistoryGroup() {
+    auto group = gtk_widget_get_parent(backButton);
+    assert(group == gtk_widget_get_parent(forwardButton));
+    assert(gtk_style_context_has_class(gtk_widget_get_style_context(group), "history-group"));
+    assert(gtk_box_get_spacing(GTK_BOX(group)) == 0);
+    char *name = nullptr;
+    g_object_get(gtk_settings_get_default(), "gtk-theme-name", &name, nullptr);
+    auto theme = take(name);
+    if (!gtk_widget_get_mapped(group) || (theme != "Tidelight" && theme != "Tidelight-Light"))
+        return;
+    for (auto button : {backButton, forwardButton}) {
+        assert(gtk_widget_get_allocated_width(button) == 32);
+        assert(gtk_widget_get_allocated_height(button) == 32);
+    }
+}
+#endif
 gboolean verify(gpointer) {
 #if defined(TEST_files)
     static int stage = 0;
@@ -58,6 +75,7 @@ gboolean verify(gpointer) {
     if (stage == 0) {
         if (b->busy || gtk_tree_model_iter_n_children(model, nullptr) != 1502)
             return true;
+        verifyHistoryGroup();
         assert(!gtk_notebook_get_show_tabs(GTK_NOTEBOOK(tabs)));
         assert(!gtk_widget_get_visible(b->fields));
         click("Filter files");
@@ -73,19 +91,53 @@ gboolean verify(gpointer) {
                    (g_get_monotonic_time() - t) / 1000.);
             assert(n == (q == "000" ? 101 : q == "ment" ? 1500 : 1));
         }
+        set(b->query, "unmatched");
+        assert(gtk_widget_get_visible(b->placeholder));
+        assert(string(gtk_label_get_text(GTK_LABEL(b->heading))) == "No matching files");
+        gtk_button_clicked(GTK_BUTTON(b->recovery));
+        assert(b->needle.empty() && !gtk_widget_get_visible(b->fields));
+        assert(!gtk_widget_get_visible(b->placeholder));
+        b->sort(Bytes);
+        b->sort(Bytes);
+        auto size = gtk_tree_view_get_column(GTK_TREE_VIEW(b->tree), 1);
+        assert(gtk_tree_view_column_get_sort_indicator(size));
+        assert(gtk_tree_view_column_get_sort_order(size) == GTK_SORT_DESCENDING);
+        click("Filter files");
         set(b->query, "Nested");
         gtk_tree_selection_select_all(gtk_tree_view_get_selection(GTK_TREE_VIEW(b->tree)));
         selected = b->selected();
         assert(selected.size() == 1);
+        b->resize(532);
+        assert(!gtk_widget_get_visible(b->sidebar) && gtk_widget_get_visible(placesButton));
+        click("Places (F9)");
+        assert(gtk_widget_get_visible(b->sidebar) && !gtk_widget_get_visible(b->canvas));
+        assert(!gtk_widget_get_visible(b->placesTitle));
+        click("Files (F9)");
+        b->resize(350);
+        assert(!gtk_tree_view_column_get_visible(size));
+        assert(string(gtk_label_get_text(GTK_LABEL(status))).find("Largest first") != string::npos);
+        b->resize(760);
+        assert(gtk_widget_get_visible(b->sidebar) && gtk_widget_get_visible(b->canvas));
+        assert(gtk_widget_get_visible(b->placesTitle) && gtk_tree_view_column_get_visible(size));
+        assert(b->needle == "nested" && b->selected() == selected);
+        assert(string(gtk_label_get_text(GTK_LABEL(status))) == "1 of 1 match selected");
+        b->visit(b->uri, false);
+        ++stage;
+        return true;
+    }
+    if (stage == 1) {
+        if (b->busy)
+            return true;
+        assert(b->selected() == selected && b->needle == "nested");
         std::ofstream("source/added") << "test";
         ++stage;
         return true;
     }
-    if (stage == 1 || stage == 2) {
+    if (stage == 2 || stage == 3) {
         assert(b->selected() == selected);
-        if (b->busy || b->rows.size() != (stage == 1 ? 1504 : 1503))
+        if (b->busy || b->rows.size() != (stage == 2 ? 1504 : 1503))
             return true;
-        if (stage == 1) {
+        if (stage == 2) {
             fs::remove("source/added");
             ++stage;
             return true;
@@ -101,6 +153,24 @@ gboolean verify(gpointer) {
     if (!fs::exists("target/Nested/sub/item"))
         return true;
     assert(readState("target/Nested/sub/item") == "recursive");
+    if (b->busy)
+        return true;
+    if (stage == 4) {
+        b->visit(fs::absolute("missing").string());
+        ++stage;
+        return true;
+    }
+    if (stage == 5) {
+        assert(!b->error.empty() && gtk_widget_get_visible(b->placeholder));
+        fs::create_directory("missing");
+        gtk_button_clicked(GTK_BUTTON(b->recovery));
+        ++stage;
+        return true;
+    }
+    assert(b->error.empty() && gtk_widget_get_visible(b->placeholder));
+    assert(string(gtk_label_get_text(GTK_LABEL(b->heading))) == "This folder is empty");
+    closeTab();
+    assert(active()->selected() == selected && active()->needle == "nested");
 #elif defined(TEST_editor)
     auto d = doc();
     if (d->loading)
@@ -131,6 +201,7 @@ gboolean verify(gpointer) {
     auto title = webkit_web_view_get_title(view());
     if (!title || string(title) != "Compatible")
         return true;
+    verifyHistoryGroup();
     assert(webkit_web_context_get_sandbox_enabled(context));
     assert(webkit_web_context_is_ephemeral(context) == ephemeral);
     assert(text(address).find("test.html") != string::npos);

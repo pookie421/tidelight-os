@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Tidelight
+Name=Tidelight (X11)
 Comment=Sign in to the Tidelight OS desktop
 Exec=/usr/bin/tidelight-session
 TryExec=/usr/bin/tidelight-session

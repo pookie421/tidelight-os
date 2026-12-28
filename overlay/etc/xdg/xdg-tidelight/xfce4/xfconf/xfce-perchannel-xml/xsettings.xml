@@ -10,7 +10,8 @@
     <property name="HintStyle" type="string" value="hintslight"/>
   </property>
   <property name="Gtk" type="empty">
-    <property name="CursorThemeName" type="string" value="DMZ-White"/>
+    <property name="CursorThemeName" type="string" value="Bibata-Modern-Ice"/>
+    <property name="CursorThemeSize" type="int" value="24"/>
     <property name="DecorationLayout" type="string" value="close,minimize,maximize:"/>
     <property name="FontName" type="string" value="Noto Sans 11"/>
   </property>

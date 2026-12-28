@@ -2,5 +2,9 @@
   <schema id="org.tidelight.files" path="/org/tidelight/files/">
     <key name="show-hidden" type="b"><default>false</default></key>
     <key name="single-click" type="b"><default>false</default></key>
+    <key name="automount" type="b"><default>false</default></key>
+    <key name="open-mounted" type="b"><default>false</default></key>
+    <key name="drive-notifications" type="b"><default>true</default></key>
+    <key name="show-drives" type="b"><default>false</default></key>
   </schema>
 </schemalist>

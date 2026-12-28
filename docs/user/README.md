@@ -1,6 +1,6 @@
 # Using Tidelight
 
-2.6 Beta 3 is an x86-64 desktop image. It uses Xfce in an X11 session, with
+2.6 Beta 4 starts Prism on Hyprland and Wayland on x86-64 PCs. Use X11 safe graphics for recovery. Open
 [Tidelight Settings](desktop-guide.md#tidelight-settings) for system preferences,
 Tidelight Hub for help and Tidelight Software for apps and updates.
 

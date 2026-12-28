@@ -2,6 +2,7 @@
 color-scheme='prefer-dark'
 gtk-theme='Tidelight'
 icon-theme='Tidelight'
+cursor-theme='Bibata-Modern-Ice'
 
 [org.gnome.desktop.wm.preferences]
 button-layout='close,minimize,maximize:'

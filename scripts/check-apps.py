@@ -3,6 +3,7 @@ from configparser import ConfigParser
 import subprocess
 from tempfile import TemporaryDirectory
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -19,6 +20,26 @@ def config(file, section):
 
 
 class ApplicationChecks(unittest.TestCase):
+    def test_artwork(self):
+        theme = SHARE / "icons/Tidelight"
+        index = config(theme / "index.theme", "Icon Theme")
+        for directory in ("actions", "places", "devices", "mimetypes"):
+            self.assertIn("scalable/" + directory, index["Directories"].split(","))
+        for name in ("folder", "user-home"):
+            path = theme / f"scalable/places/{name}.svg"
+            self.assertTrue(path.is_file() and not path.is_symlink())
+        # Check the named GTK controls as well as dynamically built Settings rows.
+        names = {icon for _, icon, _ in PAGES.values()}
+        for folder in (ROOT.parent / "native/apps", ROOT / "usr/bin", ROOT / "usr/lib/tidelight"):
+            for file in folder.iterdir():
+                if file.is_file() and file.suffix in ("", ".cpp", ".hpp", ".py"):
+                    names.update(re.findall(r'"([a-z0-9-]+)-symbolic"', file.read_text()))
+        for name in sorted(names):
+            directory = SHARE / "icons/hicolor/scalable/status" if name.startswith("tidelight-") else theme / "scalable/actions"
+            self.assertTrue((directory / f"{name}-symbolic.svg").is_file(), name)
+        for path in (SHARE / "tidelight/symbols").glob("*.svg"):
+            self.assertIn('white', path.read_text(), path)
+
     def test_applications(self):
         for name in ("files", "editor", "terminal", "web", "screenshot", "preview", "calculator"):
             with self.subTest(name=name):

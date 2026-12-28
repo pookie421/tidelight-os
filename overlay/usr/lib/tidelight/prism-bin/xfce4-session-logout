@@ -1,0 +1,3 @@
+#!/bin/sh
+# Existing Ctrl+Alt+Delete bindings enter the Prism confirmation flow.
+exec gdbus call --session --dest org.tidelight.Session --object-path /org/tidelight/Session --method org.tidelight.Session.Open session

@@ -1,5 +1,8 @@
 # Design
 
+Use the [Prism UI/UX master specification and component library](../design/README.md)
+for screen layouts, interaction states, design values and review criteria.
+
 Prism uses one glass layer for the top bar and Dock. The title bar
 holds a pinned navigation control above solid content. Keep labels and
 icons crisp. Use blue for primary actions, a solid selected state for
@@ -22,7 +25,7 @@ Design references include Apple’s [Materials guidance](https://developer.apple
 and [WWDC26 refinements](https://developer.apple.com/videos/play/wwdc2026/102/).
 
 Keep app actions recognizable across the
-launcher, taskbar, Hub, and Software. [Current release](../releases/2.6-beta2.md)
+launcher, taskbar, Hub, and Software. [Current release](../releases/2.6-beta3.md)
 
 ## Propose an interface change
 

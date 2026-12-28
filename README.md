@@ -3,55 +3,41 @@
 </p>
 <h1 align="center">Tidelight OS</h1>
 <p align="center">A Linux desktop for x86-64 PCs built from Ubuntu 26.04 LTS packages.<br>
-Prism brings app menus, window pairing and a Dock to Xfce on X11.</p>
+Prism runs on Hyprland and Wayland by default, with X11 available for recovery.</p>
 
 <p align="center">
-  <strong><a href="https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta3/tidelight-os-2.6-beta3-amd64.iso">Download 2.6 Beta 3 ISO · 1.75 GiB</a></strong> &nbsp;·&nbsp;
-  <a href="https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta3/tidelight-os-2.6-beta3-amd64.iso.sha256">SHA-256</a> &nbsp;·&nbsp;
-  <a href="https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta3">Release notes</a>
+  <strong><a href="https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta4/tidelight-os-2.6-beta4-amd64.iso">Download 2.6 Beta 4 ISO</a></strong> &nbsp;·&nbsp;
+  <a href="https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta4/tidelight-os-2.6-beta4-amd64.iso.sha256">SHA-256</a> &nbsp;·&nbsp;
+  <a href="https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta4">GitHub prerelease</a>
 </p>
 
-[![Tidelight OS 2.6 Beta 3 after sign-in, with Hub, the Prism menu bar and Dock](docs/media/beta3/installed.png)](docs/media/README.md)
+[![Prism on Hyprland in dark mode](docs/roadmap/screenshots/phase4-desktop.png)](docs/media/README.md)
 
 [Installation guide](docs/user/try-and-install.md) · [Desktop guide](docs/user/desktop-guide.md) · [Screenshots](docs/media/README.md) · [Roadmap](docs/roadmap/README.md) · [Documentation](docs/README.md)
 
 ## Try the live desktop
 
-**Beta 3 is a prerelease.** Start in a virtual machine. You can explore the desktop without installing anything on the virtual disk.
+**Beta 4 is a prerelease.** Start in a disposable virtual machine. The live desktop works without a virtual hard disk.
 
 1. Download the ISO and checksum above. [Verify the image](docs/user/try-and-install.md#check-the-image) on Linux, macOS or Windows.
-2. Attach the ISO to an x86-64 VM with 4 GB of RAM, at least two virtual CPUs and Secure Boot off. On [Apple Silicon](docs/user/try-and-install.md#try-it-on-apple-silicon), use x86-64 emulation.
-3. Choose **Try or install Tidelight OS 2.6 Beta 3**. Save anything you want to keep outside the live session before shutting down.
+2. Attach it to an x86-64 VM with 4 GB of RAM, at least two virtual CPUs and Secure Boot off. On [Apple Silicon](docs/user/try-and-install.md#try-it-on-apple-silicon), use x86-64 emulation.
+3. Choose **Try or install Tidelight OS 2.6 Beta 4 (Hyprland)**. If the display fails, reboot and choose **X11 safe graphics**. Save files outside the live session before shutting down.
 
-For a fresh installation, [use a blank virtual disk](docs/user/try-and-install.md#install-tidelight). The tested setup used a 32 GiB disk and legacy BIOS.
+## What changed in Beta 4
 
-## A first look at Prism
+- **Prism on Wayland** provides the desktop menu, top bar, Dock and notifications. Windows float by default. Use **Super+T** to tile the active window.
+- **Files** handles recursive transfers, conflicts, Trash, restore and properties through GIO. Right-click the desktop and open **Files and Media** to manage removable drives.
+- **Dark mode** uses neutral gray surfaces with blue selections. Colloid, Microsoft Fluent and Bibata Modern Ice supply the icons and pointer.
 
-Press **Super+Space** to find an app or jump straight to a Settings page. Open **Files** with **Super+E**, then open a PDF in **Preview**. Choose **Window → Pair recent windows** to put the two windows side by side. **Restore window layout** puts them back.
-
-| Search apps and settings | Browse files |
+| Desktop menu | Files |
 | --- | --- |
-| [![Launcher results over Files](docs/media/beta3/launcher.png)](docs/media/beta3/launcher.png) | [![Files showing the home folder](docs/media/beta3/files.png)](docs/media/beta3/files.png) |
+| [![Desktop menu on Wayland](docs/roadmap/screenshots/phase4-menu.png)](docs/roadmap/screenshots/phase4-menu.png) | [![Tidelight Files showing the home folder](docs/roadmap/screenshots/phase4-files.png)](docs/roadmap/screenshots/phase4-files.png) |
 
-The [seven native GTK apps](native/apps) are Files, Text Editor, Preview, Web, Terminal, Calculator and Screenshot. Press **Super+H** for Hub and offline help, or **Super+I** for Settings.
-
-## What changed in Beta 3
-
-- **Files** updates changed entries in place, so a new file in a busy folder no longer forces a full reload.
-- **The launcher** shows the first 12 results immediately and keeps its window ready for 90 seconds after you close it.
-- **Editor and Preview** load documents in the background. Preview caches PDF pages and thumbnails.
-- **Prism** restarts after a crash and falls back to solid panels after repeated failures. It also uses solid panels on battery at 20% charge or less.
-- **Bluetooth audio** uses BlueZ and PipeWire. Pair devices with [`bluetoothctl`](docs/user/desktop-guide.md#connect-and-update).
+Press **Super+Space** for Applications, **Super+E** for Files, **Super+H** for Hub and **Super+Comma** for Settings.
 
 ## Tested so far
 
-| Check | Beta 3 result |
-| --- | --- |
-| Live boot in QEMU | BIOS, BIOS safe graphics and UEFI passed |
-| Offline installation in QEMU | BIOS installation, boot without the ISO and first sign-in passed |
-| Application and desktop checks | All seven app tests, eight desktop checks and three Settings checks passed |
-
-UEFI installation, dual boot and upgrades remain untested. Bluetooth pairing, GPU effects and suspend still need hardware testing. The ISO is unsigned. See the [test results and performance measurements](docs/releases/2.6-beta3.md#local-image-checks).
+See the [Beta 4 release notes and test results](docs/releases/2.6-beta4.md). The image is unsigned. Installation, upgrades, suspend and physical hardware need further testing. Use a [blank virtual disk](docs/user/try-and-install.md#install-tidelight) for installation tests.
 
 ## Where Tidelight is heading
 

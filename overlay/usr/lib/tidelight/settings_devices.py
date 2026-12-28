@@ -13,7 +13,7 @@ from gi.repository import GLib, Gtk
 def displays(p):
     def render(outputs):
         if not outputs:
-            p.note("No connected displays were found.")
+            p.note("No connected displays were found.", "warning")
             return
         proposed = deepcopy(outputs)
         for name, output in proposed.items():
@@ -71,7 +71,7 @@ def displays(p):
             preview_layout(p, outputs, changes, int(scale.get_active_id()))
 
         p.group.add(styled(button("Apply display changes", lambda: p.apply(apply), primary=True), "display-apply"))
-        p.note("The previous layout returns after 15 seconds unless you confirm the change.")
+        p.note("The previous layout returns after 15 seconds unless you confirm the change.", "warning")
 
     p.background(lambda: parse_outputs(command("xrandr", "--query")), render)
 
@@ -160,7 +160,7 @@ def sound(p):
             slider.connect("value-changed", set_volume, target)
             p.row("Volume", slider)
         if not any(row[0] == "Source" for row in state):
-            p.note("No microphone detected. Connect a device and refresh.")
+            p.note("No microphone detected. Connect a device and refresh.", "warning")
         p.section("Feedback")
         p.switch("Play system sounds", "xsettings", "/Net/EnableEventSounds")
         p.switch("Play input sounds", "xsettings", "/Net/EnableInputFeedbackSounds")
@@ -207,7 +207,7 @@ def network(p):
                      lambda d=dev, op=operation: p.background(lambda: nm("device", op, d)),
                      f"{dev}  ·  {kind}  ·  {status}")
         if not any(d[1] != "loopback" for d in devices):
-            p.note("No network adapter detected. Refresh after connecting a device.")
+            p.note("No network adapter detected. Refresh after connecting a device.", "warning")
         if any(d[1] == "wifi" for d in devices):
             p.section("Nearby networks")
             p.action("Find networks", "Scan", lambda: p.background(
@@ -228,7 +228,8 @@ def network(p):
             p.row(name, actions, kind)
 
     def forget(uuid, name):
-        if p.form("Forget network?", [], "Forget", f"Remove the saved connection for {name}?") is not None:
+        if p.form("Forget network?", [], "Forget", f"Remove the saved connection for {name}?",
+                  destructive=True) is not None:
             p.background(lambda: nm("connection", "delete", "uuid", uuid))
 
     def join(ssid, security):

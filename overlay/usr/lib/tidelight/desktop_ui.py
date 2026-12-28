@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from navigation import navigation
-from glass_settings import watch_appearance
+from glass_settings import settings, watch_appearance
 import sys
 
 import gi
@@ -22,6 +22,20 @@ def label(text, style=None, wrap=False):
     return widget
 
 
+def notice(message, kind="info"):
+    """Persistent context or recovery instructions. Always include meaningful text."""
+    if kind not in ("info", "success", "warning", "error"):
+        raise ValueError(f"Unknown notice kind: {kind}")
+    row = Gtk.Box(spacing=12)
+    row.get_style_context().add_class("notice")
+    row.get_style_context().add_class("notice-" + kind)
+    icon = Gtk.Image.new_from_icon_name(f"tidelight-{kind}-symbolic", Gtk.IconSize.BUTTON)
+    icon.set_valign(Gtk.Align.START)
+    row.pack_start(icon, False, False, 0)
+    row.pack_start(label(message, wrap=True), True, True, 0)
+    return row
+
+
 def action_grid(actions, callback):
     grid = Gtk.FlowBox(
         homogeneous=True, min_children_per_line=1, max_children_per_line=2,
@@ -35,7 +49,7 @@ def action_grid(actions, callback):
         button.get_accessible().set_description(detail)
         row = Gtk.Box(spacing=12)
         image = Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.LARGE_TOOLBAR)
-        image.set_pixel_size(34)
+        image.set_pixel_size(32)
         image.get_style_context().add_class("action-icon")
         row.pack_start(image, False, False, 0)
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
@@ -153,7 +167,7 @@ class DesktopApplication(Gtk.Application):
         return window
 
     def create_pages(self, window):
-        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin=18)
+        content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin=20)
         window.add(content)
         self.stack = Gtk.Stack(homogeneous=False)
         self.switcher = Gtk.StackSwitcher(stack=self.stack, halign=Gtk.Align.CENTER)
@@ -163,8 +177,20 @@ class DesktopApplication(Gtk.Application):
         header.set_custom_title(navigation(self.stack, self.switcher))
         window.set_titlebar(header)
         self.switcher.get_accessible().set_name(title)
-        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
-        self.stack.set_transition_duration(120)
+        prefs = settings()
+        gtk = window.get_settings()
+        stack = self.stack
+
+        def motion(*_):
+            animate = not prefs.get_boolean("still") and gtk.get_property("gtk-enable-animations")
+            stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE if animate else Gtk.StackTransitionType.NONE)
+            stack.set_transition_duration(120 if animate else 0)
+
+        pref_id = prefs.connect("changed::still", motion)
+        gtk_id = gtk.connect("notify::gtk-enable-animations", motion)
+        stack.connect("destroy", lambda *_: prefs.disconnect(pref_id))
+        stack.connect("destroy", lambda *_: gtk.disconnect(gtk_id))
+        motion()
         content.pack_start(self.stack, True, True, 0)
         return content
 

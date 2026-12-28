@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tidelight (Hyprland)
+Comment=Prism on Hyprland
+TryExec=/usr/bin/start-hyprland
+Exec=/usr/lib/tidelight/wayland-session
+DesktopNames=Hyprland;
