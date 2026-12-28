@@ -6,7 +6,17 @@ The goal is a laptop desktop where you can move between writing, research and ca
 
 The [Beta 4 prerelease](../releases/2.6-beta4.md) starts Prism on Hyprland and Wayland by default. Prism manages the desktop menu, Dock, notifications and removable drives. Files uses GIO for transfers and Trash. X11 remains available for recovery.
 
-## Next priorities
+## June 2027 target
+
+The [Prism desktop and multitasking roadmap](ui-and-multitasking.md) brings the entire desktop and Settings redesign together with three features in one release.
+
+- **Window overview and workspace management** let you find a particular window and move it between workspaces.
+- **Smart snapping** previews a layout, lets you resize a pair and offers Undo.
+- **Saved workspaces** bring back named layouts and as much of each app's working state as it supports. At sign-in, a resume screen lets you choose which windows to reopen or start fresh.
+
+The [24-week schedule](ui-and-multitasking.md#release-schedule) proposes a January start, an integrated preview in April and a June release decision after [recovery, accessibility and hardware checks](ui-and-multitasking.md#release-checks).
+
+## Desktop independence and reliability
 
 The [desktop independence plan](desktop-independence.md) covers the remaining Xfce preferences, services and recovery work. Keep the fallback available until those replacements have passed installed-system tests.
 
@@ -22,7 +32,6 @@ The [milestone checklist](milestones.md) describes the acceptance tests. To help
 
 ## Ideas under consideration
 
-- **Saved workspaces** would reopen a named group of applications and adapt their layout to the connected displays.
 - **Actions in search** would let you pair windows or switch audio output directly from Super+Space.
 - **A temporary file collection** would let you gather files from several folders before dropping them into another app.
 

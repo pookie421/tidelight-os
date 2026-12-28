@@ -7,6 +7,13 @@ rebuilding their layout or hunting through settings.
 
 ## What works today
 
+[Beta 4](../releases/2.6-beta4.md) starts Prism on Hyprland and Wayland.
+Windows float by default. Use **Super+T** to toggle tiling. The
+[June 2027 roadmap](ui-and-multitasking.md) builds on this session with
+window selection, adjustable pairs and session recovery.
+
+### Earlier X11 behavior
+
 Beta 3 runs a GTK shell over Xfce. Open two resizable windows and choose
 **Window → Pair recent windows**. The active window goes on the left and
 the previous one goes on the right. **Restore window layout** returns them
@@ -40,11 +47,15 @@ gets a single entry in search. Opening it reuses windows where possible,
 shows any missing app and offers **Undo**. On a smaller screen the two
 windows become a switchable group.
 
-Start with explicitly selected apps and layout proportions. Keep the data
-local. Exclude private windows, terminal commands, clipboard data and
-document paths by default. Provide a preview and a delete action. Test
-unplugging the external display, moving a window and relaunching twice.
-No duplicates or unreachable windows should remain.
+At the next sign-in, use the [resume screen](ui-and-multitasking.md#what-the-resume-screen-offers)
+to choose what to reopen. Prism remembers layout proportions and app
+references. Each app restores the work it supports, including documents
+and ordinary tabs. Keep recovery local and exclude private windows,
+credentials, terminal commands and clipboard contents.
+
+Test unplugging the external display, moving a window and opening Research
+twice. Verify that the intended document returns without duplicates or
+unreachable windows. Check that starting fresh preserves recoverable drafts.
 
 ### Search that acts on the current task
 
@@ -76,5 +87,5 @@ Ask five people to use the same machine for a normal work week. Record
 where they leave Tidelight to finish a task, which controls they cannot
 find and every lost session. Prioritize those failures. Publish the
 supported hardware, update and recovery instructions and known limitations
-with each image. Revisit Wayland and alternate kernels separately with
-measured results.
+with each image. Compare the default Wayland session with X11 recovery on
+the same hardware. Evaluate alternate kernels separately.

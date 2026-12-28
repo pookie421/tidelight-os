@@ -4,6 +4,13 @@ Record the source commit or ISO digest and the test environment for each
 result used to mark a milestone ready. Consult the current image's
 [test matrix](../testing/test-matrix.md) for individual checks.
 
+## Prism desktop and multitasking
+
+Follow the [24-week schedule](ui-and-multitasking.md#release-schedule)
+for the June 2027 target. Track the overview, snapping and saved workspaces
+together. Run the [release checks](ui-and-multitasking.md#release-checks)
+before publishing the combined desktop and Settings release.
+
 ## Expand release coverage
 
 | Deliverable | Acceptance |
@@ -25,6 +32,6 @@ result used to mark a milestone ready. Consult the current image's
 
 ## Later investigations
 
-Evaluate Wayland, native ARM64, and signed boot media in separate prototypes.
+Evaluate native ARM64 and signed boot media in separate prototypes.
 Measure desktop behavior, device and accessibility support, and maintenance
 cost before advertising additional configurations.

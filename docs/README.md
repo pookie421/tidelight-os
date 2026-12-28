@@ -9,6 +9,7 @@
 | Contribute code, writing, design, accessibility feedback, testing, or translation | [Contributor guides](contributing/README.md) |
 | Run or report a desktop or installer test | [Testing guide](testing/README.md) |
 | Understand the ISO, overlay, and desktop | [Developer guide](development/README.md) · [Architecture](development/architecture.md) |
+| Review the June 2027 desktop and Settings plans | [Prism UI and multitasking roadmap](roadmap/ui-and-multitasking.md) · [24-week schedule](roadmap/ui-and-multitasking.md#release-schedule) |
 | Follow planned desktop, installer, and package updates | [Roadmap](roadmap/README.md) |
 | Try 2.6 Beta 4 | [Release notes](releases/2.6-beta4.md) · [Desktop independence](roadmap/desktop-independence.md) |
 | Review 2.6 Beta 3 | [Release notes](releases/2.6-beta3.md) · [Daily use plan](roadmap/daily-use.md) |

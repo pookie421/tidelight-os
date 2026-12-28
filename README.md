@@ -41,7 +41,9 @@ See the [Beta 4 release notes and test results](docs/releases/2.6-beta4.md). The
 
 ## Where Tidelight is heading
 
-The next priority is making Tidelight dependable on a laptop. That means testing UEFI installation and recovery, checking suspend and external displays, and building a signed update path for Tidelight packages. [Saved workspaces and actions in search](docs/roadmap/daily-use.md#saved-workspaces) are longer-term proposals.
+The [24-week Prism roadmap](docs/roadmap/ui-and-multitasking.md) targets **June 2027** for one release combining a redesigned desktop and Settings, a window overview, smart snapping and saved workspaces. A resume screen will let you choose what to reopen after signing in. Apps will restore as much of your work as they support.
+
+Laptop testing, recovery and a signed update path remain priorities. [Removing the remaining Xfce components](docs/roadmap/desktop-independence.md#remaining-phases) depends on testing their replacements on installed systems.
 
 [View the roadmap](docs/roadmap/README.md) · [Report a hardware or VM result](https://github.com/pookie421/tidelight-os/issues/new?template=02-compatibility.yml) · [Report a bug](https://github.com/pookie421/tidelight-os/issues/new?template=01-bug.yml)
 

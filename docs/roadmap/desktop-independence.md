@@ -129,6 +129,11 @@ login still uses Thunar and thunar-volman.
 
 ## Remaining phases
 
+The [June 2027 UI roadmap](ui-and-multitasking.md#xfce-migration) starts
+with the preferences needed for the desktop and Settings redesign.
+Retiring the remaining Xfce packages depends on the checks below. Keep
+X11 recovery available throughout the transition.
+
 5. Move the remaining Xfconf preferences to Tidelight settings. Import
    existing choices once and verify that switching sessions preserves them.
 6. Replace Xfce power, accessibility, locking and recovery services. Check
