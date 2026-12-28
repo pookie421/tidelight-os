@@ -2,7 +2,8 @@
 
 | If you want to… | Start here |
 | --- | --- |
-| Build, try, or install Tidelight | [User guide](user/README.md) |
+| Build the source-only Beta 4 ISO | [Build guide and resources](development/build.md) |
+| Try or install a local image | [User guide](user/README.md) |
 | Report a problem or request a feature | [Support](../SUPPORT.md) · [Issue forms](https://github.com/pookie421/tidelight-os/issues/new/choose) |
 | Find a first contribution | [Contribution guide](../CONTRIBUTING.md) · [First tasks](contributing/first-tasks.md) |
 | Contribute code, writing, design, accessibility feedback, testing, or translation | [Contributor guides](contributing/README.md) |

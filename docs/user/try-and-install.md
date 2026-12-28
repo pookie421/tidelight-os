@@ -11,17 +11,19 @@ try its actual display, Wi-Fi, sound, and input devices.
 
 ## Get the image
 
-Download both files from the [2.6 Beta 4 prerelease](https://github.com/pookie421/tidelight-os/releases/tag/v2.6-beta4) and keep them in the same folder.
+**2.6 Beta 4 is source-only.** [Download the tagged ZIP](https://github.com/pookie421/tidelight-os/archive/refs/tags/v2.6-beta4.zip),
+extract it, then follow the [build guide](../development/build.md).
+On x86-64 Ubuntu 26.04, run `bash build.sh` from the extracted folder.
+Windows users can use `build.bat` with WSL 2. On a Mac, build inside an
+x86-64 Ubuntu 26.04 VM.
 
-- [Tidelight OS 2.6 Beta 4 ISO for x86-64 PCs](https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta4/tidelight-os-2.6-beta4-amd64.iso)
-- [SHA-256 checksum](https://github.com/pookie421/tidelight-os/releases/download/v2.6-beta4/tidelight-os-2.6-beta4-amd64.iso.sha256)
-
-If you [build from source](../../README.md#build-from-source), use the checksum
-generated alongside your ISO in `dist/`. Package versions can change between builds.
+Open `dist/` when the build succeeds. Keep the generated ISO and its
+`.iso.sha256` file together. Use the ISO as the boot medium. GitHub's
+ZIP and tar.gz archives contain the code and build inputs.
 
 ## Check the image
 
-Open a terminal in the folder containing both files. Use the filenames
+Open a terminal inside `dist/` or the folder where you copied both files. Use the filenames
 provided with your build. The check takes a while for a multi-gigabyte image.
 
 On Linux, run the following command.

@@ -16,7 +16,7 @@ installer, and desktop debugging.
 Inspect a completed image without mounting it.
 
 ```sh
-xorriso -indev dist/tidelight-os-2.6-beta2-amd64.iso \
+xorriso -indev dist/tidelight-os-2.6-beta4-amd64.iso \
   -report_el_torito plain -report_system_area plain
 ```
 
